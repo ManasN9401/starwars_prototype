@@ -485,14 +485,16 @@ function makeFighter(cfg){
 
   const leftArm=new THREE.Group(); leftArm.position.set(-.48,1.66,0); body.add(leftArm);
   leftArm.add(mesh(new THREE.CapsuleGeometry(.11,.55,7,12),robe2,[0,-.26,0],[0,0,-.18]));
-  leftArm.add(sphere(.115,skin,[.04,-.58,.02],14));
+  const leftHand=new THREE.Group(); leftHand.position.set(.04,-.58,.02); leftArm.add(leftHand);
+  leftHand.add(sphere(.115,skin,[0,0,0],14));
 
   const rightArm=new THREE.Group(); rightArm.position.set(.43,1.66,.02); body.add(rightArm);
   rightArm.add(mesh(new THREE.CapsuleGeometry(.115,.50,7,12),robe2,[0,-.22,0],[0,0,.10]));
-  const saberPivot=new THREE.Group(); saberPivot.position.set(0,-.26,.06); rightArm.add(saberPivot);
+  const rightHand=new THREE.Group(); rightHand.position.set(0,-.50,.05); rightArm.add(rightHand);
+  rightHand.add(sphere(.12,skin,[0,0,0],14));
+  const saberPivot=new THREE.Group(); saberPivot.position.set(0,-.50,.06); rightArm.add(saberPivot);
   saberPivot.rotation.order='YXZ';
-  const hand=sphere(.12,skin,[0,-.25,-.01],14); saberPivot.add(hand);
-  const hilt=new THREE.Group(); hilt.position.set(0,-.19,0); saberPivot.add(hilt);
+  const hilt=new THREE.Group(); hilt.position.set(0,.06,0); saberPivot.add(hilt);
   hilt.add(cyl(.075,.075,.32,18,mats.brushed,[0,.02,0]));
   hilt.add(cyl(.09,.09,.05,18,mats.dark,[0,.16,0]));
   hilt.add(cyl(.09,.09,.05,18,mats.dark,[0,-.12,0]));
@@ -500,7 +502,7 @@ function makeFighter(cfg){
   const saber=makeGlowBlade(cfg.saber); saber.position.set(0,.17,0); hilt.add(saber);
 
   const markers={};
-  const markerDefs={head:[0,2.18,0], chest:[0,1.48,0], pelvis:[0,.92,0], leftArm:[-.54,1.34,.02], rightArm:[.54,1.34,.02], leftLeg:[-.20,.42,0], rightLeg:[.20,.42,0]};
+  const markerDefs={head:[0,2.18,0], chest:[0,1.48,0], pelvis:[0,.92,0], leftHand:[-.44,1.08,.02], rightHand:[.43,1.16,.07], leftArm:[-.54,1.34,.02], rightArm:[.54,1.34,.02], leftLeg:[-.20,.42,0], rightLeg:[.20,.42,0]};
   for(const [k,pos] of Object.entries(markerDefs)){
     const m=new THREE.Object3D(); m.position.set(...pos); body.add(m); markers[k]=m;
   }
@@ -517,16 +519,18 @@ function makeFighter(cfg){
   const blueLed=matStandard(0x64d9ff,.2,.1,{emissive:0x1b8fff,emissiveIntensity:2.0});
   vader.add(box(.06,.035,.018,redLed,[-.08,1.48,.33])); vader.add(box(.06,.035,.018,blueLed,[.08,1.48,.33]));
 
-  const fighter={root,body,torso,skirt,head,hair,hairBack,beard,saberPivot,hilt,saber,markers,vader,robe,robe2,skin,cfg,leftArm,rightArm,leftLeg,rightLeg};
-  fighter.state={limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},limp:0,attackDisabled:false,guardDisabled:false};
+  const fighter={root,body,torso,skirt,head,hair,hairBack,beard,saberPivot,hilt,saber,markers,vader,robe,robe2,skin,cfg,leftArm,rightArm,leftHand,rightHand,leftLeg,rightLeg};
+  fighter.state={limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},hands:{leftHand:true,rightHand:true},saberHand:'right',limp:0,attackDisabled:false,guardDisabled:false};
   fighter.limbHp={leftArm:22,rightArm:26,leftLeg:28,rightLeg:28};
   return fighter;
 }
 
 function resetFighterDamageState(f){
-  f.state={limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},limp:0,attackDisabled:false,guardDisabled:false};
+  f.state={limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},hands:{leftHand:true,rightHand:true},saberHand:'right',limp:0,attackDisabled:false,guardDisabled:false};
   f.limbHp={leftArm:22,rightArm:26,leftLeg:28,rightLeg:28};
-  f.leftArm.visible=true;f.rightArm.visible=true;f.leftLeg.visible=true;f.rightLeg.visible=true;
+  f.leftArm.visible=true;f.rightArm.visible=true;f.leftHand.visible=true;f.rightHand.visible=true;f.leftLeg.visible=true;f.rightLeg.visible=true;
+  if(f.saberPivot.parent!==f.rightArm){f.saberPivot.parent?.remove(f.saberPivot);f.rightArm.add(f.saberPivot);}
+  f.saberPivot.position.set(0,-.50,.06); f.saberPivot.rotation.set(.1,0,-.35); f.saberPivot.visible=true;
   f.root.rotation.x=0;f.root.position.y=0;
 }
 const anakin=makeFighter({name:'Anakin Skywalker',robe:0x40372f,robe2:0x241f1c,hair:0x4b3020,saber:0x47bfff,skin:0xc89578});
@@ -612,9 +616,10 @@ function segmentSegmentInfo(p1,q1,p2,q2){
 }
 function hitFighterByBlade(attacker,target){
   const [a,b]=saberSegment(attacker,tmpA,tmpB);
-  const checks=[['head',.30],['chest',.46],['pelvis',.36],['leftArm',.22],['rightArm',.24],['leftLeg',.24],['rightLeg',.24]];
+  const checks=[['leftHand',.15],['rightHand',.15],['head',.30],['chest',.46],['pelvis',.36],['leftArm',.22],['rightArm',.24],['leftLeg',.24],['rightLeg',.24]];
   let best=Infinity,part='chest',point=new THREE.Vector3();
   for(const [name,r] of checks){
+    if(target.state?.hands && ['leftHand','rightHand'].includes(name) && !target.state.hands[name]) continue;
     if(target.state?.limbs && ['leftArm','rightArm','leftLeg','rightLeg'].includes(name) && !target.state.limbs[name]) continue;
     target.markers[name].getWorldPosition(tmpC); const d=segmentPointDistance(a,b,tmpC)-r;
     if(d<best){best=d;part=name;point.copy(tmpC);}
@@ -661,16 +666,47 @@ function spawnDetachedLimb(sourceGroup,point){
   looseProps.push({mesh:clone,vel:new THREE.Vector3((Math.random()-.5)*2.4,1.8+Math.random()*1.5,(Math.random()-.5)*2.4),spin:new THREE.Vector3(Math.random()*5,Math.random()*5,Math.random()*5),radius:.12});
   if(point) spawnBlood(point,22,1.2);
 }
+function setSaberHand(fighter,hand,announce=true){
+  const side=hand==='left'?'left':'right';
+  const parent=side==='left'?fighter.leftArm:fighter.rightArm;
+  const armKey=side==='left'?'leftArm':'rightArm', handKey=side==='left'?'leftHand':'rightHand';
+  if(!fighter.state.limbs[armKey] || !fighter.state.hands[handKey]) return false;
+  fighter.saberPivot.parent?.remove(fighter.saberPivot); parent.add(fighter.saberPivot);
+  fighter.saberPivot.position.set(side==='left'?.04:0,side==='left'?-.58:-.50,.06);
+  fighter.saberPivot.rotation.set(.08,0,side==='left'?.34:-.34);
+  fighter.state.saberHand=side; fighter.state.attackDisabled=false; fighter.state.guardDisabled=false;
+  if(announce && fighter===anakin) toast(`SABER TO ${side.toUpperCase()} HAND`,'#b7f5ff','WEAPON TRANSFERRED');
+  return true;
+}
+function severHand(fighter,part,point){
+  if(!fighter.state.hands?.[part]) return;
+  const isRight=part==='rightHand'; const grp=isRight?fighter.rightHand:fighter.leftHand;
+  const wasSaberHand=fighter.state.saberHand===(isRight?'right':'left');
+  fighter.state.hands[part]=false;
+  spawnDetachedLimb(grp,point); grp.visible=false;
+  spawnBlood(point,24,1.25);
+  if(wasSaberHand){
+    const alternate=isRight?'left':'right';
+    if(!setSaberHand(fighter,alternate,true)){
+      fighter.state.attackDisabled=true; fighter.state.guardDisabled=true;
+      fighter.saberPivot.visible=false;
+      if(fighter===anakin) toast('BOTH HANDS LOST','#ff6672','SABER UNUSABLE');
+    }
+  }
+}
 function severLimb(fighter,part,point){
   if(fighter.state?.limbs && !fighter.state.limbs[part]) return;
   const partMap={leftArm:fighter.leftArm,rightArm:fighter.rightArm,leftLeg:fighter.leftLeg,rightLeg:fighter.rightLeg};
   const grp=partMap[part]; if(!grp) return;
-  fighter.state.limbs[part]=false; grp.visible=false; spawnDetachedLimb(grp,point);
-  if(part==='rightArm'){ fighter.state.attackDisabled=true; fighter.state.guardDisabled=true; if(fighter===anakin) toast('SABER ARM LOST','#ff6e78','ATTACKS DISABLED'); }
+  const losingSaberArm=(part==='rightArm'&&fighter.state.saberHand==='right')||(part==='leftArm'&&fighter.state.saberHand==='left');
+  fighter.state.limbs[part]=false;
+  if(losingSaberArm){const alt=part==='rightArm'?'left':'right'; if(!setSaberHand(fighter,alt,true)){fighter.state.attackDisabled=true;fighter.state.guardDisabled=true;fighter.saberPivot.visible=false;}}
+  grp.visible=false; spawnDetachedLimb(grp,point);
   if(part==='leftArm' && fighter===anakin) toast('OFF-HAND LOST','#ff8a91','KEEP FIGHTING');
   if(part==='leftLeg' || part==='rightLeg'){ fighter.state.limp=Math.max(fighter.state.limp,999); if(fighter===anakin) toast('LEG SEVERED','#ff7c85','SEVERE LIMP'); }
 }
 function applyPartDamage(fighter,part,amount,point){
+  if(part==='leftHand' || part==='rightHand'){ severHand(fighter,part,point); return; }
   if(['leftArm','rightArm','leftLeg','rightLeg'].includes(part)){
     fighter.limbHp[part]-=amount*1.1;
     spawnBlood(point,10,0.9);

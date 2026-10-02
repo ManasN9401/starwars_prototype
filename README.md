@@ -62,3 +62,9 @@ The game uses a lightweight custom realtime model rather than a canned hit anima
 - The characters are stylised procedural approximations and do not use scanned actor likenesses.
 - This is a fictional fan-made technical demo and is not affiliated with Lucasfilm, Disney, or any official Star Wars product.
 - The PET/CT room is stylised and is not intended as a clinical or engineering representation.
+
+
+### Hand dismemberment update
+- Hands are now separate hit zones. A direct saber hit to a hand severs it immediately.
+- If the saber hand is lost, the fighter automatically transfers the lightsaber to the surviving hand.
+- If both hands are lost, saber attacks and guarding are disabled.
