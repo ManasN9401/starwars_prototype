@@ -34,6 +34,7 @@
         <div class="fighter-label"><span id="playerName">ANAKIN SKYWALKER</span><b id="playerHpText">100</b></div>
         <div class="meter hp"><i id="playerHpBar"></i></div>
         <div class="resource-line"><span>FORCE</span><div class="mini-meter"><i id="forceBar"></i></div><b id="forceText">100</b></div>
+        <div class="resource-line stamina-line"><span>STAMINA</span><div class="mini-meter"><i id="staminaBar"></i></div><b id="staminaText">100</b></div>
         <div class="resource-line dark-line"><span>DARK SIDE</span><div class="mini-meter"><i id="darkBar"></i></div><b id="darkText">0</b></div>
       </div>
 
@@ -44,30 +45,37 @@
       </div>
 
       <div class="fighter-card enemy-card">
-        <div class="fighter-label"><span>OBI-WAN KENOBI</span><b id="enemyHpText">100</b></div>
+        <div class="fighter-label"><span id="enemyName">OBI-WAN KENOBI</span><b id="enemyHpText">100</b></div>
         <div class="meter hp"><i id="enemyHpBar"></i></div>
+        <div class="resource-line enemy-rage-line"><span>FURY</span><div class="mini-meter"><i id="enemyRageBar"></i></div><b id="enemyRageText">0</b></div>
         <div class="enemy-state" id="enemyState">SORESU GUARD</div>
       </div>
     </div>
 
     <div class="ability-strip" aria-label="combat abilities">
-      <div><kbd>LMB</kbd><b>Combo Slash</b><span>chain 1 → 2 → 3</span></div>
-      <div><kbd>SPACE</kbd><b>Guard / Parry</b><span>time the clash</span></div>
+      <div><kbd>LMB</kbd><b>Directional Strike</b><span>mouse chooses top / left / right</span></div>
+      <div><kbd>RMB</kbd><b>Directional Guard</b><span>match the incoming side</span></div>
       <div><kbd>Q</kbd><b id="abilityQ">Force Push</b><span id="coolQ">READY</span></div>
       <div><kbd>E</kbd><b id="abilityE">Force Leap</b><span id="coolE">READY</span></div>
       <div><kbd>X</kbd><b>Djem So Flurry</b><span id="coolX">READY</span></div>
+      <div><kbd>F</kbd><b>Guard Break</b><span>stagger defensive opponents</span></div>
       <div class="vader-ability"><kbd>V</kbd><b id="vaderAbility">Become Vader</b><span id="vaderReady">LOCKED · 0%</span></div>
     </div>
 
     <div class="telemetry">
       <span>BLADE SPEED <b id="speedValue">0.0</b> m/s</span>
-      <span id="guardState">OFFENSE</span>
-      <span id="physicsState">CAPSULE BLADE COLLISION</span>
-      <span>MOVE <b>WASD</b> · DASH <b>SHIFT</b></span>
+      <span id="guardState">GUARD RIGHT</span>
+      <span id="physicsState">TRUE BLADE INTERSECTION</span>
+      <span id="directionState">ATTACK RIGHT</span>
+      <span>MOVE <b>WASD</b> · DODGE <b>SHIFT</b> · BREAK <b>F</b></span>
     </div>
   </section>
 
   <div id="reticle" class="reticle" aria-hidden="true"><span></span></div>
+  <div id="guardCompass" class="guard-compass" aria-hidden="true">
+    <i data-dir="top">▲</i><i data-dir="left">◀</i><i data-dir="right">▶</i>
+    <b id="guardCompassLabel">RIGHT</b>
+  </div>
   <div id="gameToast" class="game-toast" aria-live="assertive"></div>
   <div id="damageFlash" class="damage-flash"></div>
   <div id="vaderFlash" class="vader-flash"></div>
@@ -76,15 +84,17 @@
     <div class="start-card">
       <div class="start-kicker">UNOFFICIAL FAN-MADE TECH DEMO</div>
       <h2>Anakin vs Obi-Wan</h2>
-      <p>The PET/CT suite becomes a lightsaber arena. You control Anakin with velocity-based blade hits, continuous saber collision, parries, recoil, Force abilities, combo attacks and an unlockable Darth Vader transformation.</p>
+      <p>The PET/CT suite becomes a lightsaber arena. You control Anakin with directional guard combat, true-location saber clashes, stamina, parries, guard breaks, dodges, Force abilities, executions, dismemberment, an unlockable Darth Vader transformation, and an answering Sith power-up for Obi-Wan.</p>
       <div class="controls-grid">
         <div><kbd>WASD</kbd><span>Move / circle</span></div>
-        <div><kbd>MOUSE</kbd><span>Aim saber</span></div>
-        <div><kbd>LMB</kbd><span>Attack combo</span></div>
-        <div><kbd>SPACE</kbd><span>Guard / parry</span></div>
+        <div><kbd>MOUSE</kbd><span>Choose strike / guard direction</span></div>
+        <div><kbd>LMB</kbd><span>Directional attack</span></div>
+        <div><kbd>RMB</kbd><span>Directional guard / parry</span></div>
         <div><kbd>Q</kbd><span>Force Push</span></div>
         <div><kbd>E</kbd><span>Force Leap</span></div>
         <div><kbd>X</kbd><span>Djem So Flurry</span></div>
+        <div><kbd>F</kbd><span>Guard Break</span></div>
+        <div><kbd>SHIFT</kbd><span>Dodge / evade</span></div>
         <div><kbd>V</kbd><span>Become Vader at 100%</span></div>
       </div>
       <button id="startGameBtn" class="start-button">BEGIN THE DUEL</button>

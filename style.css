@@ -162,3 +162,22 @@ body.vader-mode .player-card { border-color:rgba(255,56,67,.25); }
 body.vader-mode .player-card .meter i { background:linear-gradient(90deg,#ff775e,#ff263b); box-shadow:0 0 18px rgba(255,40,54,.52); }
 body.vader-mode #stanceValue { color:#ff6d72; opacity:.88; }
 @media (max-width:900px){ .ability-strip{grid-template-columns:repeat(3,1fr)} .hud-row{grid-template-columns:1fr 120px 1fr}.controls-grid{grid-template-columns:repeat(2,1fr)} }
+
+/* v5 directional duel additions */
+.stamina-line .mini-meter i { width:100%; background:linear-gradient(90deg,#f5d56c,#ff9d3e); box-shadow:0 0 12px rgba(255,181,67,.34); }
+.enemy-rage-line { margin-top:7px; }
+.enemy-rage-line .mini-meter i { width:0; background:linear-gradient(90deg,#b54a6a,#ff273e); box-shadow:0 0 12px rgba(255,39,62,.45); }
+body.enemy-sith .enemy-card { border-color:rgba(255,48,65,.34); background:rgba(41,4,10,.58); }
+body.enemy-sith .enemy-card .meter.hp i { background:linear-gradient(90deg,#ff765f,#c31934); box-shadow:0 0 18px rgba(255,35,55,.5); }
+body.enemy-sith #enemyState { color:#ff7a83; opacity:.92; }
+.guard-compass { position:fixed; z-index:48; left:50%; top:58%; width:116px; height:92px; transform:translate(-50%,-50%); opacity:0; visibility:hidden; pointer-events:none; transition:.2s; filter:drop-shadow(0 0 10px rgba(0,0,0,.55)); }
+body.game-mode .guard-compass { opacity:.92; visibility:visible; }
+.guard-compass i { position:absolute; width:32px; height:32px; display:grid; place-items:center; font-style:normal; font-size:17px; color:rgba(220,239,255,.35); border:1px solid rgba(210,237,255,.12); border-radius:8px; background:rgba(2,8,13,.58); backdrop-filter:blur(8px); transition:.12s; }
+.guard-compass i[data-dir="top"]{left:42px;top:0}.guard-compass i[data-dir="left"]{left:4px;top:39px}.guard-compass i[data-dir="right"]{right:4px;top:39px}
+.guard-compass i.active { color:white; border-color:rgba(124,225,255,.8); background:rgba(22,84,109,.72); box-shadow:0 0 16px rgba(88,214,255,.35); transform:scale(1.08); }
+.guard-compass i.enemy { color:#ff8c91; border-color:rgba(255,77,84,.55); box-shadow:0 0 12px rgba(255,55,70,.24); }
+.guard-compass b { position:absolute; left:50%; top:48px; transform:translateX(-50%); font-size:7px; letter-spacing:.16em; opacity:.68; }
+body.game-mode .reticle { opacity:.18; }
+.execution-mode .guard-compass,.execution-mode .ability-strip,.execution-mode .telemetry { opacity:0!important; }
+@media (max-width:900px){ .ability-strip{grid-template-columns:repeat(4,1fr)} .guard-compass{top:62%;transform:translate(-50%,-50%) scale(.88)} }
+.ability-strip { grid-template-columns:repeat(7,minmax(0,1fr)); }
