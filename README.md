@@ -216,3 +216,13 @@ Obi-Wan now has a narrower, longer facial silhouette with reduced cheek volume, 
 
 - Rebuilt Anakin's hair with a much fuller crown, back volume, side layers and swept front locks while keeping the forehead visible.
 - Cleaned combat HUD/toast language so player-facing messages use game terms only (for example PARRY, COUNTER STANCE, KNOCKDOWN, GUARD, SLASH and RECOVER) rather than implementation/balancing terminology.
+
+
+## v1.19 — Predictive Soresu / parry reliability
+
+- Player perfect-parry window increased to 245 ms, with an 820 ms re-arm delay.
+- During the perfect-parry window, the player guard receives a subtle physical intercept assist toward the incoming enemy blade.
+- Perfect parries still require the blades to come into close contact and only occur during the enemy's active strike.
+- Obi-Wan now reads general motion predictability rather than only circular motion. Repeated horizontal, vertical, diagonal, same-direction, looping and alternating gestures build a counter-read.
+- A high counter-read makes Obi-Wan enter Counter Stance and gives his next Soresu interception a larger physical catch radius.
+- Successful counters largely clear the accumulated read so varied play remains viable.

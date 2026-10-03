@@ -612,7 +612,7 @@ const game={
   active:false,paused:false,over:false,execution:false,vader:false,enemySith:false,
   playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,stamina:100,enemyStamina:100,force:100,dark:0,enemyRage:0,
   keys:new Set(),mouseX:.4,mouseY:0,queuedDir:null,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,guardStarted:0,enemyGuard:false,enemyGuardUntil:0,
-  manualSaber:{active:false,pointerId:null,prevX:.4,prevY:0,controlX:.25,controlY:0,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0},
+  manualSaber:{active:false,pointerId:null,prevX:.4,prevY:0,controlX:.25,controlY:0,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0},
   playerMove:null,enemyMove:null,playerMoveStarted:0,enemyMoveStarted:0,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,
   playerStaggerUntil:0,enemyStaggerUntil:0,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:0,parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0,
   comboHistory:[],comboExpire:0,comboCount:0,score:0,cooldowns:{q:0,e:0,x:0},timers:[],freezeUntil:0,cameraShake:0,cameraRoll:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,enemySpecialCooldown:0,
@@ -648,6 +648,39 @@ const ENEMY_MOVES={
 };
 
 function directionFromPointer(){if(game.mouseY<-.28)return'top';return game.mouseX<0?'left':'right';}
+function updateRepetitionPattern(m,dx,dy,travel,now){
+  if(!m.active||travel<.0025)return;
+  m.patternTravel+=travel;
+  if(now-(m.lastPatternSample||0)<42&&m.patternTravel<.028)return;
+  const mag=Math.hypot(dx,dy);if(mag<.001)return;
+  const cur={x:dx/mag,y:dy/mag,cx:m.controlX,cy:m.controlY,t:now};
+  const h=m.motionHistory;
+  let inc=0;
+  const dot=(a,b)=>a.x*b.x+a.y*b.y;
+  if(h.length){
+    const p=h[h.length-1],d1=dot(cur,p);
+    // Immediate reversal: catches left-right / up-down / diagonal sawing.
+    if(d1<-.68)inc+=.14+Math.min(.10,m.pointerSpeed*.006);
+    // ABA direction recurrence: very strong sign of a repeated two-stroke pattern.
+    if(h.length>=2){const p2=h[h.length-2],d2=dot(cur,p2);if(d2>.86&&d1<-.42)inc+=.24;}
+    // Repeating any earlier direction in the recent phrase catches loops and repeated arcs.
+    let matches=0;
+    for(let i=Math.max(0,h.length-7);i<h.length-2;i++)if(dot(cur,h[i])>.93)matches++;
+    inc+=Math.min(.18,matches*.055);
+    // Re-visiting the same screen-space control region after meaningful travel catches circles
+    // and other closed/repeated paths without requiring them to be perfectly circular.
+    for(let i=Math.max(0,h.length-9);i<h.length-2;i++){
+      const q=h[i],pd=Math.hypot(cur.cx-q.cx,cur.cy-q.cy);
+      if(pd<.17&&now-q.t>150){inc+=.11;break;}
+    }
+  }
+  // Fast repeated motions are more readable, slow deliberate repositioning is not.
+  if(m.pointerSpeed>5.2)inc*=1.12;
+  m.repetitionScore=clamp(m.repetitionScore+inc,0,3.2);
+  h.push(cur);while(h.length&&now-h[0].t>1050)h.shift();while(h.length>18)h.shift();
+  m.patternTravel=0;m.lastPatternSample=now;
+}
+
 function updatePointerPosition(e){
   const r=renderer.domElement.getBoundingClientRect();
   game.mouseX=clamp(((e.clientX-r.left)/Math.max(1,r.width))*2-1,-1,1);
@@ -662,7 +695,8 @@ function updatePointerPosition(e){
     const gain=m.assistGain+clamp(m.pointerSpeed/16,0,.40);
     m.controlX=clamp(m.controlX+dx*gain,-1,1);m.controlY=clamp(m.controlY+dy*gain,-1,1);
     m.strokeDistance+=travel*gain;
-    // Circular mouse scrubbing is readable by a defensive AI. Build a decaying
+    updateRepetitionPattern(m,dx,dy,travel*gain,now);
+    // Angular repetition remains useful as one component of the broader pattern read.
     // angular-motion score only while the pointer is moving meaningfully away
     // from the centre; ordinary straight cuts barely contribute.
     const radius=Math.hypot(m.controlX,m.controlY),ang=Math.atan2(m.controlY,m.controlX);
@@ -721,7 +755,14 @@ function manualBladePose(dt,now){
   const attackCenter=enemyChest.clone().lerp(chest,.12).addScaledVector(forward,.05);
   const guardCenter=chest.clone().lerp(enemyChest,.38).addScaledVector(up,.05);
   const center=m.active?attackCenter:guardCenter;
-  const targetWorld=center.clone().addScaledVector(right,mx*(m.active?1.00:.86)).addScaledVector(up,-my*(m.active?.94:.82));
+  let targetWorld=center.clone().addScaledVector(right,mx*(m.active?1.00:.86)).addScaledVector(up,-my*(m.active?.94:.82));
+  // During the brief perfect-parry window, bias the guard toward the incoming blade.
+  // Timing still matters, but minor procedural pose error no longer makes the parry impossible.
+  const enemyActiveNow=now>=game.enemyActiveStart&&now<=game.enemyActiveEnd;
+  if(game.guard&&enemyActiveNow&&now<=game.parryWindowUntil){
+    const e0=new THREE.Vector3(),e1=new THREE.Vector3();saberSegment(obiwan,e0,e1);
+    const intercept=e0.clone().lerp(e1,.58);targetWorld.lerp(intercept,.68);
+  }
   const parent=anakin.saberPivot.parent;parent.updateWorldMatrix(true,false);const targetLocal=parent.worldToLocal(targetWorld.clone()),dir=targetLocal.sub(anakin.saberPivot.position);
   if(dir.lengthSq()>.0001){dir.normalize();const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0),dir),follow=1-Math.exp(-dt*(m.active?40:26));anakin.saberPivot.quaternion.slerp(q,follow);}
 
@@ -846,7 +887,7 @@ function beginPlayerGuard(){
   // A tap opens one forgiving but finite perfect-parry window. Repeated taps
   // during cooldown are still normal guards, never another perfect window.
   if(now>=game.parryCooldownUntil&&game.stamina>=4){
-    game.parryWindowUntil=now+185;game.parryCooldownUntil=now+690;
+    game.parryWindowUntil=now+245;game.parryCooldownUntil=now+820;
     ui.moveName.textContent='PARRY READY';
   }else{game.parryWindowUntil=0;ui.moveName.textContent='FREEFORM GUARD';}
   document.body.classList.add('manual-guard');document.body.classList.remove('manual-swing');
@@ -874,10 +915,10 @@ function blockClash(point,playerParry=false,enemyParry=false){
   }
   else if(enemyParry){
     stopManualSaber(true);game.stamina=Math.max(0,game.stamina-24);game.playerMove=null;game.playerActiveStart=game.playerActiveEnd=0;cancelAnimations(anakin);
-    const spamPunish=game.manualSaber.spinSpam>1.0||game.enemySpamRead>.55;
-    toast(spamPunish?'PERFECT PARRY':'PARRIED','#ff9c86',game.enemySith?'SITH COUNTER · KNOCKDOWN':'SORESU COUNTER · KNOCKDOWN');
+    const counterRead=game.manualSaber.repetitionScore>.65||game.manualSaber.spinSpam>1.0||game.enemySpamRead>.55;
+    toast(counterRead?'PERFECT PARRY':'PARRIED','#ff9c86',game.enemySith?'SITH COUNTER · KNOCKDOWN':'SORESU COUNTER · KNOCKDOWN');
     game.enemyRage=Math.min(100,game.enemyRage+8);game.enemyParryReadyUntil=0;game.enemyParryCooldownUntil=performance.now()+900;
-    game.manualSaber.spinSpam*=.28;game.enemySpamRead*=.35;
+    game.manualSaber.spinSpam*=.28;game.manualSaber.repetitionScore*=.24;game.manualSaber.motionHistory.length=0;game.enemySpamRead*=.35;
     perfectParryRagdoll(obiwan,anakin,false);
   }
   else{game.stamina=Math.max(0,game.stamina-5);game.enemyStamina=Math.max(0,game.enemyStamina-5);}
@@ -898,20 +939,24 @@ function updateSaberCombat(now,dt){
   const clash=sweptClashInfo(game.playerBasePrev,game.playerTipPrev,pa,pb,game.enemyBasePrev,game.enemyTipPrev,ea,eb);
   const m=game.manualSaber,gestureReady=now>=m.prepUntil&&(m.strokeDistance>.026||m.swingEnergy>.42),manualSwinging=m.active&&gestureReady&&m.swingEnergy>.34&&game.bladeSpeed>.48&&now>=m.blockedUntil,manualCanDamage=manualSwinging&&m.hitReady;
   const timedPlayerActive=now>=game.playerActiveStart&&now<=game.playerActiveEnd;
-  const playerActive=manualSwinging||timedPlayerActive,enemyActive=now>=game.enemyActiveStart&&now<=game.enemyActiveEnd;const playerDef=game.guard&&!anakin.state.guardDisabled,enemyDef=game.enemyGuard&&!obiwan.state.guardDisabled;const trueClash=(playerActive||playerDef)&&(enemyActive||enemyDef)&&clash.distance<.090;
-  if(trueClash&&now>game.clashCooldown){
+  const playerActive=manualSwinging||timedPlayerActive,enemyActive=now>=game.enemyActiveStart&&now<=game.enemyActiveEnd;const playerDef=game.guard&&!anakin.state.guardDisabled,enemyDef=game.enemyGuard&&!obiwan.state.guardDisabled;
+  const trueClash=(playerActive||playerDef)&&(enemyActive||enemyDef)&&clash.distance<.090;
+  const repetitionThreat=clamp(m.repetitionScore/1.35+m.spinSpam/2.5+m.fatigue*.30+game.enemySpamRead*.30,0,1);
+  // Small catch radius during a valid parry window. This is not a block at range: the blades
+  // still have to come very close, but a few centimetres of procedural rig error are forgiven.
+  const playerParryAssist=playerDef&&enemyActive&&now<=game.parryWindowUntil&&now>=game.guardStarted+10&&game.enemyBladeVelocity.length()>.75&&clash.distance<.285;
+  const enemyReadWindow=enemyDef&&playerActive&&now<=game.enemyParryReadyUntil&&repetitionThreat>.42;
+  const enemyParryAssist=enemyReadWindow&&game.playerBladeVelocity.length()>.75&&clash.distance<(.16+repetitionThreat*.14);
+  const clashEvent=trueClash||playerParryAssist||enemyParryAssist;
+  if(clashEvent&&now>game.clashCooldown){
     game.clashCooldown=now+90;
-    // Perfect parries require a real blade intersection. The player only gets one
-    // short window per guard tap; Obi-Wan gets stronger reads against sustained
-    // circular/freeform spam but still has to physically catch the blade.
-    const pPerfect=playerDef&&enemyActive&&now<=game.parryWindowUntil&&now>=game.guardStarted+18&&game.enemyBladeVelocity.length()>1.25;
-    const spamThreat=clamp(game.manualSaber.spinSpam/1.55+game.manualSaber.fatigue*.70+game.enemySpamRead*.55,0,1);
-    const eChance=clamp((game.enemySith?.34:.22)+spamThreat*(game.enemySith?.58:.64)+(now<=game.enemyParryReadyUntil?.18:0),0,.94);
-    const ePerfect=enemyDef&&playerActive&&game.playerBladeVelocity.length()>1.15&&Math.random()<eChance;
-    const manualHeavy=manualSwinging&&(m.swingEnergy>5.8||game.bladeSpeed>7.0),heavyLock=playerActive&&enemyActive&&(manualHeavy||game.playerMove?.heavy||game.enemyMove?.heavy)&&Math.random()<.36;
+    const pPerfect=playerParryAssist||(trueClash&&playerDef&&enemyActive&&now<=game.parryWindowUntil&&now>=game.guardStarted+10&&game.enemyBladeVelocity.length()>.75);
+    const eChance=clamp((game.enemySith?.30:.18)+repetitionThreat*(game.enemySith?.62:.70)+(now<=game.enemyParryReadyUntil?.20:0),0,.96);
+    const ePerfect=enemyParryAssist||(trueClash&&enemyDef&&playerActive&&game.playerBladeVelocity.length()>.90&&Math.random()<eChance);
+    const manualHeavy=manualSwinging&&(m.swingEnergy>5.8||game.bladeSpeed>7.0),heavyLock=trueClash&&playerActive&&enemyActive&&(manualHeavy||game.playerMove?.heavy||game.enemyMove?.heavy)&&Math.random()<.36;
     if(heavyLock)saberLock(clash.point);else blockClash(clash.point,pPerfect,ePerfect);
   }
-  if(playerActive&&now>game.playerHitLock&&!anakin.state.attackDisabled&&!trueClash){
+  if(playerActive&&now>game.playerHitLock&&!anakin.state.attackDisabled&&!clashEvent){
     const h=sweptBladeHit(game.playerBasePrev,game.playerTipPrev,pa,pb,obiwan);
     if(h.hit){
       if(manualSwinging){
@@ -941,7 +986,7 @@ function updateSaberCombat(now,dt){
       }
     }
   }
-  if(enemyActive&&now>game.enemyHitLock&&!obiwan.state.attackDisabled&&!trueClash){const h=sweptBladeHit(game.enemyBasePrev,game.enemyTipPrev,ea,eb,anakin);if(h.hit){game.enemyHitLock=now+350;const move=game.enemyMove||ENEMY_MOVES.riposte;damagePlayer(move.damage+(game.enemySith?2.7:0),h.part,h.point);}}
+  if(enemyActive&&now>game.enemyHitLock&&!obiwan.state.attackDisabled&&!clashEvent){const h=sweptBladeHit(game.enemyBasePrev,game.enemyTipPrev,ea,eb,anakin);if(h.hit){game.enemyHitLock=now+350;const move=game.enemyMove||ENEMY_MOVES.riposte;damagePlayer(move.damage+(game.enemySith?2.7:0),h.part,h.point);}}
   game.playerBasePrev.copy(pa);game.playerTipPrev.copy(pb);game.enemyBasePrev.copy(ea);game.enemyTipPrev.copy(eb);
 }
 
@@ -1130,14 +1175,14 @@ function updateEnemyAI(now){
   if(!game.enemySith&&(game.enemyRage>=100||game.enemyHp<=38))becomeSithObiWan();
   if(now<game.enemyStaggerUntil||now<game.enemyBusyUntil)return;
   const dist=anakin.root.position.distanceTo(obiwan.root.position),playerActive=(game.manualSaber.active&&game.manualSaber.swingEnergy>.72)||(now>=game.playerActiveStart&&now<=game.playerActiveEnd);
-  // Continuous circular freeform motion is intentionally readable. Obi-Wan may
-  // enter a Soresu counter stance immediately rather than waiting for his next
-  // normal AI action, which makes mindless crosshair spinning dangerous.
-  const spamThreat=clamp(game.manualSaber.spinSpam/1.45+game.manualSaber.fatigue*.75,0,1);
-  game.enemySpamRead=lerp(game.enemySpamRead,spamThreat,.18);
-  if(playerActive&&dist<2.55&&spamThreat>.48&&now>=game.enemyParryCooldownUntil){
-    game.enemyGuard=true;game.enemyGuardDir=game.attackDir;game.enemyGuardUntil=now+(game.enemySith?700:620);game.enemyParryReadyUntil=now+(game.enemySith?560:500);game.enemyParryCooldownUntil=now+1050;game.enemyBusyUntil=now+430;game.enemyNextAction=now+500;
-    if(spamThreat>.78)ui.enemyState.textContent='COUNTER STANCE';
+  // Obi-Wan reads predictability rather than one specific gesture shape. Alternating
+  // side-to-side cuts, vertical sawing, repeated diagonals, loops and repeated short arcs
+  // all build the same counter-read meter.
+  const patternThreat=clamp(game.manualSaber.repetitionScore/1.30+game.manualSaber.spinSpam/2.6+game.manualSaber.fatigue*.40,0,1);
+  game.enemySpamRead=lerp(game.enemySpamRead,patternThreat,.20);
+  if(playerActive&&dist<2.65&&patternThreat>.40&&now>=game.enemyParryCooldownUntil){
+    game.enemyGuard=true;game.enemyGuardDir=game.attackDir;game.enemyGuardUntil=now+(game.enemySith?820:730);game.enemyParryReadyUntil=now+(game.enemySith?700:640);game.enemyParryCooldownUntil=now+(game.enemySith?930:1020);game.enemyBusyUntil=now+500;game.enemyNextAction=now+560;
+    if(patternThreat>.68)ui.enemyState.textContent='COUNTER STANCE';
     return;
   }
   if(now<game.enemyNextAction)return;
@@ -1369,7 +1414,7 @@ function updateHUD(now=performance.now()){
 function resetFighterVisual(f,player=false){forceEndRagdoll(f);resetDamage(f);cancelAnimations(f);if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=1;f.physics.mass=f.physics.baseMass;}f.root.rotation.set(0,0,0);f.root.position.y=0;f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);f.torsoRig.rotation.set(0,0,0);f.leftArm.rotation.set(0,0,0);f.rightArm.rotation.set(0,0,0);f.leftForearm.rotation.set(0,0,0);f.rightForearm.rotation.set(0,0,0);f.leftLeg.rotation.set(0,0,0);f.rightLeg.rotation.set(0,0,0);f.vader.visible=false;f.sith.visible=false;f.hair.visible=true;f.torso.material=f.robe;f.skirt.material=f.robe2;setBladeColor(f.saber,player?0x42bfff:0x68c8ff);}
 function resetDuel(){
   clearTimers();for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
-  ui.endPanel.classList.remove('visible');document.body.classList.remove('vader-mode','enemy-sith','execution','manual-swing','manual-guard');resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,vader:false,enemySith:false,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,stamina:100,enemyStamina:100,force:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,enemySpecialCooldown:0,cineVariant:'',parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0});game.cooldowns={q:0,e:0,x:0};Object.assign(game.manualSaber,{active:false,pointerId:null,prevX:game.mouseX,prevY:game.mouseY,controlX:game.mouseX*.68,controlY:game.mouseY*.68,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0});
+  ui.endPanel.classList.remove('visible');document.body.classList.remove('vader-mode','enemy-sith','execution','manual-swing','manual-guard');resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,vader:false,enemySith:false,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,stamina:100,enemyStamina:100,force:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,enemySpecialCooldown:0,cineVariant:'',parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0});game.cooldowns={q:0,e:0,x:0};Object.assign(game.manualSaber,{active:false,pointerId:null,prevX:game.mouseX,prevY:game.mouseY,controlX:game.mouseX*.68,controlY:game.mouseY*.68,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0});
   game.cineTarget.set(0,1.25,0);anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,game.playerBasePrev,game.playerTipPrev);saberSegment(obiwan,game.enemyBasePrev,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap · S+E Backleap';ui.xName.textContent='Djem So Assault · Unblockable';ui.vName.textContent='Become Vader';ui.moveName.textContent='SABER COMBAT';ui.roundLabel.textContent='LOCKED ON';updateHUD();
 }
 function startGame(){ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;resetDuel();camera.position.set(5.7,2.85,7.0);toast('DUEL','#fff0df','ANAKIN vs OBI-WAN');}
@@ -1462,7 +1507,7 @@ function updateFighterStates(dt,now){
   if(game.guard){game.stamina=Math.max(0,game.stamina-dt*3.1);if(game.stamina<=0){game.guard=false;game.playerStaggerUntil=now+400;toast('GUARD EXHAUSTED','#ffc36b');}}
   else game.stamina=Math.min(100,game.stamina+dt*(game.vader?20:16));
   game.enemyStamina=Math.min(100,game.enemyStamina+dt*(game.enemyGuard?6:(game.enemySith?18:14)));game.force=Math.min(100,game.force+dt*(game.vader?14:9));
-  game.manualSaber.spinSpam=Math.max(0,game.manualSaber.spinSpam-dt*(game.manualSaber.active?.46:1.25));
+  game.manualSaber.spinSpam=Math.max(0,game.manualSaber.spinSpam-dt*(game.manualSaber.active?.46:1.25));game.manualSaber.repetitionScore=Math.max(0,game.manualSaber.repetitionScore-dt*(game.manualSaber.active?.30:1.15));if(!game.manualSaber.active&&game.manualSaber.motionHistory.length&&performance.now()-game.manualSaber.motionHistory.at(-1).t>1150)game.manualSaber.motionHistory.length=0;
   game.enemySpamRead=Math.max(0,game.enemySpamRead-dt*.72);
   if(now>game.comboExpire&&game.comboHistory.length){game.comboHistory=[];game.comboCount=0;}
   if(!game.enemySith&&game.enemyRage>=100)becomeSithObiWan();
