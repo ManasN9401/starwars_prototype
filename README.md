@@ -76,3 +76,13 @@ Because all 3D character and environment geometry is generated at runtime, the v
 - Saber-hand transfer, hit zones and authored weapon-arm animation now use the same anatomical side convention.
 - Added strong opponent-facing lock during attack wind-up and active frames.
 - Spin flourishes now complete during wind-up and return to opponent-facing orientation before hit frames become active, preventing visually disconnected strikes while facing away.
+
+## v1.2 combat/rig fixes
+
+- Replaced one-frame body hit tests with swept saber collision across the previous-to-current blade path.
+- Enlarged collision skins to match the visible blade glow and articulated body volume.
+- Saber-vs-saber clashes are also swept through the same time interval, preserving physical-contact-only clashes at high swing speeds.
+- Rebuilt both fighter arms as shoulder -> forearm -> hand rigs.
+- Attack animation now drives shoulder and elbow/forearm joints as well as the saber wrist pivot.
+- Guard and idle stances now keep the weapon arm visibly raised and animate the off hand instead of leaving both arms pinned to the sides.
+- Saber-hand transfer and limb reset logic updated for the articulated forearm hierarchy.
