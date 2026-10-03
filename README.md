@@ -201,3 +201,13 @@ Obi-Wan now has a narrower, longer facial silhouette with reduced cheek volume, 
 - Freeform damage scaling has been reduced slightly while keeping well-prepared high-speed cuts impactful.
 - Each successful manual hit now consumes additional stamina, making sustained spam progressively inefficient.
 - Blade clashes remain active during the reset phase, so the saber still physically interacts even when another damage event is not armed.
+
+## v1.17 – Perfect parry / anti-spin counter
+
+- Tap RMB or Space to open a ~185 ms perfect-parry window.
+- Perfect parries still require the two lightsaber blades to physically intersect while the opponent's attack is active.
+- A parry attempt has a ~690 ms re-arm delay; holding guard after the perfect window remains a normal physical block.
+- A successful perfect parry causes a short ragdoll knockback and recovery instead of only a stagger.
+- Obi-Wan now reads sustained circular freeform mouse motion. Spinning the control continuously builds a Soresu read score and makes him deliberately prepare counter-parries.
+- Obi-Wan's counter still requires real blade contact, so ordinary varied attacks are not automatically punished.
+- Enemy perfect parries also cause a short ragdoll knockback to punish reckless saber spam.

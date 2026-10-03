@@ -35,3 +35,8 @@
 .combat-crosshair[data-state="guard"] .ch-line{background:rgba(255,229,170,.44)}
 .manual-swing .combat-crosshair{opacity:.72}.manual-guard .combat-crosshair{opacity:.68}
 @media(max-width:760px){.guard-compass.freeform-compass{left:14px!important;bottom:16px!important;transform:scale(.88)!important;transform-origin:left bottom!important}.combat-readout{left:126px!important;bottom:20px!important}.combat-crosshair{top:53%;transform:translate(-50%,-50%) scale(.92)}}
+
+/* v1.17 perfect-parry telegraph */
+.combat-crosshair[data-state="parry"] .ch-guard{color:rgba(190,248,255,.98);transform:scale(1.38);text-shadow:0 0 16px rgba(90,225,255,.72)}
+.combat-crosshair[data-state="parry"] .ch-line{background:rgba(185,245,255,.64);box-shadow:0 0 9px rgba(90,220,255,.20)}
+.combat-crosshair[data-state="parry"] .ch-dot{border-color:rgba(190,248,255,.84);box-shadow:0 0 12px rgba(90,225,255,.55)}
