@@ -18,8 +18,8 @@ The build imports Three.js and Anime.js from jsDelivr, so an internet connection
 ## Controls
 
 - **WASD** — move / circle while locked on
-- **Mouse position** — continuously aims the player saber in screen space
-- **Hold Left Mouse + drag** — freeform saber control; the pointer path becomes the saber path and faster sweeps hit harder
+- **Mouse position** — continuously positions the saber / guard controller
+- **Hold Left Mouse + drag** — assisted freeform saber control; short mouse swipes are amplified into useful saber arcs while preserving the gesture direction and curve
 - **Hold Right Mouse + move the mouse** — physically position the blade for guarding; a timed real blade intersection produces a parry
 - **Shift** — dodge with a brief invulnerability window
 - **F** — guard break
@@ -168,3 +168,16 @@ Obi-Wan now has a narrower, longer facial silhouette with reduced cheek volume, 
 - Hold **RMB** (or Space) to use the same continuous mouse positioning for physical defense. Player parries now depend on timed physical blade intersection rather than matching one of three guard arrows.
 - The HUD compass has been replaced by a freeform pointer indicator.
 - Obi-Wan's authored AI remains intact, while normal Anakin attacks no longer invoke the old authored move selector.
+
+
+## v1.12 assisted freeform controls / HUD
+
+- Reworked freeform attack input to be easier without returning to canned directional attacks.
+- LMB attacks now use a virtual control point with approximately 1.85× base movement amplification, increasing slightly for faster gestures. Small wrist motions can therefore create a full saber sweep.
+- The virtual path still follows the actual mouse gesture direction, including diagonals, curves, reversals and vertical cuts.
+- During LMB attacks, the saber control plane is centred near Obi-Wan's body so ordinary swipes naturally pass through useful attack space rather than requiring pixel-perfect positioning.
+- Added an 85 ms attack-preparation window and reduced activation thresholds so controlled swipes register reliably without accidental stationary contact becoming an attack.
+- Damage continues to scale with real world-space blade speed, mouse gesture energy and stroke travel.
+- Moved the circular freeform position indicator from the centre of the screen to the bottom-left.
+- Added a faint centre crosshair with neutral, attack-prep/slash and guard state symbols.
+- The crosshair changes state instead of placing the large circular controller over the duel.

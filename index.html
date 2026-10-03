@@ -54,6 +54,14 @@
       </div>
     </section>
 
+    <div id="combatCrosshair" class="combat-crosshair" data-state="idle" aria-hidden="true">
+      <i class="ch-line ch-h"></i><i class="ch-line ch-v"></i><i class="ch-dot"></i>
+      <span class="ch-mode ch-idle" title="No action">○</span>
+      <span class="ch-mode ch-attack" title="Attack preparation / slash">╱</span>
+      <span class="ch-mode ch-guard" title="Guard">◇</span>
+      <em id="crosshairState">READY</em>
+    </div>
+
     <div id="guardCompass" class="guard-compass freeform-compass" aria-hidden="true">
       <div class="freeform-ring"><i></i><b></b></div>
       <em id="guardLabel">FREEFORM</em>
@@ -86,7 +94,7 @@
         <div class="control-grid">
           <div><kbd>WASD</kbd><span>Move / circle</span></div>
           <div><kbd>MOUSE</kbd><span>Aim the saber continuously</span></div>
-          <div><kbd>LMB + DRAG</kbd><span>Freeform slash path</span></div>
+          <div><kbd>LMB + DRAG</kbd><span>Assisted freeform slash</span></div>
           <div><kbd>RMB + MOUSE</kbd><span>Physical guard / parry</span></div>
           <div><kbd>SHIFT</kbd><span>Dodge</span></div>
           <div><kbd>F</kbd><span>Guard break</span></div>
