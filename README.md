@@ -146,6 +146,10 @@ This remains a custom browser physics model rather than a full rigid-body engine
 - Ragdoll camera/facing logic no longer rotates a fighter's root toward the opponent while that fighter is airborne or grounded.
 
 
-## v1.9 — Anatomical Body Rebuild
+## v1.10 — Anatomical Body Rebuild
 
 This pass focuses on the fighter meshes themselves rather than adding new combat systems. The procedural bodies now use layered anatomical volumes for the ribcage, upper chest, abdomen, pelvis/hips, clavicles, trapezius, deltoids, biceps, elbows, tapered forearms, thighs, knees, calves, ankles, shaped boots and detailed hands/fingers. Faces also have deeper eye sockets, sclera/pupils, nose bridge/tip, cheek volume, jaw, chin, ears and lips. Existing combat joints, hit zones, dismemberment, ragdoll and animation logic remain attached to the same rig hierarchy.
+
+
+## v1.10 face refinement
+Obi-Wan now has a narrower, longer facial silhouette with reduced cheek volume, a more angular jaw/chin, slimmer ear placement, and a segmented beard that follows the jaw instead of adding roundness.

@@ -219,18 +219,29 @@ function makeFaceDetail(group,skin,hairMat,beard=false){
   const bridge=cyl(.036,.047,.135,14,skin,[0,2.165,.270],[Math.PI/2,0,0]);group.add(bridge);
   const noseTip=sphere(.058,skin,[0,2.112,.305],14);noseTip.scale.set(.9,.75,1.0);group.add(noseTip);
   for(const sx of [-1,1]){
-    const cheek=sphere(.095,skin,[sx*.128,2.105,.225],18);cheek.scale.set(1.2,.72,.68);group.add(cheek);
-    const ear=sphere(.068,skin,[sx*.292,2.175,-.005],16);ear.scale.set(.55,1.05,.72);group.add(ear);
+    // Obi-Wan uses a much leaner cheek plane: higher cheekbones, less lateral volume.
+    const cheekR=beard?.072:.095;
+    const cheek=sphere(cheekR,skin,[sx*(beard?.118:.128),beard?2.118:2.105,beard?.228:.225],18);
+    cheek.scale.set(beard?.88:1.2,beard?.52:.72,beard?.52:.68);group.add(cheek);
+    const ear=sphere(beard?.064:.068,skin,[sx*(beard?.278:.292),2.175,-.005],16);ear.scale.set(.52,1.08,.70);group.add(ear);
   }
-  const jaw=sphere(.205,skin,[0,2.055,.015],22);jaw.scale.set(1.10,.46,.86);group.add(jaw);
-  const chin=sphere(.082,skin,[0,1.994,.245],16);chin.scale.set(1.0,.65,.70);group.add(chin);
+  const jaw=sphere(beard?.184:.205,skin,[0,beard?2.048:2.055,.018],22);
+  jaw.scale.set(beard?.91:1.10,beard?.55:.46,beard?.82:.86);group.add(jaw);
+  // Longer, narrower chin prevents the lower face reading as round.
+  const chin=sphere(beard?.076:.082,skin,[0,beard?1.982:1.994,.248],16);chin.scale.set(beard?.82:1.0,beard?.82:.65,beard?.66:.70);group.add(chin);
   const lipMat=skin.clone();lipMat.color.offsetHSL(-.01,.06,-.08);
-  group.add(rbox(.125,.018,.022,.009,lipMat,[0,2.055,.306]));
+  group.add(rbox(beard?.112:.125,.018,.022,.009,lipMat,[0,2.055,.306]));
   if(beard){
-    const beardMat=hairMat.clone();beardMat.roughness=.88;
-    const beardJaw=sphere(.218,beardMat,[0,2.036,.015],22);beardJaw.scale.set(1.12,.42,.90);group.add(beardJaw);
-    group.add(rbox(.12,.13,.050,.035,beardMat,[0,2.015,.304]));
-    group.add(rbox(.28,.075,.040,.03,beardMat,[0,2.075,.300]));
+    const beardMat=hairMat.clone();beardMat.roughness=.90;
+    // Angular beard construction that follows the jaw instead of inflating the cheeks.
+    const beardChin=ellipsoid(.118,.105,.074,beardMat,[0,1.992,.277],18);group.add(beardChin);
+    const beardL=rbox(.070,.245,.050,.026,beardMat,[-.128,2.045,.235],[0,0,-.24]);group.add(beardL);
+    const beardR=rbox(.070,.245,.050,.026,beardMat,[.128,2.045,.235],[0,0,.24]);group.add(beardR);
+    group.add(rbox(.105,.105,.042,.025,beardMat,[0,2.018,.302]));
+    group.add(rbox(.235,.050,.035,.022,beardMat,[0,2.079,.302]));
+    // subtle moustache split for more facial structure
+    group.add(rbox(.102,.030,.028,.018,beardMat,[-.055,2.094,.312],[0,0,-.08]));
+    group.add(rbox(.102,.030,.028,.018,beardMat,[.055,2.094,.312],[0,0,.08]));
   }
 }
 
@@ -283,9 +294,9 @@ function makeFighter(cfg){
   for(const sx of [-1,1])body.add(rbox(.18,.22,.11,.035,leather,[sx*.36,.95,.34],[0,sx*.18,0]));
   const neck=taperedLimb(.13,.15,.20,skin,[0,1.91,0],[0,0,0],18);body.add(neck);
   const neckBase=ellipsoid(.23,.10,.19,robe,[0,1.83,-.01],20);body.add(neckBase);
-  const head=sphere(.285,skin,[0,2.17,0],32);head.scale.set(1,.97,.91);body.add(head);
-  const cranium=ellipsoid(.255,.225,.245,skin,[0,2.27,-.02],28);body.add(cranium);
-  const facePlane=ellipsoid(.225,.205,.165,skin,[0,2.13,.105],24);body.add(facePlane);
+  const head=sphere(.285,skin,[0,2.17,0],32);head.scale.set(cfg.beard?.94:1,cfg.beard?1.015:.97,cfg.beard?.89:.91);body.add(head);
+  const cranium=ellipsoid(cfg.beard?.245:.255,cfg.beard?.232:.225,cfg.beard?.238:.245,skin,[0,2.27,-.02],28);body.add(cranium);
+  const facePlane=ellipsoid(cfg.beard?.202:.225,cfg.beard?.218:.205,cfg.beard?.153:.165,skin,[0,cfg.beard?2.125:2.13,.105],24);body.add(facePlane);
   const hair=sphere(.30,hairMat,[0,2.32,-.02],28);hair.scale.set(1.03,.40,.95);body.add(hair);
   body.add(rbox(.48,.28,.18,.08,hairMat,[0,2.23,-.20]));
   makeFaceDetail(body,skin,hairMat,cfg.beard);
