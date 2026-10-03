@@ -144,3 +144,8 @@ This remains a custom browser physics model rather than a full rigid-body engine
 - Sith Obi-Wan's transformation can interrupt Anakin's Assault cinematic rather than allowing scheduled Assault hits to continue through the power-up.
 - Reworked ragdoll get-up grounding: the root is no longer tweened upward by guessed Y values during recovery. Instead, the torso/skirt/leg/head bounds are sampled every recovery frame and the root is corrected so the recovering body remains in contact with the arena floor.
 - Ragdoll camera/facing logic no longer rotates a fighter's root toward the opponent while that fighter is airborne or grounded.
+
+
+## v1.9 — Anatomical Body Rebuild
+
+This pass focuses on the fighter meshes themselves rather than adding new combat systems. The procedural bodies now use layered anatomical volumes for the ribcage, upper chest, abdomen, pelvis/hips, clavicles, trapezius, deltoids, biceps, elbows, tapered forearms, thighs, knees, calves, ankles, shaped boots and detailed hands/fingers. Faces also have deeper eye sockets, sclera/pupils, nose bridge/tip, cheek volume, jaw, chin, ears and lips. Existing combat joints, hit zones, dismemberment, ragdoll and animation logic remain attached to the same rig hierarchy.
