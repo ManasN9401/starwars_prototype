@@ -226,3 +226,9 @@ Obi-Wan now has a narrower, longer facial silhouette with reduced cheek volume, 
 - Obi-Wan now reads general motion predictability rather than only circular motion. Repeated horizontal, vertical, diagonal, same-direction, looping and alternating gestures build a counter-read.
 - A high counter-read makes Obi-Wan enter Counter Stance and gives his next Soresu interception a larger physical catch radius.
 - Successful counters largely clear the accumulated read so varied play remains viable.
+
+## v1.20 reticle update
+- Replaced the three-symbol centre HUD with one Minecraft-inspired combat crosshair.
+- Neutral, wind-up, slash, recovery, guard and perfect-parry states now change the same reticle's spacing, thickness, brightness and scale.
+- Attack/recovery readiness is represented by the reticle itself rather than separate icons or labels.
+- The circular freeform saber-position display remains in the bottom-left corner.

@@ -603,7 +603,7 @@ const ui={
   playerName:document.getElementById('playerName'),playerHpText:document.getElementById('playerHpText'),playerHpBar:document.getElementById('playerHpBar'),staminaText:document.getElementById('staminaText'),staminaBar:document.getElementById('staminaBar'),forceText:document.getElementById('forceText'),forceBar:document.getElementById('forceBar'),darkText:document.getElementById('darkText'),darkBar:document.getElementById('darkBar'),
   enemyName:document.getElementById('enemyName'),enemyHpText:document.getElementById('enemyHpText'),enemyHpBar:document.getElementById('enemyHpBar'),enemyStaminaText:document.getElementById('enemyStaminaText'),enemyStaminaBar:document.getElementById('enemyStaminaBar'),enemyRageText:document.getElementById('enemyRageText'),enemyRageBar:document.getElementById('enemyRageBar'),enemyState:document.getElementById('enemyState'),
   moveName:document.getElementById('moveName'),comboText:document.getElementById('comboText'),roundLabel:document.getElementById('roundLabel'),
-  guardCompass:document.getElementById('guardCompass'),guardLabel:document.getElementById('guardLabel'),attackDir:document.getElementById('attackDir'),guardDir:document.getElementById('guardDir'),combatCrosshair:document.getElementById('combatCrosshair'),crosshairState:document.getElementById('crosshairState'),
+  guardCompass:document.getElementById('guardCompass'),guardLabel:document.getElementById('guardLabel'),attackDir:document.getElementById('attackDir'),guardDir:document.getElementById('guardDir'),combatCrosshair:document.getElementById('combatCrosshair'),
   qName:document.getElementById('qName'),eName:document.getElementById('eName'),xName:document.getElementById('xName'),qCd:document.getElementById('qCd'),eCd:document.getElementById('eCd'),xCd:document.getElementById('xCd'),vName:document.getElementById('vName'),vState:document.getElementById('vState'),
   toast:document.getElementById('toast'),damage:document.getElementById('damageFlash'),darkFlash:document.getElementById('darkFlash'),endPanel:document.getElementById('endPanel'),endTitle:document.getElementById('endTitle'),endText:document.getElementById('endText'),endKicker:document.getElementById('endKicker'),rematchBtn:document.getElementById('rematchBtn'),pauseBtn:document.getElementById('pauseBtn'),pausePanel:document.getElementById('pausePanel'),resumeBtn:document.getElementById('resumeBtn'),restartBtn:document.getElementById('restartBtn')
 };
@@ -1399,9 +1399,18 @@ function updateGuardUI(now=performance.now()){
   const m=game.manualSaber,cx=m.active?m.controlX:game.mouseX,cy=m.active?m.controlY:game.mouseY;
   const dot=ui.guardCompass.querySelector('.freeform-ring i');if(dot){dot.style.left=`${50+cx*34}%`;dot.style.top=`${50+cy*34}%`;}
   const parryReady=game.guard&&now<=game.parryWindowUntil;
-  const state=parryReady?'parry':game.guard?'guard':m.active?((now<m.prepUntil||m.strokeDistance<.018)?'prep':'attack'):'idle';
-  if(ui.combatCrosshair){ui.combatCrosshair.dataset.state=state;}
-  if(ui.crosshairState)ui.crosshairState.textContent=state==='parry'?'PARRY':state==='guard'?'GUARD':state==='prep'?'PREP':state==='attack'?'SLASH':'READY';
+  const prep=m.active&&(now<m.prepUntil||m.strokeDistance<.018);
+  const recovering=m.active&&!m.hitReady&&!prep;
+  const state=parryReady?'parry':game.guard?'guard':recovering?'recover':m.active?(prep?'prep':'attack'):'idle';
+  if(ui.combatCrosshair){
+    ui.combatCrosshair.dataset.state=state;
+    let progress=1;
+    if(prep){progress=clamp(1-(m.prepUntil-now)/85,0,1);}
+    else if(recovering){const timeReady=clamp((now-m.lastHitAt-215)/115,0,1),travelReady=clamp(m.resetTravel/.22,0,1);progress=Math.max(timeReady*.55,travelReady);}
+    else if(parryReady){progress=clamp((game.parryWindowUntil-now)/245,0,1);}
+    else if(m.active){progress=clamp(m.swingEnergy/1.45,.25,1);}
+    ui.combatCrosshair.style.setProperty('--reticle-progress',progress.toFixed(3));
+  }
   ui.guardLabel.textContent=m.active?'ATTACK':parryReady?'PARRY WINDOW':game.guard?'GUARD':'SABER POSITION';
   ui.attackDir.textContent=m.active?'GESTURE ASSIST':'FREEFORM';ui.guardDir.textContent=game.guard?'BLADE CONTACT':'PHYSICAL';
 }
