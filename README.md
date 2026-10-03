@@ -1,4 +1,13 @@
-# Duel of Mustafar — Anakin vs Obi-Wan
+# Duel of Mustafar Elite v1.21 — Stability & Cinematic Rig Fixes
+
+## v1.21 fixes
+
+- Force Leap is now an explicit non-interruptible movement state until landing. Player attacks, guard, dodge, Guard Break, transformations and other Force abilities cannot cancel the leap mid-air.
+- Added a landing fail-safe: if the leap timeline is ever interrupted unexpectedly, Anakin is returned to a valid grounded state instead of remaining suspended.
+- Ragdoll impacts can still interrupt a leap naturally and inherit the current airborne position.
+- Scripted assault/fatality poses now use joint limits plus live self-clearance checks to reduce arms, forearms and lightsabers clipping through the wielder's torso.
+- Lightsaber visibility is now synchronized as one state across blade core, glow, haze, light and motion trail. A hidden/severed saber can no longer leave an orphaned red glow/trail.
+- Sith/Vader transformations explicitly resynchronize their saber visuals after the colour/state change.
 
 
 
