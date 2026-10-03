@@ -211,3 +211,8 @@ Obi-Wan now has a narrower, longer facial silhouette with reduced cheek volume, 
 - Obi-Wan now reads sustained circular freeform mouse motion. Spinning the control continuously builds a Soresu read score and makes him deliberately prepare counter-parries.
 - Obi-Wan's counter still requires real blade contact, so ordinary varied attacks are not automatically punished.
 - Enemy perfect parries also cause a short ragdoll knockback to punish reckless saber spam.
+
+## v1.18 Anakin hair + combat terminology
+
+- Rebuilt Anakin's hair with a much fuller crown, back volume, side layers and swept front locks while keeping the forehead visible.
+- Cleaned combat HUD/toast language so player-facing messages use game terms only (for example PARRY, COUNTER STANCE, KNOCKDOWN, GUARD, SLASH and RECOVER) rather than implementation/balancing terminology.
