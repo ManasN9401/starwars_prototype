@@ -54,11 +54,9 @@
       </div>
     </section>
 
-    <div id="guardCompass" class="guard-compass" aria-hidden="true">
-      <button data-dir="top" tabindex="-1">▲</button>
-      <button data-dir="left" tabindex="-1">◀</button>
-      <button data-dir="right" tabindex="-1">▶</button>
-      <em id="guardLabel">RIGHT</em>
+    <div id="guardCompass" class="guard-compass freeform-compass" aria-hidden="true">
+      <div class="freeform-ring"><i></i><b></b></div>
+      <em id="guardLabel">FREEFORM</em>
     </div>
 
     <div class="abilities" id="abilities">
@@ -70,9 +68,9 @@
     </div>
 
     <div id="combatReadout" class="combat-readout">
-      <span>ATTACK <b id="attackDir">RIGHT</b></span>
-      <span>GUARD <b id="guardDir">RIGHT</b></span>
-      <span id="collisionReadout">TRUE BLADE COLLISION</span>
+      <span>BLADE <b id="attackDir">FREEFORM</b></span>
+      <span>GUARD <b id="guardDir">PHYSICAL</b></span>
+      <span id="collisionReadout">POINTER PATH → SABER PATH</span>
     </div>
 
     <div id="toast" class="toast" aria-live="assertive"></div>
@@ -84,12 +82,12 @@
       <div class="intro-card">
         <div class="intro-kicker">HIGH-FIDELITY PROCEDURAL WEBGL COMBAT DEMO</div>
         <h2>Anakin vs Obi-Wan</h2>
-        <p>A standalone lock-on lightsaber duel with authored attack chains, real blade-position clashes, parries, guard breaks, dodges, entity collision, injuries, dismemberment, Force abilities and cinematic executions.</p>
+        <p>A standalone lock-on lightsaber duel with direct freeform mouse-controlled saber motion, physical blade clashes, parries, guard breaks, dodges, entity collision, injuries, dismemberment, Force abilities and cinematic executions.</p>
         <div class="control-grid">
           <div><kbd>WASD</kbd><span>Move / circle</span></div>
-          <div><kbd>MOUSE</kbd><span>Choose top / left / right</span></div>
-          <div><kbd>LMB</kbd><span>Attack / continue combo</span></div>
-          <div><kbd>RMB</kbd><span>Guard / timed parry</span></div>
+          <div><kbd>MOUSE</kbd><span>Aim the saber continuously</span></div>
+          <div><kbd>LMB + DRAG</kbd><span>Freeform slash path</span></div>
+          <div><kbd>RMB + MOUSE</kbd><span>Physical guard / parry</span></div>
           <div><kbd>SHIFT</kbd><span>Dodge</span></div>
           <div><kbd>F</kbd><span>Guard break</span></div>
           <div><kbd>Q · E · X</kbd><span>Force / special moves</span></div>

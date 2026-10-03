@@ -18,9 +18,9 @@ The build imports Three.js and Anime.js from jsDelivr, so an internet connection
 ## Controls
 
 - **WASD** — move / circle while locked on
-- **Mouse position** — select top, left, or right attack/guard direction
-- **Left mouse** — attack / continue an authored combo chain
-- **Right mouse** or **Space** — directional guard; a well-timed matching guard + real blade intersection produces a parry
+- **Mouse position** — continuously aims the player saber in screen space
+- **Hold Left Mouse + drag** — freeform saber control; the pointer path becomes the saber path and faster sweeps hit harder
+- **Hold Right Mouse + move the mouse** — physically position the blade for guarding; a timed real blade intersection produces a parry
 - **Shift** — dodge with a brief invulnerability window
 - **F** — guard break
 - **Q** — Force Push; becomes Force Choke as Vader
@@ -32,11 +32,12 @@ The build imports Three.js and Anime.js from jsDelivr, so an internet connection
 
 ## Combat systems in this build
 
-- Directional top/left/right guard and attack system.
-- Twelve Anakin/Vader authored saber moves with different wind-ups, contact windows, recoveries, reach, root motion, body rotation and damage profiles.
-- Five Obi-Wan/Sith authored attack families plus AI combo chaining.
-- Combo routing changes moves according to direction sequence instead of repeating one swing.
-- Queued attack input near recovery frames for smoother chains.
+- Player normal attacks use continuous freeform mouse-driven saber control rather than three attack sectors.
+- Pointer position maps continuously into the saber pose; the full pointer trajectory is preserved instead of selecting a canned direction.
+- Player saber damage scales with actual world-space blade velocity plus mouse gesture speed.
+- Player guard is physical blade positioning: there is no left/right/top guard requirement for the player.
+- Obi-Wan/Sith retains authored AI attack families and combo chaining.
+- Anakin/Vader authored moves remain for cinematic special abilities such as Force Leap follow-ups and X assaults.
 - Exact saber segment-to-segment collision: a clash only occurs where the blades actually intersect.
 - Blade/body hit zones for hands, arms, legs, torso and head.
 - Immediate hand severing with automatic saber transfer to the surviving hand.
@@ -153,3 +154,17 @@ This pass focuses on the fighter meshes themselves rather than adding new combat
 
 ## v1.10 face refinement
 Obi-Wan now has a narrower, longer facial silhouette with reduced cheek volume, a more angular jaw/chin, slimmer ear placement, and a segmented beard that follows the jaw instead of adding roundness.
+
+
+## v1.11 freeform mouse saber overhaul
+
+- Removed the normal player top/left/right attack selector.
+- Hold **LMB** and draw a path with the pointer: the saber now follows that path continuously through a virtual screen-aligned control plane.
+- Cursor X/Y drives the blade pose every frame rather than choosing one of three animations.
+- Shoulder, elbow, torso, head and off-hand motion react to the current freeform saber position and swing energy.
+- Player hit activation is velocity based: simply resting the blade against Obi-Wan does not repeatedly deal attack damage.
+- Faster mouse sweeps create greater world-space blade speed and therefore stronger hits.
+- Swept blade collision remains active, so fast diagonal, curved and reversing strokes still test the entire path between frames.
+- Hold **RMB** (or Space) to use the same continuous mouse positioning for physical defense. Player parries now depend on timed physical blade intersection rather than matching one of three guard arrows.
+- The HUD compass has been replaced by a freeform pointer indicator.
+- Obi-Wan's authored AI remains intact, while normal Anakin attacks no longer invoke the old authored move selector.
