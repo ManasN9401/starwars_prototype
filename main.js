@@ -409,7 +409,7 @@ function segmentSegmentInfo(p1,q1,p2,q2){
   const pa=p1.clone().addScaledVector(d1,s),pb=p2.clone().addScaledVector(d2,t);return{distance:pa.distanceTo(pb),point:pa.lerp(pb,.5),s,t};
 }
 function bladeHitOnSegment(a,b,target){
-  const zones=[['leftHand',.18],['rightHand',.18],['head',.32],['leftArm',.245],['rightArm',.245],['chest',.49],['pelvis',.39],['leftLeg',.265],['rightLeg',.265]];
+  const zones=[['leftHand',.205],['rightHand',.205],['head',.32],['leftArm',.275],['rightArm',.275],['chest',.49],['pelvis',.39],['leftLeg',.295],['rightLeg',.295]];
   const line=new THREE.Line3(a,b),center=new THREE.Vector3(),closest=new THREE.Vector3();let best=999,part='chest',pt=new THREE.Vector3();
   for(const[z,r]of zones){if(target.state.hands?.[z]===false||target.state.limbs?.[z]===false)continue;target.markers[z].getWorldPosition(center);line.closestPointToPoint(center,true,closest);const d=closest.distanceTo(center)-r;if(d<best){best=d;part=z;pt.copy(closest);}}
   return{hit:best<.085,part,point:pt,distance:best};
@@ -806,8 +806,8 @@ function blockClash(point,playerParry=false,enemyParry=false){
   else{game.stamina=Math.max(0,game.stamina-5);game.enemyStamina=Math.max(0,game.enemyStamina-5);}
 }
 
-function damageEnemy(amount,part,point,source='saber'){
-  const now=performance.now();if(now<game.enemyInvuln||game.execution)return;game.enemyInvuln=now+190;game.enemyHp=Math.max(0,game.enemyHp-amount);game.dark=Math.min(100,game.dark+amount*1.35);game.enemyRage=Math.min(100,game.enemyRage+amount*(game.enemySith?.35:1.65));game.score+=amount*100*Math.max(1,game.comboCount);sparkBurst(point,game.vader?0xff6a55:0xaeeaff,12,1.05);if(source==='saber'){applyZoneDamage(obiwan,part,amount,point);if(!game.assaultActive)physicalHitImpulse(obiwan,anakin,amount,game.playerBladeVelocity,game.playerMove?.heavy?1.18:1);}hitReaction(obiwan,part,anakin.root.position,amount>14);if(amount>10&&!game.enemySith){game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+190);game.enemyMove=null;}sfx('hit',.85);hitStop(amount>14?78:55,amount>14?.22:.16);
+function damageEnemy(amount,part,point,source='saber',zoneScale=1){
+  const now=performance.now();if(now<game.enemyInvuln||game.execution)return;game.enemyInvuln=now+190;game.enemyHp=Math.max(0,game.enemyHp-amount);game.dark=Math.min(100,game.dark+amount*1.35);game.enemyRage=Math.min(100,game.enemyRage+amount*(game.enemySith?.35:1.65));game.score+=amount*100*Math.max(1,game.comboCount);sparkBurst(point,game.vader?0xff6a55:0xaeeaff,12,1.05);if(source==='saber'){applyZoneDamage(obiwan,part,amount*Math.max(1,zoneScale),point);if(!game.assaultActive)physicalHitImpulse(obiwan,anakin,amount,game.playerBladeVelocity,game.playerMove?.heavy?1.18:1);}hitReaction(obiwan,part,anakin.root.position,amount>14);if(amount>10&&!game.enemySith){game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+190);game.enemyMove=null;}sfx('hit',.85);hitStop(amount>14?78:55,amount>14?.22:.16);
   if(!game.enemySith&&(game.enemyRage>=100||game.enemyHp<=38)){game.enemyHp=Math.max(1,game.enemyHp);becomeSithObiWan();}else if(game.enemyHp<=0)beginExecution();
 }
 function damagePlayer(amount,part,point,source='saber'){
@@ -841,9 +841,19 @@ function updateSaberCombat(now,dt){
           const chainMult=m.hitChain<=1?1:m.hitChain===2?.82:m.hitChain===3?.70:m.hitChain===4?.62:.56;
           const speedDamage=clamp(game.bladeSpeed*.66,0,7.3),gestureDamage=clamp(m.swingEnergy*.72,0,5.5),travelBonus=clamp(m.strokeDistance*4.2,0,1.8);
           const raw=3.8+speedDamage+gestureDamage+travelBonus+(game.vader?2.8:0),damage=Math.max(3.2,raw*chainMult*(1-m.fatigue*.42));
+          // Dismemberment is evaluated separately from health damage. A clean, fast,
+          // well-travelled swipe across a limb builds much more severing energy, while
+          // rapid spam still loses effectiveness through fatigue + chain penalties.
+          const limbPart=['leftArm','rightArm','leftLeg','rightLeg'].includes(h.part),handPart=h.part==='leftHand'||h.part==='rightHand';
+          const cutQuality=clamp(((game.bladeSpeed-1.0)/5.5)*.48+(m.swingEnergy/7.5)*.34+(m.strokeDistance/.34)*.18,0,1);
+          const chainCutPenalty=1/(1+Math.max(0,m.hitChain-1)*.20);
+          const zoneScale=handPart?1:limbPart?(1.55+cutQuality*1.45)*chainCutPenalty*(1-m.fatigue*.16):1;
+          const wasLimb=limbPart,qualityBeforeReset=cutQuality;
           m.hitReady=false;m.resetTravel=0;m.lastHitAt=now;m.lastHitVX=m.vx;m.lastHitVY=m.vy;m.strokeDistance=0;m.swingEnergy*=.42;
           game.stamina=Math.max(0,game.stamina-(2.4+Math.min(4.6,m.hitChain*.72)));
-          damageEnemy(damage,h.part,h.point);ui.comboText.textContent=m.hitChain>1?`CHAIN ×${m.hitChain} · ${Math.round(chainMult*100)}%`:'CLEAN HIT';
+          damageEnemy(damage,h.part,h.point,'saber',zoneScale);
+          if(wasLimb&&qualityBeforeReset>.58){ui.comboText.textContent=qualityBeforeReset>.82?'SEVERING CUT':'DEEP LIMB CUT';}
+          else ui.comboText.textContent=m.hitChain>1?`CHAIN ×${m.hitChain} · ${Math.round(chainMult*100)}%`:'CLEAN HIT';
         }
       }else if(timedPlayerActive){
         game.playerHitLock=now+330;const move=game.playerMove||MOVES.rightDiag;const speedBoost=clamp(game.bladeSpeed*.14,0,3.5);damageEnemy(move.damage+speedBoost+(game.vader?3.5:0),h.part,h.point);

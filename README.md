@@ -1,5 +1,16 @@
 # Duel of Mustafar — Anakin vs Obi-Wan
 
+
+
+## v1.14 — dismemberment rebalance
+
+- Freeform saber health damage remains protected by the v1.13 anti-spam rules.
+- Limb severing now uses a separate cut-quality calculation based on blade speed, gesture energy and stroke travel.
+- Clean fast swipes deal substantially more arm/leg durability damage without proportionally increasing total HP damage.
+- Rapid chained swipes receive a severing penalty, so deliberate cuts remain the best way to dismember.
+- Arm, leg and hand hit volumes are slightly more forgiving.
+- High-quality limb contacts display **DEEP LIMB CUT** or **SEVERING CUT** feedback.
+
 Standalone fan-made WebGL combat experiment built with procedural Three.js geometry and Anime.js choreography.
 
 This is a fresh game build rather than the PET/CT-room prototype. It contains no clinical-room scene.
