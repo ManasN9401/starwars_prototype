@@ -68,3 +68,11 @@ The build imports Three.js and Anime.js from jsDelivr, so an internet connection
 This is an unofficial fan-made technical demo. The characters are stylised procedural models and do not use scanned actor likenesses, proprietary meshes, official animations, or game assets.
 
 Because all 3D character and environment geometry is generated at runtime, the visual ceiling is lower than a production game using professionally sculpted/rigged characters, motion-capture animation, authored PBR textures and a dedicated engine. The purpose of this build is to push a browser-only procedural pipeline as far as practical in a single package.
+
+## v1.1 controller/rig fixes
+
+- Corrected player A/D lock-on strafing direction and dodge direction.
+- Corrected anatomical left/right rig placement so the default saber is visibly in Anakin's right hand.
+- Saber-hand transfer, hit zones and authored weapon-arm animation now use the same anatomical side convention.
+- Added strong opponent-facing lock during attack wind-up and active frames.
+- Spin flourishes now complete during wind-up and return to opponent-facing orientation before hit frames become active, preventing visually disconnected strikes while facing away.

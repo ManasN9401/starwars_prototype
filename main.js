@@ -233,15 +233,15 @@ function makeFighter(cfg){
   body.add(rbox(.48,.28,.18,.08,hairMat,[0,2.23,-.20]));
   makeFaceDetail(body,skin,hairMat,cfg.beard);
 
-  const leftLeg=new THREE.Group();leftLeg.position.set(-.20,.60,0);body.add(leftLeg);
+  const leftLeg=new THREE.Group();leftLeg.position.set(.20,.60,0);body.add(leftLeg);
   leftLeg.add(mesh(new THREE.CapsuleGeometry(.125,.60,8,14),robe2,[0,0,0]));leftLeg.add(mesh(new THREE.CapsuleGeometry(.14,.42,8,14),boot,[0,-.37,.015]));leftLeg.add(rbox(.22,.12,.43,.055,boot,[0,-.61,.11]));
-  const rightLeg=new THREE.Group();rightLeg.position.set(.20,.60,0);body.add(rightLeg);
+  const rightLeg=new THREE.Group();rightLeg.position.set(-.20,.60,0);body.add(rightLeg);
   rightLeg.add(mesh(new THREE.CapsuleGeometry(.125,.60,8,14),robe2,[0,0,0]));rightLeg.add(mesh(new THREE.CapsuleGeometry(.14,.42,8,14),boot,[0,-.37,.015]));rightLeg.add(rbox(.22,.12,.43,.055,boot,[0,-.61,.11]));
 
-  const leftArm=new THREE.Group();leftArm.position.set(-.48,1.68,0);body.add(leftArm);
+  const leftArm=new THREE.Group();leftArm.position.set(.48,1.68,0);body.add(leftArm);
   leftArm.add(mesh(new THREE.CapsuleGeometry(.11,.48,8,14),robe2,[0,-.22,0],[0,0,-.14]));
   const leftHand=new THREE.Group();leftHand.position.set(.04,-.51,.02);leftArm.add(leftHand);leftHand.add(sphere(.112,skin,[0,0,0],16));
-  const rightArm=new THREE.Group();rightArm.position.set(.48,1.68,.01);body.add(rightArm);
+  const rightArm=new THREE.Group();rightArm.position.set(-.48,1.68,.01);body.add(rightArm);
   rightArm.add(mesh(new THREE.CapsuleGeometry(.115,.49,8,14),robe2,[0,-.23,0],[0,0,.13]));
   const rightHand=new THREE.Group();rightHand.position.set(-.01,-.52,.04);rightArm.add(rightHand);rightHand.add(sphere(.116,skin,[0,0,0],16));
 
@@ -387,9 +387,17 @@ function selectPlayerMove(dir){
 
 function cancelAnimations(f){anime.remove(f.saberPivot.rotation);anime.remove(f.body.rotation);anime.remove(f.torsoRig.rotation);anime.remove(f.leftArm.rotation);anime.remove(f.rightArm.rotation);anime.remove(f.root.position);anime.remove(f.root.rotation);}
 function moveTowardOpponent(f,target,amount){const d=new THREE.Vector3().subVectors(target.root.position,f.root.position).setY(0);if(d.lengthSq()<.001)return;d.normalize();const p=f.root.position.clone().addScaledVector(d,amount);resolveArena(p);return p;}
+function targetYaw(f,target){const dx=target.root.position.x-f.root.position.x,dz=target.root.position.z-f.root.position.z;return Math.atan2(dx,dz);}
+function shortestAngle(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a));}
+function faceTarget(f,target,strength=1){const desired=targetYaw(f,target);f.root.rotation.y+=shortestAngle(f.root.rotation.y,desired)*strength;}
 
 function animateMove(f,move,isEnemy=false){
   const now=performance.now();cancelAnimations(f);
+  const target=isEnemy?anakin:obiwan;
+  faceTarget(f,target,1);
+  // Every authored move starts from the lock-on frame. Previous spins are never allowed
+  // to leak their body yaw into the next attack.
+  f.body.rotation.y=0;
   const p0=move.poses[0],p1=move.poses[1],p2=move.poses[2];
   const tl=anime.timeline({autoplay:true});
   f.saberPivot.rotation.x=p0[0];f.saberPivot.rotation.z=p0[1];
@@ -400,8 +408,15 @@ function animateMove(f,move,isEnemy=false){
   const weaponArm=f.state.saberHand==='left'?f.leftArm:f.rightArm, offArm=f.state.saberHand==='left'?f.rightArm:f.leftArm, mirror=f.state.saberHand==='left'?-1:1;
   anime({targets:offArm.rotation,keyframes:[{z:-.10*mirror,x:0,duration:Math.max(70,move.wind*.55)},{z:(move.heavy?-.48:-.28)*mirror,x:move.low?.28:-.05,duration:Math.max(100,(move.dur-move.wind)*.48)},{z:-.10*mirror,x:0,duration:Math.max(80,(move.dur-move.wind)*.52)}],easing:'easeInOutSine'});
   anime({targets:weaponArm.rotation,keyframes:[{z:.10*mirror,y:0,duration:Math.max(70,move.wind*.55)},{z:(move.dir==='left'?.34:-.28)*mirror,y:(move.dir==='top'?.10:(move.dir==='left'?.18:-.18))*mirror,duration:Math.max(100,(move.dur-move.wind)*.48)},{z:.08*mirror,y:0,duration:Math.max(80,(move.dur-move.wind)*.52)}],easing:'easeInOutSine'});
-  if(move.spin)anime({targets:f.body.rotation,y:move.spin,duration:move.dur*.82,easing:'easeInOutSine'});
-  const target=isEnemy?anakin:obiwan;const dest=moveTowardOpponent(f,target,move.root||0);if(dest)anime({targets:f.root.position,x:dest.x,z:dest.z,duration:move.dur*.56,delay:move.wind*.55,easing:'easeOutQuad'});
+  if(move.spin){
+    // Spin during the wind-up, then arrive back at the opponent-facing frame BEFORE
+    // the blade becomes active. This keeps the flourish dramatic without letting
+    // hit frames occur while the fighter is visually facing away.
+    const spinSign=Math.sign(move.spin)||1;
+    const spinEnd=Math.max(105,Math.min(move.active[0]-18,move.wind+20));
+    anime({targets:f.body.rotation,y:spinSign*Math.PI*2,duration:spinEnd,easing:'easeInOutCubic',complete:()=>{f.body.rotation.y=0;faceTarget(f,target,1);}});
+  }
+  const dest=moveTowardOpponent(f,target,move.root||0);if(dest)anime({targets:f.root.position,x:dest.x,z:dest.z,duration:move.dur*.56,delay:move.wind*.55,easing:'easeOutQuad'});
   if(move.low)anime({targets:f.body.position,keyframes:[{y:-.17,duration:move.wind},{y:-.10,duration:move.dur-move.wind-100},{y:0,duration:100}],easing:'easeInOutSine'});else anime({targets:f.body.position,y:0,duration:120});
   if(move.thrust){anime({targets:f.saberPivot.rotation,y:[0,.02,-.02,0],duration:move.dur,easing:'easeInOutSine'});}
   return now;
@@ -467,7 +482,7 @@ function updateSaberCombat(now,dt){
 
 function playerGuardBreak(){const now=performance.now();if(!game.active||game.over||game.paused||now<game.guardBreakCooldown)return;if(game.stamina<16){toast('LOW STAMINA','#ffc36b');return;}const d=anakin.root.position.distanceTo(obiwan.root.position);game.stamina-=16;game.guardBreakCooldown=now+900;if(d>1.75){toast('GUARD BREAK MISSED','#b8bdc4');return;}game.enemyGuard=false;game.enemyStamina=Math.max(0,game.enemyStamina-28);game.enemyStaggerUntil=now+(game.enemySith?390:620);cancelAnimations(obiwan);const dir=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize();obiwan.root.position.addScaledVector(dir,.42);resolveArena(obiwan.root.position);sparkBurst(worldPoint(obiwan.markers.chest,new THREE.Vector3()),0xffd08a,10,.6);sfx('break',.8);toast('GUARD BREAK','#ffd27a','OPENING CREATED');}
 function enemyGuardBreak(now){if(anakin.root.position.distanceTo(obiwan.root.position)>1.72||game.enemyStamina<16)return false;game.enemyStamina-=16;game.guard=false;game.stamina=Math.max(0,game.stamina-23);game.playerStaggerUntil=now+(game.vader?360:560);cancelAnimations(anakin);toast('GUARD BROKEN','#ff907e',game.enemySith?'SITH PRESSURE':'OBI-WAN PRESSURE');sfx('break',.75);return true;}
-function playerDodge(){const now=performance.now();if(!game.active||game.paused||game.over||now<game.dodgeCooldown||game.execution)return;if(game.stamina<15){toast('LOW STAMINA','#ffc36b');return;}game.stamina-=15;game.dodgeCooldown=now+540;game.playerInvuln=now+300;game.playerStaggerUntil=now+210;const to=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),right=V3B.set(to.z,0,-to.x),v=V3C.set(0,0,0);if(game.keys.has('KeyA'))v.sub(right);else if(game.keys.has('KeyD'))v.add(right);else if(game.keys.has('KeyW'))v.add(to);else v.sub(to);v.normalize();const dest=anakin.root.position.clone().addScaledVector(v,1.18);resolveArena(dest);anime({targets:anakin.root.position,x:dest.x,z:dest.z,duration:205,easing:'easeOutQuad'});anime({targets:anakin.body.rotation,z:[0,v.dot(right)*-.22,0],duration:260,easing:'easeInOutSine'});ui.moveName.textContent='DODGE';}
+function playerDodge(){const now=performance.now();if(!game.active||game.paused||game.over||now<game.dodgeCooldown||game.execution)return;if(game.stamina<15){toast('LOW STAMINA','#ffc36b');return;}game.stamina-=15;game.dodgeCooldown=now+540;game.playerInvuln=now+300;game.playerStaggerUntil=now+210;const to=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),right=V3B.set(-to.z,0,to.x),v=V3C.set(0,0,0);if(game.keys.has('KeyA'))v.sub(right);else if(game.keys.has('KeyD'))v.add(right);else if(game.keys.has('KeyW'))v.add(to);else v.sub(to);v.normalize();const dest=anakin.root.position.clone().addScaledVector(v,1.18);resolveArena(dest);anime({targets:anakin.root.position,x:dest.x,z:dest.z,duration:205,easing:'easeOutQuad'});anime({targets:anakin.body.rotation,z:[0,v.dot(right)*-.22,0],duration:260,easing:'easeInOutSine'});ui.moveName.textContent='DODGE';}
 
 // ---------------------------------------------------------------------------
 // Force powers and transformations
@@ -483,15 +498,15 @@ function sithDrain(){const now=performance.now();if(!game.enemySith||game.over||
 // ---------------------------------------------------------------------------
 // Locomotion, directional guard, AI
 // ---------------------------------------------------------------------------
-function faceEachOther(){const dx=obiwan.root.position.x-anakin.root.position.x,dz=obiwan.root.position.z-anakin.root.position.z;anakin.root.rotation.y=Math.atan2(dx,dz);obiwan.root.rotation.y=Math.atan2(-dx,-dz);}
+function faceEachOther(now=performance.now()){const pLocked=game.playerMove&&now<game.playerRecoveryEnd,eLocked=game.enemyMove&&now<game.enemyRecoveryEnd;faceTarget(anakin,obiwan,pLocked?.82:.48);faceTarget(obiwan,anakin,eLocked?.82:.48);}
 function updateLocomotion(dt,now){
-  if(game.over||game.execution)return;const p=anakin.root.position,e=obiwan.root.position,to=V3A.copy(e).sub(p).setY(0),dist=Math.max(.001,to.length());to.divideScalar(dist);const right=V3B.set(to.z,0,-to.x),move=V3C.set(0,0,0);
+  if(game.over||game.execution)return;const p=anakin.root.position,e=obiwan.root.position,to=V3A.copy(e).sub(p).setY(0),dist=Math.max(.001,to.length());to.divideScalar(dist);const right=V3B.set(-to.z,0,to.x),move=V3C.set(0,0,0);
   if(game.keys.has('KeyW'))move.add(to);if(game.keys.has('KeyS'))move.sub(to);if(game.keys.has('KeyD'))move.add(right);if(game.keys.has('KeyA'))move.sub(right);
   const legFactor=(anakin.state.limbs.leftLeg&&anakin.state.limbs.rightLeg)?1:(anakin.state.limbs.leftLeg||anakin.state.limbs.rightLeg)?.58:.25;
   const locked=game.playerMove&&now<game.playerRecoveryEnd-100; if(move.lengthSq()&&now>game.playerStaggerUntil){move.normalize();const speed=(locked?1.0:2.45)*legFactor*(anakin.state.limp>0?.82:1);p.addScaledVector(move,dt*speed);anakin.motion.stride+=dt*speed*4;}else anakin.motion.stride*=.9;resolveArena(p);
   // Obi-Wan spaces around the player; Sith form presses harder.
   if(now>game.enemyStaggerUntil&&now>game.enemyBusyUntil-120){const desired=game.enemySith?1.72:2.0,v=V3D.set(0,0,0);if(dist>desired+.38)v.copy(to).multiplyScalar(-1);else if(dist<desired-.25)v.copy(to);else v.set(to.z,0,-to.x).multiplyScalar(Math.sin(now*.0013)>0?1:-1);const lf=(obiwan.state.limbs.leftLeg&&obiwan.state.limbs.rightLeg)?1:(obiwan.state.limbs.leftLeg||obiwan.state.limbs.rightLeg)?.62:.28;if(v.lengthSq()){v.normalize();e.addScaledVector(v,dt*(game.enemySith?1.58:1.22)*lf);obiwan.motion.stride+=dt*2.7*lf;}resolveArena(e);}else obiwan.motion.stride*=.9;
-  resolveFighterSeparation();faceEachOther();if(anakin.state.limp>0&&anakin.state.limp<900)anakin.state.limp=Math.max(0,anakin.state.limp-dt);if(obiwan.state.limp>0&&obiwan.state.limp<900)obiwan.state.limp=Math.max(0,obiwan.state.limp-dt);
+  resolveFighterSeparation();faceEachOther(now);if(anakin.state.limp>0&&anakin.state.limp<900)anakin.state.limp=Math.max(0,anakin.state.limp-dt);if(obiwan.state.limp>0&&obiwan.state.limp<900)obiwan.state.limp=Math.max(0,obiwan.state.limp-dt);
 }
 function updateIdleRig(f,now,isEnemy=false){
   const attacking=isEnemy?game.enemyMove&&now<game.enemyRecoveryEnd:game.playerMove&&now<game.playerRecoveryEnd;if(attacking)return;
@@ -580,6 +595,11 @@ function updateAtmosphere(dt,now){
   lavaKey.intensity=9.5+Math.sin(now*.003)*1.2+Math.sin(now*.009)*.45;lavaFill.intensity=6.7+Math.sin(now*.0024+1)*.9;
 }
 function updateFighterStates(dt,now){
+  // Strong lock-on during attack wind-up/active frames. Root yaw remains aimed at the
+  // opponent while authored torso/arm motion plays locally, preventing attacks from
+  // drifting off-axis when either fighter is circling.
+  if(game.playerMove&&now<=game.playerActiveEnd)faceTarget(anakin,obiwan,.92);
+  if(game.enemyMove&&now<=game.enemyActiveEnd)faceTarget(obiwan,anakin,.92);
   if(game.playerMove&&game.queuedDir&&now>game.playerRecoveryEnd-105&&!game.guard){const q=game.queuedDir;game.queuedDir=null;game.playerMove=null;game.playerRecoveryEnd=0;const next=selectPlayerMove(q);startPlayerMove(next);}
   if(game.playerMove&&now>game.playerRecoveryEnd){game.playerMove=null;game.playerActiveStart=game.playerActiveEnd=0;}
   if(game.enemyMove&&now>game.enemyRecoveryEnd){game.enemyMove=null;game.enemyActiveStart=game.enemyActiveEnd=0;}
