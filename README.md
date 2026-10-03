@@ -97,3 +97,11 @@ Because all 3D character and environment geometry is generated at runtime, the v
 - Hold **S while pressing E** to perform a bounded backward evasive Force Leap instead of closing distance.
 - Force Leap now has crouch/takeoff, airborne leg tuck, arm balance, landing compression and landing shockwave animation.
 - Camera framing widens automatically during ragdoll launches and knockdowns so the airborne/fall motion stays readable.
+
+## v1.4 combat polish
+
+- Corrected the saber mount orientation so the blade extends away from the wrist/forearm rather than back through the fighter.
+- Guard Break now drives a full-body stagger: root shove, torso recoil, head snap, arm flail, elbow motion, leg recovery and a short reaction lock so idle stance code cannot overwrite the animation.
+- **X: Djem So Assault / Vader Onslaught** is now a dedicated unblockable cinematic state instead of four ordinary attacks fired by timers.
+- During the Assault, Obi-Wan cannot attack, guard, parry, sidestep or start AI actions. Normal saber collision is temporarily suspended so the authored sequence remains clean and deterministic.
+- The Assault now closes range automatically and performs four distinct synchronized strikes with hit-stop, sparks, camera emphasis and victim reactions, ending in an overhead finisher.
