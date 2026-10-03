@@ -120,3 +120,16 @@ Because all 3D character and environment geometry is generated at runtime, the v
 - Dodges retain a small amount of exit momentum rather than stopping completely at the end of the animation.
 
 This remains a custom browser physics model rather than a full rigid-body engine. Authored saber animations provide intentional combat choreography, while locomotion, contact, momentum, knockback and ragdoll states are physically integrated around them.
+
+
+## v1.6 execution cinema pass
+
+- Rebuilt fatalities as four separate multi-shot cinematic sequences rather than a single finishing swing.
+- **Anakin — Chosen One Execution:** approach, saber bind, shoulder/off-hand shove, reverse cut, spinning transition and overhead finisher with staged camera coverage.
+- **Vader — Dark Lord Execution:** low-angle walk-in, Force suspension/pull, close-range saber sequence and a final Force throw into a non-recovering ragdoll.
+- **Obi-Wan — Master Execution:** defensive saber bind, counter/disarm-style wrist attack, reposition and controlled diagonal finisher.
+- **Darth Kenobi — Sith Execution:** Force stagger, aggressive two-cut chain, suspended victim beat and final Force slam into ragdoll.
+- Fatality cameras now have independently animated camera position and look target, with wide/close/low-angle shot transitions.
+- Added dedicated impact flashes, sparks, blood bursts, hit-stop, reaction animation, shockwaves and end-of-sequence hero/fall shots.
+- Fatalities now trigger for both normal and transformed versions of each fighter.
+- HUD/ability overlays dim automatically during executions and the letterbox bars are deeper for a stronger cinematic presentation.
