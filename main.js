@@ -1,1028 +1,603 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import anime from 'animejs';
 
+// ---------------------------------------------------------------------------
+// Duel of Mustafar — standalone procedural combat demo
+// ---------------------------------------------------------------------------
 const app = document.getElementById('app');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x071018);
-scene.fog = new THREE.FogExp2(0x071018, 0.0105);
+scene.background = new THREE.Color(0x110301);
+scene.fog = new THREE.FogExp2(0x2a0703, 0.012);
 
-const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.04, 150);
-camera.position.set(13.4, 7.7, 14.2);
+const camera = new THREE.PerspectiveCamera(47, innerWidth / innerHeight, 0.035, 180);
+camera.position.set(6.8, 3.25, 7.8);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
 renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.86;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.72;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
 app.appendChild(renderer.domElement);
 
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-pmrem.dispose();
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.055;
-controls.target.set(-0.2, 1.7, 0);
-controls.minDistance = 2.3;
-controls.maxDistance = 28;
-controls.maxPolarAngle = Math.PI * 0.49;
-controls.screenSpacePanning = false;
-
-// Post processing
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.62, 0.42, 0.88);
+const ssao = new SSAOPass(scene, camera, innerWidth, innerHeight);
+ssao.kernelRadius = 8;
+ssao.minDistance = 0.002;
+ssao.maxDistance = 0.13;
+composer.addPass(ssao);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.82, 0.52, 0.77);
 composer.addPass(bloom);
-const outlinePass = new OutlinePass(new THREE.Vector2(innerWidth, innerHeight), scene, camera);
-outlinePass.edgeStrength = 2.0;
-outlinePass.edgeGlow = 0.32;
-outlinePass.edgeThickness = 1.0;
-outlinePass.pulsePeriod = 0;
-outlinePass.visibleEdgeColor.set(0x65dcff);
-outlinePass.hiddenEdgeColor.set(0x245d6f);
-composer.addPass(outlinePass);
 composer.addPass(new OutputPass());
 
-// ---------- helpers ----------
 const world = new THREE.Group();
 scene.add(world);
 
-function matStandard(color, roughness=.45, metalness=.05, extra={}) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+function matStandard(color, roughness=.55, metalness=.05, extra={}){
+  return new THREE.MeshStandardMaterial({color, roughness, metalness, ...extra});
 }
-const mats = {
-  shell: matStandard(0xe4ecef, .28, .06),
-  shell2: matStandard(0xb8c6cb, .36, .12),
-  shellDark: matStandard(0x42535c, .34, .28),
-  dark: matStandard(0x17232b, .28, .42),
-  black: matStandard(0x05080a, .2, .65),
-  floor: matStandard(0x56666c, .72, .02),
-  wall: matStandard(0xb9c3c5, .79, 0),
-  trim: matStandard(0x75868c, .48, .12),
-  white: matStandard(0xe7edef, .36, .06),
-  brushed: matStandard(0x8d9ca1, .25, .72),
-  rubber: matStandard(0x1b2326, .84, .0),
-  teal: matStandard(0x33b7c3, .24, .16, { emissive: 0x0d4a54, emissiveIntensity: .55 }),
-  accent: matStandard(0x397e9d, .27, .18, { emissive: 0x0b3041, emissiveIntensity: .38 }),
-  red: matStandard(0xd84f5f, .3, .1, { emissive: 0x7a121f, emissiveIntensity: .55 }),
-  amber: matStandard(0xffbb4a, .3, .08, { emissive: 0x8c4a00, emissiveIntensity: .55 }),
-  screenBlack: matStandard(0x02090d, .16, .42),
-  glass: new THREE.MeshPhysicalMaterial({ color:0x9fd8e4, transmission:.46, transparent:true, opacity:.35, roughness:.07, thickness:.18, ior:1.45, side:THREE.DoubleSide }),
-  skin: matStandard(0xc5a18c,.68,0),
-  gown: matStandard(0x678999,.78,0),
-  pad: matStandard(0x8ba0a8,.83,0),
-};
-
-function cloneMat(m){ return m.clone(); }
-function mesh(geo, mat, pos=[0,0,0], rot=[0,0,0], cast=true, receive=true) {
-  const o = new THREE.Mesh(geo, mat);
-  o.position.set(...pos); o.rotation.set(...rot); o.castShadow=cast; o.receiveShadow=receive; return o;
+function mesh(geo, mat, pos=[0,0,0], rot=[0,0,0], cast=true, receive=true){
+  const o = new THREE.Mesh(geo, mat); o.position.set(...pos); o.rotation.set(...rot); o.castShadow=cast; o.receiveShadow=receive; return o;
 }
 function box(w,h,d,mat,pos=[0,0,0],rot=[0,0,0],cast=true){ return mesh(new THREE.BoxGeometry(w,h,d),mat,pos,rot,cast,true); }
-function rbox(w,h,d,r,mat,pos=[0,0,0],rot=[0,0,0],cast=true){ return mesh(new RoundedBoxGeometry(w,h,d,4,r),mat,pos,rot,cast,true); }
+function rbox(w,h,d,r,mat,pos=[0,0,0],rot=[0,0,0],cast=true){ return mesh(new RoundedBoxGeometry(w,h,d,5,r),mat,pos,rot,cast,true); }
 function cyl(rt,rb,h,seg,mat,pos=[0,0,0],rot=[0,0,0]){ return mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat,pos,rot); }
-function sphere(r,mat,pos=[0,0,0],seg=24){ return mesh(new THREE.SphereGeometry(r,seg,Math.max(12,seg/2)),mat,pos); }
-function torus(R,r,mat,pos=[0,0,0],rot=[0,0,0],radial=22,tubular=96){ return mesh(new THREE.TorusGeometry(R,r,radial,tubular),mat,pos,rot); }
+function sphere(r,mat,pos=[0,0,0],seg=24){ return mesh(new THREE.SphereGeometry(r,seg,Math.max(12,seg>>1)),mat,pos); }
+function torus(R,r,mat,pos=[0,0,0],rot=[0,0,0],radial=18,tubular=64){ return mesh(new THREE.TorusGeometry(R,r,radial,tubular),mat,pos,rot); }
+function tube(points,radius,material,segments=48){ return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),segments,radius,10,false),material); }
+function canvasTexture(w,h,draw){ const c=document.createElement('canvas'); c.width=w;c.height=h;const ctx=c.getContext('2d');draw(ctx,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t; }
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=t=>t*t*(3-2*t);
 
-function canvasTexture(w,h,draw) {
-  const c=document.createElement('canvas'); c.width=w; c.height=h;
-  const ctx=c.getContext('2d'); draw(ctx,w,h);
-  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
-}
-function textTexture(text, opts={}) {
-  const { bg='rgba(0,0,0,0)', fg='#eafaff', accent='#52d9ef', sub='', align='left' }=opts;
-  return canvasTexture(1024,512,(ctx,w,h)=>{
-    ctx.fillStyle=bg; ctx.fillRect(0,0,w,h);
-    ctx.textAlign=align; ctx.textBaseline='middle';
-    ctx.fillStyle=accent; ctx.font='700 34px system-ui'; ctx.fillText(sub, align==='center'?w/2:48, 105);
-    ctx.fillStyle=fg; ctx.font='650 74px system-ui'; ctx.fillText(text, align==='center'?w/2:48, 244);
-    ctx.fillStyle='rgba(220,245,255,.55)'; ctx.font='500 25px system-ui';
-    ctx.fillText('IMMERSIVE IMAGING DEMO', align==='center'?w/2:48, 342);
-  });
-}
-function screenMaterial(kind='ct') {
-  const tex = canvasTexture(1024,640,(ctx,w,h)=>{
-    const g=ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,'#04131c'); g.addColorStop(1,'#071f2a'); ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
-    ctx.strokeStyle='rgba(91,220,255,.17)'; ctx.lineWidth=1;
-    for(let x=0;x<w;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
-    for(let y=0;y<h;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
-    ctx.fillStyle='#d9f7ff'; ctx.font='700 32px system-ui'; ctx.fillText(kind==='pet'?'PET / CT FUSION':'CT ACQUISITION',40,58);
-    ctx.fillStyle='rgba(216,246,255,.5)'; ctx.font='500 20px system-ui'; ctx.fillText('PATIENT 0147   •   WHOLE BODY',40,92);
-    if(kind==='ct'){
-      ctx.strokeStyle='rgba(117,223,255,.6)'; ctx.lineWidth=3; ctx.beginPath();
-      for(let x=60;x<660;x++){ const y=320+Math.sin(x*.035)*52+Math.sin(x*.11)*12; x===60?ctx.moveTo(x,y):ctx.lineTo(x,y);} ctx.stroke();
-      ctx.fillStyle='rgba(42,173,215,.12)'; ctx.fillRect(715,160,245,300);
-      for(let i=0;i<7;i++){ctx.fillStyle=i===3?'#5ce9c9':'rgba(136,223,246,.55)';ctx.fillRect(752,198+i*35,150*(.35+.07*i),8);}
-    } else {
-      for(let i=0;i<24;i++){ const a=i/24*Math.PI*2; const rr=65+Math.sin(i*2.3)*22; const x=360+Math.cos(a)*rr, y=320+Math.sin(a)*rr; ctx.fillStyle=`hsla(${10+i*2},95%,${55+i%3*8}%,.65)`; ctx.beginPath();ctx.arc(x,y,10+i%4*2,0,Math.PI*2);ctx.fill(); }
-      ctx.strokeStyle='#5be4ff';ctx.lineWidth=2;ctx.strokeRect(690,160,245,300);
-      ctx.fillStyle='#edfaff';ctx.font='600 22px system-ui';ctx.fillText('SUVmax  7.8',728,218);ctx.fillText('VOL  14.2 cm³',728,260);ctx.fillText('SERIES  4/12',728,302);
-    }
-    ctx.fillStyle='rgba(205,242,255,.42)'; ctx.font='500 18px monospace'; ctx.fillText('120 kVp    3.2 mm    512×512',40,594);
-  });
-  return new THREE.MeshStandardMaterial({ map:tex, emissiveMap:tex, emissive:0xffffff, emissiveIntensity:.92, roughness:.17, metalness:.05 });
-}
-function labelPlane(text, width, height, pos, rot=[0,0,0], opts={}) {
-  const tex=textTexture(text,opts); const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide});
-  const p=mesh(new THREE.PlaneGeometry(width,height),mat,pos,rot,false,false); return p;
-}
-function tube(points, radius, material, segments=48){
-  const curve=new THREE.CatmullRomCurve3(points); return mesh(new THREE.TubeGeometry(curve,segments,radius,10,false),material);
-}
-function addScrew(group,pos,rot=[0,0,0],scale=1){
-  const s=cyl(.035*scale,.035*scale,.018*scale,12,mats.brushed,pos,rot); group.add(s);
-}
+const MAT = {
+  rock: matStandard(0x231c18,.93,.03),
+  rock2: matStandard(0x171310,.98,.01),
+  basalt: matStandard(0x302621,.88,.04),
+  metal: matStandard(0x343a3c,.28,.78),
+  metalDark: matStandard(0x14191b,.25,.74),
+  clothDark: matStandard(0x191512,.78,.01),
+  leather: matStandard(0x352318,.70,.04),
+  ember: new THREE.MeshBasicMaterial({color:0xff7b23,toneMapped:false}),
+  blood: new THREE.MeshBasicMaterial({color:0x6e080b,toneMapped:false,transparent:true,opacity:.9}),
+};
+const rockBump=canvasTexture(256,256,(ctx,w,h)=>{const im=ctx.createImageData(w,h);for(let i=0;i<im.data.length;i+=4){const n=60+Math.floor(Math.random()*150);im.data[i]=im.data[i+1]=im.data[i+2]=n;im.data[i+3]=255;}ctx.putImageData(im,0,0);});rockBump.wrapS=rockBump.wrapT=THREE.RepeatWrapping;rockBump.repeat.set(7,7);MAT.rock.bumpMap=rockBump;MAT.rock.bumpScale=.08;MAT.rock.needsUpdate=true;MAT.basalt.bumpMap=rockBump;MAT.basalt.bumpScale=.055;MAT.basalt.needsUpdate=true;
 
-// ---------- lighting ----------
-const hemi = new THREE.HemisphereLight(0xd6efff,0x18232a,0.72); scene.add(hemi);
-const key = new THREE.DirectionalLight(0xeefaff,1.55); key.position.set(5,10,5); key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.camera.left=-12; key.shadow.camera.right=12; key.shadow.camera.top=12; key.shadow.camera.bottom=-12; scene.add(key);
-const cool = new THREE.PointLight(0x6fdcff,5.5,13,2); cool.position.set(-4,3.3,2.4); scene.add(cool);
-const warm = new THREE.PointLight(0xffd4a8,3.2,11,2); warm.position.set(5.2,2.8,-3.8); scene.add(warm);
+// ---------------------------------------------------------------------------
+// Environment — volcanic arena, industrial structures, lava shader, atmosphere
+// ---------------------------------------------------------------------------
+const ENV = new THREE.Group(); world.add(ENV);
+const ARENA_RADIUS = 6.15;
+const arenaColliders=[];
 
-// ---------- room shell ----------
-const shellWalls=[];
-world.add(box(16,.22,12.5,mats.floor,[0,-.11,0],[0,0,0],false));
-const backWall=box(16,6.0,.18,mats.wall,[0,3.0,-6.2],[0,0,0],false); world.add(backWall); shellWalls.push(backWall);
-const leftWall=box(.18,6.0,12.5,mats.wall,[-8,3.0,0],[0,0,0],false); world.add(leftWall); shellWalls.push(leftWall);
-const rightWall=box(.18,6.0,12.5,mats.wall,[8,3.0,0],[0,0,0],false); world.add(rightWall); shellWalls.push(rightWall);
+const lavaMat = new THREE.ShaderMaterial({
+  uniforms:{uTime:{value:0},uIntensity:{value:1}}, side:THREE.DoubleSide,
+  vertexShader:`varying vec2 vUv; varying vec3 vPos; void main(){vUv=uv;vPos=position;vec3 p=position;p.z+=sin(position.x*.23)*.06+cos(position.y*.19)*.05;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+  fragmentShader:`
+    varying vec2 vUv; uniform float uTime; uniform float uIntensity;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+    float fbm(vec2 p){float s=0.;float a=.5;for(int i=0;i<5;i++){s+=a*noise(p);p=p*2.03+vec2(7.1,3.7);a*=.5;}return s;}
+    void main(){vec2 uv=vUv*6.0;float n=fbm(uv+vec2(uTime*.09,-uTime*.12));float n2=fbm(uv*1.8+vec2(-uTime*.17,uTime*.05));float veins=smoothstep(.54,.82,n*.72+n2*.42);vec3 dark=vec3(.055,.004,.002);vec3 red=vec3(.62,.035,.004);vec3 hot=vec3(1.0,.47,.035);vec3 c=mix(dark,red,smoothstep(.25,.64,n));c=mix(c,hot,veins);c+=hot*pow(max(0.,n2-.68)*3.1,2.0)*uIntensity;gl_FragColor=vec4(c,1.0);}
+  `
+});
+const lava = mesh(new THREE.PlaneGeometry(90,90,32,32),lavaMat,[0,-1.42,0],[-Math.PI/2,0,0],false,false); ENV.add(lava);
 
-// Vinyl floor seams and service strips
-for(let x=-7.5;x<=7.5;x+=1.0){ world.add(box(.012,.012,12.3,matStandard(0x839196,.78,0),[x,.01,0],[0,0,0],false)); }
-for(let z=-5.7;z<=5.7;z+=1.0){ world.add(box(15.7,.012,.012,matStandard(0x839196,.78,0),[0,.012,z],[0,0,0],false)); }
-world.add(box(15.9,.13,.14,mats.trim,[0,.25,-6.06],[0,0,0],false));
-world.add(box(.14,.13,12.2,mats.trim,[-7.91,.25,0],[0,0,0],false));
-world.add(box(.14,.13,12.2,mats.trim,[7.91,.25,0],[0,0,0],false));
+const platform = cyl(6.45,6.75,.72,72,MAT.rock,[0,-.35,0]); ENV.add(platform);
+const platformTop = cyl(5.9,6.25,.12,72,MAT.basalt,[0,.02,0]); ENV.add(platformTop);
 
-// Ceiling rails and panels (open dollhouse ceiling grid)
-const ceilingGroup=new THREE.Group(); world.add(ceilingGroup);
-for(let x=-7;x<=7;x+=2){ ceilingGroup.add(box(.035,.09,12,mats.brushed,[x,5.78,0],[0,0,0],false)); }
-for(let z=-5.5;z<=5.5;z+=2){ ceilingGroup.add(box(15,.09,.035,mats.brushed,[0,5.78,z],[0,0,0],false)); }
-for(const x of [-4.8,0,4.8]) for(const z of [-3.5,.3,4.0]){
-  const panelMat=matStandard(0xf1fbff,.14,.02,{emissive:0xbfefff,emissiveIntensity:1.15});
-  ceilingGroup.add(rbox(2.55,.06,.62,.04,panelMat,[x,5.68,z],[0,0,0],false));
-}
-// vents
-for(const x of [-6.1,6.1]){
-  const vent=new THREE.Group(); vent.position.set(x,5.66,-.6); ceilingGroup.add(vent);
-  vent.add(rbox(1.1,.06,.68,.03,mats.shell2,[0,0,0],[0,0,0],false));
-  for(let i=-4;i<=4;i++) vent.add(box(.045,.018,.48,mats.dark,[i*.105,-.04,0],[0,0,0],false));
+// ring seams and glowing fissures
+const crackMat = new THREE.MeshBasicMaterial({color:0xff4915,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,toneMapped:false,depthWrite:false});
+for(let i=0;i<21;i++){
+  const a=(i/21)*Math.PI*2 + (Math.random()-.5)*.13;
+  const r0=.7+Math.random()*1.3, r1=4.8+Math.random()*.8;
+  const pts=[]; for(let j=0;j<5;j++){const r=lerp(r0,r1,j/4);pts.push(new THREE.Vector3(Math.cos(a+j*.045*Math.sin(i))*r,.087,Math.sin(a+j*.045*Math.sin(i))*r));}
+  const c=tube(pts,.012+Math.random()*.012,crackMat,22); c.castShadow=false;c.receiveShadow=false;ENV.add(c);
 }
 
-// Control window + framing
-const controlGlass=box(5.05,2.0,.045,mats.glass,[4.5,3.55,-6.06],[0,0,0],false); world.add(controlGlass);
-for(const [w,h,d,p] of [[5.35,.11,.23,[4.5,4.62,-6.00]],[5.35,.11,.23,[4.5,2.47,-6.00]],[.11,2.15,.23,[1.84,3.55,-6.00]],[.11,2.15,.23,[7.16,3.55,-6.00]]]) world.add(box(w,h,d,mats.dark,p,[0,0,0],false));
-world.add(box(.11,2.0,.20,mats.dark,[4.5,3.55,-6.0],[0,0,0],false));
-
-// Door on back wall
-const door=new THREE.Group(); door.position.set(-6.4,0,-6.02); world.add(door);
-door.add(rbox(2.25,4.25,.12,.05,mats.shellDark,[0,2.18,.03],[0,0,0],false));
-door.add(rbox(1.92,3.9,.10,.035,mats.white,[0,2.18,.10],[0,0,0],false));
-door.add(box(1.34,1.42,.035,mats.glass,[0,3.05,.17],[0,0,0],false));
-door.add(cyl(.055,.055,.55,14,mats.brushed,[.73,1.92,.22],[Math.PI/2,0,0]));
-door.add(labelPlane('CONTROLLED AREA',1.25,.45,[0,1.02,.18],[0,0,0],{sub:'PET/CT',align:'center',bg:'rgba(2,15,20,.9)'}));
-
-// Wall rails / outlets / warning beacon
-for(const z of [-6.05]){ world.add(box(15.5,.12,.12,mats.trim,[0,1.02,z],[0,0,0],false)); }
-for(const x of [-2.8,-1.6,-.4,.8]){
-  const outlet=new THREE.Group(); outlet.position.set(x,0,-6.0); world.add(outlet);
-  outlet.add(rbox(.34,.28,.045,.025,mats.white,[0,1.42,.12],[0,0,0],false));
-  outlet.add(box(.06,.08,.015,mats.dark,[-.08,1.43,.15],[0,0,0],false));
-  outlet.add(box(.06,.08,.015,mats.dark,[.08,1.43,.15],[0,0,0],false));
+// Outer rock spires and mesas
+for(let i=0;i<34;i++){
+  const a=(i/34)*Math.PI*2+(Math.random()-.5)*.12; const rr=12+Math.random()*24; const h=4+Math.random()*16; const rad=.8+Math.random()*2.8;
+  const geo=new THREE.ConeGeometry(rad,h,6+Math.floor(Math.random()*3)); const m=mesh(geo,i%3?MAT.rock2:MAT.rock,[Math.cos(a)*rr,h*.5-1.35,Math.sin(a)*rr],[0,Math.random()*Math.PI,0]); ENV.add(m);
 }
-const beaconMat=cloneMat(mats.red); beaconMat.emissiveIntensity=1.2;
-world.add(cyl(.13,.16,.25,24,beaconMat,[7.65,4.7,-5.98],[Math.PI/2,0,0]));
 
-// Cabinets and clinical counter
-const cabinets=new THREE.Group(); cabinets.position.set(-5.4,0,-5.7); world.add(cabinets);
-for(let i=0;i<3;i++){
-  cabinets.add(rbox(1.18,2.1,.68,.06,mats.shell2,[(i-1)*1.28,1.08,0]));
-  cabinets.add(box(1.0,.045,.72,mats.dark,[(i-1)*1.28,.72,.38]));
-  cabinets.add(box(1.0,.045,.72,mats.dark,[(i-1)*1.28,1.42,.38]));
-  cabinets.add(box(.34,.04,.03,mats.brushed,[(i-1)*1.28,1.12,.38]));
+// Industrial pylons / gantries — also physical colliders
+function addPylon(x,z,rot=0){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;ENV.add(g);
+  g.add(rbox(1.05,3.9,1.05,.08,MAT.metalDark,[0,1.85,0]));
+  g.add(rbox(1.35,.22,1.35,.04,MAT.metal,[0,3.75,0]));
+  g.add(rbox(1.35,.18,1.35,.04,MAT.metal,[0,.18,0]));
+  for(const sx of [-1,1]) for(const sz of [-1,1]) g.add(cyl(.065,.065,3.5,10,MAT.metal,[sx*.48,1.92,sz*.48]));
+  const red=matStandard(0x4c0909,.32,.18,{emissive:0xff2716,emissiveIntensity:1.7});g.add(rbox(.42,.12,.12,.03,red,[0,2.65,.57]));
+  arenaColliders.push({x,z,r:.78});
 }
-const sideCounter=new THREE.Group(); sideCounter.position.set(-6.5,0,1.3); world.add(sideCounter);
-sideCounter.add(rbox(1.35,1.0,3.2,.08,mats.shell2,[0,.52,0]));
-sideCounter.add(rbox(1.45,.11,3.35,.05,mats.brushed,[0,1.06,0]));
-// sink bowl
-sideCounter.add(cyl(.38,.38,.07,32,mats.dark,[0,1.13,-.65]));
-sideCounter.add(torus(.27,.035,mats.brushed,[0,1.18,-.65],[Math.PI/2,0,0],12,40));
-sideCounter.add(tube([new THREE.Vector3(0,1.13,-.42),new THREE.Vector3(.12,1.55,-.42),new THREE.Vector3(0,1.62,-.62)],.035,mats.brushed,28));
+addPylon(-4.4,-3.65,.12); addPylon(4.55,-3.15,-.2); addPylon(-4.75,3.35,.18);
 
-// ---------- PET/CT scanner ----------
-const scanner=new THREE.Group(); scanner.position.set(-1.55,0,.35); world.add(scanner);
-const base=rbox(1.55,.82,3.65,.16,mats.shell,[.03,.45,0]); scanner.add(base);
-scanner.add(rbox(.98,.30,2.6,.09,mats.shellDark,[.38,.93,0]));
-// rear main shell body
-scanner.add(cyl(2.22,2.22,1.08,96,mats.shell2,[-.50,2.62,0],[0,0,Math.PI/2]));
-scanner.add(cyl(2.02,2.02,1.18,96,mats.dark,[-.46,2.62,0],[0,0,Math.PI/2]));
-// face rings
-const outerRing=torus(2.18,.51,mats.shell,[.08,2.62,0],[0,Math.PI/2,0],32,128); scanner.add(outerRing);
-scanner.add(torus(1.86,.105,mats.shellDark,[.39,2.62,0],[0,Math.PI/2,0],22,112));
-const innerRingMat=cloneMat(mats.accent); innerRingMat.emissiveIntensity=.55;
-const innerRing=torus(1.55,.12,innerRingMat,[.48,2.62,0],[0,Math.PI/2,0],18,112); scanner.add(innerRing);
-const boreMat=matStandard(0x101c23,.18,.42,{emissive:0x062d3a,emissiveIntensity:.18});
-scanner.add(cyl(1.46,1.46,1.06,96,boreMat,[.02,2.62,0],[0,0,Math.PI/2]));
-// inner bore liner rings
-for(const x of [-.36,-.08,.18,.42]) scanner.add(torus(1.39,.028,mats.brushed,[x,2.62,0],[0,Math.PI/2,0],10,88));
-// detector blocks
-const detGeo=new THREE.BoxGeometry(.21,.16,.36); const detMat=matStandard(0x274856,.24,.48,{emissive:0x0a4053,emissiveIntensity:.34});
-const detectors=new THREE.InstancedMesh(detGeo,detMat,64); detectors.castShadow=true; const dm=new THREE.Matrix4(); const q=new THREE.Quaternion(); const p=new THREE.Vector3();
-for(let i=0;i<64;i++){
-  const a=i/64*Math.PI*2; p.set(.23,2.62+Math.sin(a)*1.27,Math.cos(a)*1.27); q.setFromEuler(new THREE.Euler(a,0,Math.PI/2)); dm.compose(p,q,new THREE.Vector3(1,1,1)); detectors.setMatrixAt(i,dm);
-}
-scanner.add(detectors);
-// decorative face segments / service panels
-for(let i=0;i<12;i++){
-  const a=i/12*Math.PI*2; const y=2.62+Math.sin(a)*2.01, z=Math.cos(a)*2.01;
-  const seg=rbox(.09,.29,.55,.04,mats.shellDark,[.56,y,z],[a,0,0]); scanner.add(seg);
-}
-// status LEDs around face
-const ledMat=matStandard(0x62f0e1,.18,.1,{emissive:0x32e6d4,emissiveIntensity:2.1});
-for(let i=0;i<20;i++){
-  const a=(i/20)*Math.PI*2; scanner.add(sphere(.035,ledMat,[.65,2.62+Math.sin(a)*1.78,Math.cos(a)*1.78],12));
-}
-// side control panel
-scanner.add(rbox(.08,.82,.84,.04,mats.black,[.63,3.15,-1.63],[0,0,0]));
-const scannerScreenMat=screenMaterial('ct'); scanner.add(box(.025,.57,.61,scannerScreenMat,[.68,3.16,-1.63],[0,0,0],false));
-for(let i=0;i<4;i++) scanner.add(sphere(.048,i===0?ledMat:mats.shell2,[.69,2.74+i*.15,-1.64],12));
-// seams and fasteners
-for(const z of [-1.15,1.15]) for(const y of [1.2,4.04]) addScrew(scanner,[.61,y,z],[0,0,Math.PI/2],1.25);
-scanner.add(labelPlane('PET / CT',1.25,.40,[.62,4.37,0],[0,Math.PI/2,0],{sub:'HYBRID IMAGING',align:'center',bg:'rgba(7,20,27,.72)'}));
-// floor cable umbilical
-scanner.add(tube([new THREE.Vector3(-.4,.25,-1.2),new THREE.Vector3(-1.2,.12,-2.0),new THREE.Vector3(-2.3,.08,-2.3)],.055,mats.rubber,36));
-
-// ---------- patient table ----------
-const table=new THREE.Group(); world.add(table);
-table.add(rbox(5.25,.48,1.25,.12,mats.shell,[2.1,.52,.25]));
-table.add(rbox(7.25,.18,.92,.08,mats.shell2,[.95,1.08,.25]));
-const pad=rbox(6.18,.14,.76,.07,mats.pad,[.50,1.235,.25]); table.add(pad);
-// table rails and guide details
-for(const z of [-.21,.71]) table.add(box(5.8,.055,.06,mats.brushed,[.55,1.12,z]));
-for(const x of [-1.9,3.1]) table.add(rbox(.72,.48,.95,.09,mats.shellDark,[x,.73,.25]));
-// head cradle
-const cradle=new THREE.Group(); cradle.position.set(-2.25,1.37,.25); table.add(cradle);
-cradle.add(torus(.34,.055,mats.shell2,[0,.06,0],[Math.PI/2,0,0],14,40));
-cradle.add(box(.7,.07,.42,mats.pad,[.05,-.06,0]));
-// side controls
-const tableCtrlMat=screenMaterial('ct'); table.add(rbox(.07,.42,.52,.05,mats.dark,[3.78,.86,-.43])); table.add(box(.025,.26,.34,tableCtrlMat,[3.82,.92,-.43],[0,0,0],false));
-
-// ---------- patient mannequin ----------
-const patient=new THREE.Group(); patient.position.set(.30,1.42,.25); world.add(patient);
-patient.add(mesh(new THREE.CapsuleGeometry(.38,1.62,10,20),mats.gown,[0,.41,0],[0,0,Math.PI/2]));
-patient.add(sphere(.365,mats.skin,[-1.27,.55,0],28));
-// subtle face plane / pillow
-patient.add(rbox(.72,.10,.60,.08,matStandard(0xaebbc0,.88,0),[-1.32,.14,0]));
-// arms
+// pipes and rail fragments
 for(const side of [-1,1]){
-  patient.add(mesh(new THREE.CapsuleGeometry(.115,1.05,8,14),mats.skin,[.18,.26,side*.49],[0,0,Math.PI/2]));
-  patient.add(sphere(.13,mats.skin,[.78,.26,side*.49],16));
-  patient.add(mesh(new THREE.CapsuleGeometry(.145,1.05,8,14),mats.gown,[1.34,.14,side*.22],[0,0,Math.PI/2]));
+  const z=-5.55; const rail=new THREE.Group();rail.position.set(0,0,z);ENV.add(rail);
+  rail.add(cyl(.055,.055,8.2,10,MAT.metal,[side*2.0,1.12,0],[0,0,Math.PI/2]));
+  for(let x=-3.8;x<=3.8;x+=1.25) rail.add(cyl(.055,.055,1.1,10,MAT.metal,[x,.57,0]));
 }
-// blanket strip / straps
-patient.add(box(.42,.035,.94,matStandard(0x456771,.9,0),[.45,.5,0]));
+const pipeMat=matStandard(0x3f4140,.27,.62);
+ENV.add(tube([new THREE.Vector3(-6.0,.28,1.2),new THREE.Vector3(-5.6,.5,.5),new THREE.Vector3(-5.2,.65,-.4),new THREE.Vector3(-5.0,.65,-2.5)],.16,pipeMat,40));
+ENV.add(tube([new THREE.Vector3(5.8,.25,1.8),new THREE.Vector3(5.3,.45,.7),new THREE.Vector3(5.1,.62,-.7),new THREE.Vector3(5.4,.66,-2.7)],.13,pipeMat,40));
 
-// ---------- injector ----------
-const injector=new THREE.Group(); injector.position.set(-5.65,0,3.55); world.add(injector);
-injector.add(cyl(.27,.32,1.32,28,mats.shell,[0,.74,0]));
-injector.add(rbox(.82,.48,.62,.08,mats.shell,[0,1.53,0]));
-injector.add(box(.05,.29,.44,screenMaterial('pet'),[.42,1.59,0],[0,Math.PI/2,0],false));
-injector.add(cyl(.18,.18,.48,22,mats.teal,[.52,1.72,0],[0,0,Math.PI/2]));
-injector.add(cyl(.15,.15,.48,22,mats.white,[.52,1.40,0],[0,0,Math.PI/2]));
-for(let a=0;a<4;a++){const ang=a*Math.PI/2; injector.add(box(.075,.075,.68,mats.dark,[Math.cos(ang)*.24,.09,Math.sin(ang)*.24],[0,-ang,0])); injector.add(sphere(.085,mats.black,[Math.cos(ang)*.50,.06,Math.sin(ang)*.50],12));}
-// injector tubing
-injector.add(tube([new THREE.Vector3(.64,1.72,0),new THREE.Vector3(.9,1.55,.15),new THREE.Vector3(.8,1.0,.5),new THREE.Vector3(.4,.65,.7)],.025,matStandard(0xbfe2e5,.25,.0,{transparent:true,opacity:.8}),42));
-
-// ---------- workstation ----------
-const workstation=new THREE.Group(); workstation.position.set(4.75,0,-3.65); world.add(workstation);
-workstation.add(rbox(4.5,.15,1.65,.06,mats.dark,[0,1.43,0]));
-workstation.add(rbox(3.95,.82,1.42,.08,mats.shell2,[0,.68,0]));
-for(const sx of [-1,1]) workstation.add(box(.17,1.35,.17,mats.dark,[sx*1.82,.74,.55]));
-const monitors=[];
-for(let i=0;i<3;i++){
-  const x=(i-1)*1.10;
-  workstation.add(rbox(1.06,.72,.09,.035,mats.black,[x,2.08,-.15],[-.08,0,0]));
-  const sm=screenMaterial(i===1?'pet':'ct'); const scr=box(.92,.58,.018,sm,[x,2.08,-.205],[-.08,0,0],false); workstation.add(scr); monitors.push(scr);
-  workstation.add(box(.07,.66,.07,mats.dark,[x,1.72,-.04]));
-  workstation.add(rbox(.42,.045,.24,.025,mats.dark,[x,1.40,.02]));
-}
-// keyboard / mouse / phone
-workstation.add(rbox(1.35,.055,.48,.025,mats.black,[0,1.53,.43],[-.06,0,0]));
-for(let i=-5;i<=5;i++) for(let j=0;j<3;j++) workstation.add(box(.075,.018,.055,matStandard(0x28343a,.55,.15),[i*.10,1.566,.32+j*.09],[-.06,0,0],false));
-workstation.add(rbox(.22,.07,.34,.06,mats.black,[1.02,1.55,.45]));
-workstation.add(rbox(.42,.12,.22,.04,mats.dark,[-1.56,1.55,.43]));
-
-// chair
-const chair=new THREE.Group(); chair.position.set(4.75,0,-1.55); world.add(chair);
-chair.add(rbox(.88,.16,.85,.14,mats.dark,[0,.62,0])); chair.add(rbox(.82,.90,.18,.12,mats.dark,[0,1.32,.34],[-.08,0,0])); chair.add(box(.12,.82,.12,mats.dark,[0,.24,0]));
-for(let a=0;a<5;a++){const ang=a/5*Math.PI*2; chair.add(box(.065,.065,.72,mats.dark,[Math.cos(ang)*.28,.08,Math.sin(ang)*.28],[0,-ang,0])); chair.add(sphere(.07,mats.black,[Math.cos(ang)*.60,.06,Math.sin(ang)*.60],10));}
-
-// wall display
-const wallDisplay=new THREE.Group(); wallDisplay.position.set(-2.9,0,-6.02); world.add(wallDisplay);
-wallDisplay.add(rbox(2.85,1.58,.10,.04,mats.black,[0,3.72,.12])); wallDisplay.add(box(2.55,1.28,.025,screenMaterial('pet'),[0,3.72,.18],[0,0,0],false));
-
-// signage and room objects
-world.add(labelPlane('PET/CT 01',2.6,.70,[0,5.05,-6.08],[0,0,0],{sub:'NUCLEAR MEDICINE',align:'center',bg:'rgba(5,20,27,.92)'}));
-// radiation warning sign canvas
-const radTex=canvasTexture(512,512,(ctx,w,h)=>{
-  ctx.fillStyle='#f4d43e';ctx.fillRect(0,0,w,h);ctx.fillStyle='#111';ctx.beginPath();ctx.arc(w/2,h/2,45,0,Math.PI*2);ctx.fill();
-  for(let i=0;i<3;i++){ctx.save();ctx.translate(w/2,h/2);ctx.rotate(i*Math.PI*2/3);ctx.beginPath();ctx.moveTo(0,-65);ctx.arc(0,0,145,-Math.PI/2-.42,-Math.PI/2+.42);ctx.closePath();ctx.fill();ctx.restore();}
-  ctx.font='800 36px system-ui';ctx.textAlign='center';ctx.fillText('CONTROLLED AREA',w/2,440);
-});
-const radMat=new THREE.MeshBasicMaterial({map:radTex}); world.add(mesh(new THREE.PlaneGeometry(.72,.72),radMat,[-5.35,4.12,-5.90],[0,0,0],false,false));
-// IV stand
-const iv=new THREE.Group(); iv.position.set(-4.75,0,2.15); world.add(iv);
-iv.add(cyl(.035,.035,2.05,16,mats.brushed,[0,1.05,0])); iv.add(box(.52,.035,.035,mats.brushed,[0,2.03,0])); iv.add(torus(.07,.018,mats.brushed,[-.23,1.96,0],[Math.PI/2,0,0],10,28)); iv.add(torus(.07,.018,mats.brushed,[.23,1.96,0],[Math.PI/2,0,0],10,28));
-for(let a=0;a<4;a++){const ang=a*Math.PI/2;iv.add(box(.04,.04,.46,mats.dark,[Math.cos(ang)*.16,.06,Math.sin(ang)*.16],[0,-ang,0]));}
-// waste bins
-for(const p of [[6.9,.45,4.8],[6.1,.45,4.8]]) world.add(rbox(.62,.9,.62,.12,p[0]>6.5?mats.teal:mats.shellDark,p));
-
-// ---------- scan FX ----------
-const scanPlaneMat=new THREE.MeshBasicMaterial({color:0x59e8ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-const scanPlane=mesh(new THREE.PlaneGeometry(2.45,2.05),scanPlaneMat,[1.5,2.35,.25],[0,Math.PI/2,0],false,false); world.add(scanPlane);
-const tumorMat=matStandard(0xff607f,.2,.0,{emissive:0xff1f4d,emissiveIntensity:3,transparent:true,opacity:0});
-const tumor=mesh(new THREE.IcosahedronGeometry(.22,4),tumorMat,[.14,1.92,.42]); world.add(tumor);
-const petNodes=[]; for(let i=0;i<18;i++){const m=sphere(.03+Math.random()*.028,tumorMat.clone(),[.14+(Math.random()-.5)*.7,1.9+(Math.random()-.5)*.5,.35+(Math.random()-.5)*.45],10);m.material.opacity=0;world.add(m);petNodes.push(m);}
-
-// ---------- interactions ----------
-const focusables=[]; const groups=[];
-function register(group,id,title,text,meta,focusOffset=[5,3.2,5],action=null){
-  group.userData.focus={id,title,text,meta,focusOffset,action};
-  group.traverse(o=>{if(o.isMesh){o.userData.focusOwner=group;focusables.push(o);}}); groups.push(group);
-}
-register(scanner,'scanner','PET/CT Scanner','A denser procedural gantry with layered shell geometry, inner bore liners, detector blocks, service panels, indicator LEDs and a local control screen. It remains stylised, but it now reads much more like manufactured imaging equipment.',{'System':'Hybrid PET / CT','Detail':'Detector ring + service panels','Interaction':'Focus + scan'},[5.4,3.15,4.3],'scan');
-register(table,'table','Patient Table','Motorised imaging couch with guide rails, support blocks, head cradle, control screen and patient pad. The entire assembly translates through the bore during the scan sequence.',{'Type':'Motorised couch','Travel':'Animated','Interaction':'Focus'},[5.2,2.45,3.9]);
-register(workstation,'workstation','Control Workstation','A three-display operator console with acquisition and fusion screens, keyboard, mouse, equipment pedestal and seating. The monitor graphics are generated live as canvas textures.',{'Displays':'3 active panels','Area':'Operator side','Graphics':'Procedural UI textures'},[-4.5,3.2,4.4]);
-register(injector,'injector','Injector / Support Cart','Mobile injector cart with dual syringe housings, local display, tubing, pedestal and caster base.',{'Type':'Contrast / support','Mobility':'Caster base','Interaction':'Focus'},[3.5,2.65,3.8]);
-register(wallDisplay,'display','Room Status Display','Wall display showing a stylised PET fusion interface and scan metrics.',{'Type':'Status display','Material':'Emissive screen','Interaction':'Focus'},[4.0,3.7,4.0]);
-register(sideCounter,'counter','Preparation Counter','Clinical preparation counter with worktop, sink and faucet on the patient-preparation side of the suite.',{'Area':'Preparation side','Fixtures':'Sink + counter','Interaction':'Focus'},[3.2,2.1,3.2]);
-
-const dock=document.getElementById('objectDock');
-groups.forEach(g=>{const b=document.createElement('button');b.className='object-chip';b.textContent=g.userData.focus.title;b.onclick=()=>focusGroup(g);dock.appendChild(b);});
-const panel=document.getElementById('panel'), panelTitle=document.getElementById('panelTitle'), panelText=document.getElementById('panelText'), panelMeta=document.getElementById('panelMeta'), panelAction=document.getElementById('panelAction');
-const status=document.getElementById('status'), hoverLabel=document.getElementById('hoverLabel');
-document.getElementById('closePanel').onclick=()=>panel.classList.remove('visible'); panelAction.onclick=()=>runScan();
-function showPanel(d){panelTitle.textContent=d.title;panelText.textContent=d.text;panelMeta.innerHTML='';for(const [k,v] of Object.entries(d.meta||{})){const row=document.createElement('div');row.className='meta-row';row.innerHTML=`<span>${k}</span><span>${v}</span>`;panelMeta.appendChild(row);}panelAction.hidden=d.action!=='scan';panel.classList.add('visible');}
-
-let tween=null;
-function smoothstep(t){return t*t*(3-2*t)}
-function smoother(t){return t*t*t*(t*(t*6-15)+10)}
-function animateCamera(toPos,toTarget,duration=1150,onDone=null){const fp=camera.position.clone(),ft=controls.target.clone(),start=performance.now();tween={update(now){const t=Math.min(1,(now-start)/duration),e=smoother(t);camera.position.lerpVectors(fp,toPos,e);controls.target.lerpVectors(ft,toTarget,e);controls.update();if(t>=1){tween=null;onDone?.();}}};}
-function focusGroup(group,openPanel=true){const d=group.userData.focus;if(!d)return;status.lastChild.textContent=' '+d.title.toUpperCase();const bounds=new THREE.Box3().setFromObject(group),center=bounds.getCenter(new THREE.Vector3());animateCamera(center.clone().add(new THREE.Vector3(...d.focusOffset)),center,1100);if(openPanel)showPanel(d);}
-
-const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2(); let down=null,hoverOwner=null;
-let game=null;
-renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
-renderer.domElement.addEventListener('pointerup',e=>{if(game?.active||game?.entering)return;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;pointer.x=(e.clientX/innerWidth)*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(focusables,false)[0];if(hit?.object.userData.focusOwner)focusGroup(hit.object.userData.focusOwner);});
-renderer.domElement.addEventListener('pointermove',e=>{
-  pointer.x=(e.clientX/innerWidth)*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;
-  if(game?.active||game?.entering){hoverLabel.classList.remove('visible');outlinePass.selectedObjects=[];renderer.domElement.style.cursor='crosshair';return;}
-  raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(focusables,false)[0];const owner=hit?.object.userData.focusOwner||null;
-  if(owner!==hoverOwner){hoverOwner=owner;outlinePass.selectedObjects=owner?[owner]:[];}
-  renderer.domElement.style.cursor=owner?'pointer':'grab';
-  if(owner){hoverLabel.textContent=owner.userData.focus.title;hoverLabel.style.left=e.clientX+'px';hoverLabel.style.top=e.clientY+'px';hoverLabel.classList.add('visible');} else hoverLabel.classList.remove('visible');
-});
-renderer.domElement.addEventListener('pointerleave',()=>{hoverLabel.classList.remove('visible');outlinePass.selectedObjects=[];});
-
-// audio: generated locally, only after a user gesture
-let audioCtx=null;
-function scanBeep(freq=520,dur=.07,vol=.025){
-  try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(vol,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+dur);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);}catch{}
+// Lava falls in the distance
+for(const x of [-13,-7,9,15]){
+  const mat=lavaMat.clone();mat.uniforms={uTime:{value:Math.random()*8},uIntensity:{value:1.2}};
+  const fall=mesh(new THREE.PlaneGeometry(3+Math.random()*2,9+Math.random()*6,16,24),mat,[x,3,-17-Math.random()*8],[0,0,0],false,false);ENV.add(fall); fall.userData.lavaFall=true;
 }
 
-let scanState=null;
-function runScan(){
-  if(scanState)return;panel.classList.remove('visible');status.lastChild.textContent=' SCAN SEQUENCE';scanBeep(660,.09,.03);const start=performance.now();scanState={start,startTable:table.position.x,startPatient:patient.position.x};focusGroup(scanner,false);
+// Ash cloud points
+const ashCount=950; const ashPos=new Float32Array(ashCount*3); const ashSpeed=new Float32Array(ashCount);
+for(let i=0;i<ashCount;i++){ashPos[i*3]=(Math.random()-.5)*48;ashPos[i*3+1]=Math.random()*16-2;ashPos[i*3+2]=(Math.random()-.5)*48;ashSpeed[i]=.22+Math.random()*.75;}
+const ashGeo=new THREE.BufferGeometry();ashGeo.setAttribute('position',new THREE.BufferAttribute(ashPos,3));
+const ash=new THREE.Points(ashGeo,new THREE.PointsMaterial({color:0xb16b48,size:.025,transparent:true,opacity:.45,depthWrite:false,blending:THREE.AdditiveBlending}));ENV.add(ash);ash.userData.speed=ashSpeed;
+const smokeTex=canvasTexture(128,128,(ctx,w,h)=>{const g=ctx.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);g.addColorStop(0,'rgba(92,67,57,.38)');g.addColorStop(.45,'rgba(52,38,34,.24)');g.addColorStop(1,'rgba(12,8,7,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);});
+const smokeSprites=[];for(let i=0;i<34;i++){const sm=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:i%3?0x6f4a3c:0x3f302c,transparent:true,opacity:.16+Math.random()*.16,depthWrite:false}));const a=Math.random()*Math.PI*2,rr=9+Math.random()*22;sm.position.set(Math.cos(a)*rr,Math.random()*7-1,Math.sin(a)*rr);const sc=3+Math.random()*6;sm.scale.set(sc,sc*.72,1);sm.userData={rise:.08+Math.random()*.16,baseX:sm.position.x,phase:Math.random()*10};ENV.add(sm);smokeSprites.push(sm);}
+
+// Ember field
+const emberCount=280;const emberGeo=new THREE.SphereGeometry(.025,6,5);const emberMat=new THREE.MeshBasicMaterial({color:0xff8a32,toneMapped:false,transparent:true,opacity:.9});const embers=new THREE.InstancedMesh(emberGeo,emberMat,emberCount);const eM=new THREE.Matrix4();
+for(let i=0;i<emberCount;i++){eM.makeTranslation((Math.random()-.5)*30,Math.random()*9-1,(Math.random()-.5)*30);eM.scale(new THREE.Vector3(.4+Math.random()*1.8,.4+Math.random()*1.8,.4+Math.random()*1.8));embers.setMatrixAt(i,eM);}ENV.add(embers);
+
+// Sky dome
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{uTime:{value:0}},vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 vP;uniform float uTime;float h(vec2 p){return fract(sin(dot(p,vec2(31.7,57.3)))*41758.13);}void main(){float y=normalize(vP).y;vec3 c=mix(vec3(.18,.018,.008),vec3(.012,.004,.004),smoothstep(-.1,.72,y));float q=h(floor(vP.xz*.11+uTime*.01));c+=vec3(.12,.025,.006)*smoothstep(.82,.98,q)*(1.-smoothstep(.1,.8,y));gl_FragColor=vec4(c,1.);}`});
+ENV.add(mesh(new THREE.SphereGeometry(90,32,20),skyMat,[0,14,0],[0,0,0],false,false));
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0x6b4435,0x130706,.48));
+const moon=new THREE.DirectionalLight(0x8c9fbd,.65);moon.position.set(7,13,9);moon.castShadow=true;moon.shadow.mapSize.set(4096,4096);moon.shadow.camera.left=-10;moon.shadow.camera.right=10;moon.shadow.camera.top=10;moon.shadow.camera.bottom=-10;scene.add(moon);
+const lavaKey=new THREE.PointLight(0xff4918,10,28,1.3);lavaKey.position.set(0,1.3,-6);scene.add(lavaKey);
+const lavaFill=new THREE.PointLight(0xff7a2a,7,22,1.6);lavaFill.position.set(-7,.2,4);scene.add(lavaFill);
+const rim=new THREE.DirectionalLight(0xff6b2b,2.0);rim.position.set(-8,8,-12);scene.add(rim);
+
+// ---------------------------------------------------------------------------
+// Audio — synthesized hum / swing / clash / force
+// ---------------------------------------------------------------------------
+let audioCtx=null, humA=null, humB=null;
+function ensureAudio(){
+  try{
+    audioCtx??=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    if(!humA){
+      const makeHum=(freq,gain)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type='sawtooth';o.frequency.value=freq;f.type='lowpass';f.frequency.value=260;g.gain.value=gain;o.connect(f).connect(g).connect(audioCtx.destination);o.start();return {o,g};};
+      humA=makeHum(74,.009);humB=makeHum(67,.007);
+    }
+  }catch{}
 }
-function updateScan(now){
-  if(!scanState)return;const t=(now-scanState.start)/1000;const travel=Math.min(1,t/3.5),e=smoothstep(travel);table.position.x=scanState.startTable-3.0*e;patient.position.x=scanState.startPatient-3.0*e;
-  scanPlane.position.x=1.55-3.9*((t*.50)%1);scanPlaneMat.opacity=t<.35?t/.35*.34:(t<6.6?.34:Math.max(0,(7.4-t)/.8*.34));innerRing.material.emissiveIntensity=1.0+Math.sin(t*9)*.55;detMat.emissiveIntensity=.32+Math.max(0,Math.sin(t*7))*.45;
-  const vis=Math.min(.82,Math.max(0,(t-2.0)/1.0))*Math.max(0,Math.min(1,(7.1-t)/1.1));tumor.material.opacity=vis;tumor.scale.setScalar(1+Math.sin(t*6)*.07);
-  petNodes.forEach((n,i)=>{n.material.opacity=vis*(.25+.55*((Math.sin(t*5+i)+1)/2));n.scale.setScalar(.8+Math.sin(t*4+i)*.15);});
-  if(Math.abs((t%1)-.02)<.016)scanBeep(420+(Math.floor(t)%3)*80,.04,.011);
-  if(t>7.4){table.position.x=scanState.startTable;patient.position.x=scanState.startPatient;scanPlaneMat.opacity=0;tumor.material.opacity=0;petNodes.forEach(n=>n.material.opacity=0);innerRing.material.emissiveIntensity=.55;detMat.emissiveIntensity=.34;scanState=null;status.lastChild.textContent=' FREE EXPLORE';animateCamera(new THREE.Vector3(13.4,7.7,14.2),new THREE.Vector3(-.2,1.7,0),1200);}
+function sfx(type='clash',strength=1){
+  try{
+    ensureAudio();const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
+    const map={clash:[180,44,'square',850],swing:[120,58,'sawtooth',520],force:[82,31,'sine',320],hit:[105,38,'sawtooth',420],break:[260,70,'square',680]};
+    const [f0,f1,wave,cut]=map[type]||map.clash;o.type=wave;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+.15);f.type='lowpass';f.frequency.value=cut;g.gain.setValueAtTime(.022*strength,t);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(f).connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.2);
+  }catch{}
 }
 
-let tourRunning=false;
-const tour=[{g:scanner,hold:1900},{g:table,hold:1500},{g:injector,hold:1450},{g:sideCounter,hold:1400},{g:workstation,hold:1750},{g:wallDisplay,hold:1400}];
-async function guidedTour(){if(tourRunning)return;tourRunning=true;panel.classList.remove('visible');status.lastChild.textContent=' GUIDED TOUR';for(const step of tour){if(!tourRunning)break;focusGroup(step.g,false);await new Promise(r=>setTimeout(r,step.hold));}if(tourRunning)animateCamera(new THREE.Vector3(13.4,7.7,14.2),new THREE.Vector3(-.2,1.7,0),1200);tourRunning=false;status.lastChild.textContent=' FREE EXPLORE';}
-document.getElementById('tourBtn').onclick=guidedTour;document.getElementById('scanBtn').onclick=runScan;document.getElementById('resetBtn').onclick=()=>{tourRunning=false;panel.classList.remove('visible');status.lastChild.textContent=' FREE EXPLORE';animateCamera(new THREE.Vector3(13.4,7.7,14.2),new THREE.Vector3(-.2,1.7,0),1050);};
-let wallsVisible=true; document.getElementById('wallsBtn').onclick=()=>{wallsVisible=!wallsVisible;[...shellWalls,ceilingGroup].forEach(w=>w.visible=wallsVisible);document.getElementById('wallsBtn').innerHTML=wallsVisible?'<span class="btn-icon">▣</span> Dollhouse':'<span class="btn-icon">▣</span> Show shell';};
-
-// depth particles, restrained
-const pts=[];for(let i=0;i<180;i++)pts.push((Math.random()-.5)*19,Math.random()*5.7,(Math.random()-.5)*15);const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const particles=new THREE.Points(pg,new THREE.PointsMaterial({color:0x8fe7ff,size:.014,transparent:true,opacity:.12,depthWrite:false}));scene.add(particles);
-
-
-// ============================================================================
-// SABER DUEL MODE — procedural Anakin vs Obi-Wan
-// ============================================================================
-
-// The combatants are intentionally stylised procedural figures.  The point of
-// this mode is the realtime interaction / collision / animation system rather
-// than portrait likeness.
-
-const duelArena = new THREE.Vector3(2.2, 0, 2.65);
-const combatFX = [];
-const looseProps = [];
-
-function makeGlowBlade(color=0x66cfff){
-  const g = new THREE.Group();
-  const coreMat = new THREE.MeshBasicMaterial({ color:0xffffff, toneMapped:false });
-  const glowMat = new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.72, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false });
-  const outerMat = new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.20, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false });
-  const blade = cyl(.032,.032,1.48,18,coreMat,[0,.88,0]);
-  const glow = cyl(.065,.065,1.50,18,glowMat,[0,.88,0]);
-  const outer = cyl(.11,.11,1.53,18,outerMat,[0,.88,0]);
-  blade.castShadow=false; glow.castShadow=false; outer.castShadow=false;
-  g.add(outer,glow,blade);
-  const base = new THREE.Object3D(); base.position.set(0,.13,0); g.add(base);
-  const tip = new THREE.Object3D(); tip.position.set(0,1.63,0); g.add(tip);
-  const light = new THREE.PointLight(color,3.2,2.5,2); light.position.set(0,.9,0); g.add(light);
-  g.userData={coreMat,glowMat,outerMat,base,tip,light,color};
+// ---------------------------------------------------------------------------
+// Fighters — articulated procedural rigs, layered clothing, detailed sabers
+// ---------------------------------------------------------------------------
+function makeGlowBlade(color){
+  const g=new THREE.Group();
+  const coreMat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+  const glowMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.74,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+  const hazeMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+  const core=cyl(.027,.027,1.48,20,coreMat,[0,.87,0]);core.castShadow=false;
+  const glow=cyl(.058,.058,1.50,20,glowMat,[0,.87,0]);glow.castShadow=false;
+  const haze=cyl(.105,.105,1.54,20,hazeMat,[0,.87,0]);haze.castShadow=false;
+  g.add(haze,glow,core);
+  const base=new THREE.Object3D();base.position.set(0,.12,0);g.add(base);
+  const tip=new THREE.Object3D();tip.position.set(0,1.63,0);g.add(tip);
+  const light=new THREE.PointLight(color,4.1,3.8,2);light.position.set(0,.92,0);g.add(light);
+  g.userData={coreMat,glowMat,hazeMat,base,tip,light,color};
   return g;
 }
-function setBladeColor(saber,color){
-  const d=saber.userData; d.color=color;
-  d.glowMat.color.setHex(color); d.outerMat.color.setHex(color); d.light.color.setHex(color);
+function setBladeColor(saber,color){const d=saber.userData;d.color=color;d.glowMat.color.setHex(color);d.hazeMat.color.setHex(color);d.light.color.setHex(color);if(d.trailMat)d.trailMat.color.setHex(color);}
+
+function makeFaceDetail(group,skin,hairMat,beard=false){
+  const eyeMat=new THREE.MeshBasicMaterial({color:0x17130f});
+  group.add(sphere(.028,eyeMat,[-.085,2.195,.267],10));group.add(sphere(.028,eyeMat,[.085,2.195,.267],10));
+  group.add(cyl(.038,.045,.105,12,skin,[0,2.14,.285],[Math.PI/2,0,0]));
+  const browL=rbox(.14,.027,.025,.01,hairMat,[-.085,2.245,.272],[0,0,-.08]);group.add(browL);
+  const browR=rbox(.14,.027,.025,.01,hairMat,[.085,2.245,.272],[0,0,.08]);group.add(browR);
+  if(beard){group.add(rbox(.36,.19,.055,.055,hairMat,[0,2.035,.27],[.10,0,0]));group.add(rbox(.10,.12,.045,.035,hairMat,[0,2.02,.315]));}
 }
 
 function makeFighter(cfg){
-  const root=new THREE.Group(); root.visible=false; world.add(root);
-  const body=new THREE.Group(); root.add(body);
-  const robe=matStandard(cfg.robe,.52,.06); const robe2=matStandard(cfg.robe2,.64,.06); const boot=matStandard(0x171514,.24,.48); const belt=matStandard(0x2b211c,.58,.16);
-  const skin=matStandard(cfg.skin||0xc59c83,.68,0);
-  const hairMat=matStandard(cfg.hair,.77,.01);
+  const root=new THREE.Group();world.add(root);
+  const body=new THREE.Group();root.add(body);
+  const robe=matStandard(cfg.robe,.66,.025),robe2=matStandard(cfg.robe2,.72,.02),leather=matStandard(cfg.leather||0x493328,.62,.06),skin=matStandard(cfg.skin,.69,.0),hairMat=matStandard(cfg.hair,.80,.01),boot=matStandard(0x171413,.38,.24);
+  const torsoRig=new THREE.Group();torsoRig.position.y=1.43;body.add(torsoRig);
+  const torso=rbox(.80,.78,.43,.09,robe,[0,0,0]);torsoRig.add(torso);
+  torsoRig.add(rbox(.25,.86,.055,.025,robe2,[-.15,-.02,.245],[0,0,.035]));torsoRig.add(rbox(.25,.86,.055,.025,robe2,[.15,-.02,.245],[0,0,-.035]));
+  torsoRig.add(rbox(.92,.12,.49,.04,leather,[0,-.40,0]));
+  for(const sx of [-1,1]) torsoRig.add(rbox(.23,.17,.52,.06,leather,[sx*.46,.23,0],[0,0,sx*.10]));
+  const skirtRig=new THREE.Group();skirtRig.position.y=.86;body.add(skirtRig);
+  const skirt=mesh(new THREE.CylinderGeometry(.41,.55,.78,20),robe2,[0,0,0]);skirtRig.add(skirt);
+  for(const sx of [-1,1]) skirtRig.add(rbox(.18,.67,.045,.02,leather,[sx*.18,-.02,.39],[0,0,sx*.025]));
+  const belt=cyl(.47,.47,.12,24,leather,[0,1.02,0]);body.add(belt);body.add(rbox(.16,.10,.05,.025,MAT.metal,[0,1.02,.47]));
+  // belt pouches
+  for(const sx of [-1,1])body.add(rbox(.18,.22,.11,.035,leather,[sx*.36,.95,.34],[0,sx*.18,0]));
+  const neck=cyl(.13,.14,.18,16,skin,[0,1.91,0]);body.add(neck);
+  const head=sphere(.285,skin,[0,2.17,0],32);head.scale.set(1,.97,.91);body.add(head);
+  const hair=sphere(.30,hairMat,[0,2.32,-.02],28);hair.scale.set(1.03,.40,.95);body.add(hair);
+  body.add(rbox(.48,.28,.18,.08,hairMat,[0,2.23,-.20]));
+  makeFaceDetail(body,skin,hairMat,cfg.beard);
 
-  const torso=rbox(.82,.92,.46,.12,robe,[0,1.38,0]); body.add(torso);
-  const skirt=mesh(new THREE.CylinderGeometry(.43,.56,.77,16),robe2,[0,.78,0]); body.add(skirt);
-  const beltMesh=cyl(.47,.47,.12,22,belt,[0,1.00,0]); body.add(beltMesh);
-  const buckle=box(.17,.10,.05,mats.brushed,[0,1.00,.48]); body.add(buckle);
-  const neck=cyl(.13,.14,.18,16,skin,[0,1.93,0]); body.add(neck);
-  const head=sphere(.285,skin,[0,2.18,0],28); head.scale.set(1,.96,.92); body.add(head);
-  const nose=cyl(.045,.055,.12,12,skin,[0,2.17,.275],[Math.PI/2,0,0]); body.add(nose);
-  const hair=sphere(.30,hairMat,[0,2.32,-.01],24); hair.scale.set(1.02,.38,.96); body.add(hair);
-  const hairBack=rbox(.49,.30,.20,.08,hairMat,[0,2.23,-.20]); body.add(hairBack);
-  let beard=null;
-  if(cfg.beard){ beard=rbox(.36,.20,.055,.06,hairMat,[0,2.02,.275],[.12,0,0]); body.add(beard); }
+  const leftLeg=new THREE.Group();leftLeg.position.set(-.20,.60,0);body.add(leftLeg);
+  leftLeg.add(mesh(new THREE.CapsuleGeometry(.125,.60,8,14),robe2,[0,0,0]));leftLeg.add(mesh(new THREE.CapsuleGeometry(.14,.42,8,14),boot,[0,-.37,.015]));leftLeg.add(rbox(.22,.12,.43,.055,boot,[0,-.61,.11]));
+  const rightLeg=new THREE.Group();rightLeg.position.set(.20,.60,0);body.add(rightLeg);
+  rightLeg.add(mesh(new THREE.CapsuleGeometry(.125,.60,8,14),robe2,[0,0,0]));rightLeg.add(mesh(new THREE.CapsuleGeometry(.14,.42,8,14),boot,[0,-.37,.015]));rightLeg.add(rbox(.22,.12,.43,.055,boot,[0,-.61,.11]));
 
-  const leftLeg=new THREE.Group(); leftLeg.position.set(-.20,.56,0); body.add(leftLeg);
-  leftLeg.add(mesh(new THREE.CapsuleGeometry(.13,.66,7,12),robe2,[0,0,0]));
-  leftLeg.add(mesh(new THREE.CapsuleGeometry(.135,.42,7,12),boot,[0,-.30,.02]));
-  const rightLeg=new THREE.Group(); rightLeg.position.set(.20,.56,0); body.add(rightLeg);
-  rightLeg.add(mesh(new THREE.CapsuleGeometry(.13,.66,7,12),robe2,[0,0,0]));
-  rightLeg.add(mesh(new THREE.CapsuleGeometry(.135,.42,7,12),boot,[0,-.30,.02]));
+  const leftArm=new THREE.Group();leftArm.position.set(-.48,1.68,0);body.add(leftArm);
+  leftArm.add(mesh(new THREE.CapsuleGeometry(.11,.48,8,14),robe2,[0,-.22,0],[0,0,-.14]));
+  const leftHand=new THREE.Group();leftHand.position.set(.04,-.51,.02);leftArm.add(leftHand);leftHand.add(sphere(.112,skin,[0,0,0],16));
+  const rightArm=new THREE.Group();rightArm.position.set(.48,1.68,.01);body.add(rightArm);
+  rightArm.add(mesh(new THREE.CapsuleGeometry(.115,.49,8,14),robe2,[0,-.23,0],[0,0,.13]));
+  const rightHand=new THREE.Group();rightHand.position.set(-.01,-.52,.04);rightArm.add(rightHand);rightHand.add(sphere(.116,skin,[0,0,0],16));
 
-  const leftArm=new THREE.Group(); leftArm.position.set(-.48,1.66,0); body.add(leftArm);
-  leftArm.add(mesh(new THREE.CapsuleGeometry(.11,.55,7,12),robe2,[0,-.26,0],[0,0,-.18]));
-  const leftHand=new THREE.Group(); leftHand.position.set(.04,-.58,.02); leftArm.add(leftHand);
-  leftHand.add(sphere(.115,skin,[0,0,0],14));
-
-  const rightArm=new THREE.Group(); rightArm.position.set(.43,1.66,.02); body.add(rightArm);
-  rightArm.add(mesh(new THREE.CapsuleGeometry(.115,.50,7,12),robe2,[0,-.22,0],[0,0,.10]));
-  const rightHand=new THREE.Group(); rightHand.position.set(0,-.50,.05); rightArm.add(rightHand);
-  rightHand.add(sphere(.12,skin,[0,0,0],14));
-  const saberPivot=new THREE.Group(); saberPivot.position.set(0,-.50,.06); rightArm.add(saberPivot);
-  saberPivot.rotation.order='YXZ';
-  const hilt=new THREE.Group(); hilt.position.set(0,.06,0); saberPivot.add(hilt);
-  hilt.add(cyl(.075,.075,.32,18,mats.brushed,[0,.02,0]));
-  hilt.add(cyl(.09,.09,.05,18,mats.dark,[0,.16,0]));
-  hilt.add(cyl(.09,.09,.05,18,mats.dark,[0,-.12,0]));
-  for(let i=0;i<5;i++) hilt.add(box(.018,.11,.025,mats.black,[0,-.02+i*.045,.076]));
-  const saber=makeGlowBlade(cfg.saber); saber.position.set(0,.17,0); hilt.add(saber);
+  const saberPivot=new THREE.Group();saberPivot.position.set(0,-.50,.06);rightArm.add(saberPivot);saberPivot.rotation.order='YXZ';
+  const hilt=new THREE.Group();hilt.position.set(0,.08,0);saberPivot.add(hilt);
+  hilt.add(cyl(.062,.075,.31,20,MAT.metal,[0,.01,0]));hilt.add(cyl(.088,.088,.052,20,MAT.metalDark,[0,.16,0]));hilt.add(cyl(.084,.084,.045,20,MAT.metalDark,[0,-.14,0]));
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;hilt.add(box(.018,.18,.026,MAT.metalDark,[Math.sin(a)*.068,-.01,Math.cos(a)*.068],[0,a,0]));}
+  hilt.add(sphere(.025,new THREE.MeshBasicMaterial({color:0xff493e,toneMapped:false}),[.06,.075,.04],8));
+  const saber=makeGlowBlade(cfg.saber);saber.position.set(0,.18,0);hilt.add(saber);
 
   const markers={};
-  const markerDefs={head:[0,2.18,0], chest:[0,1.48,0], pelvis:[0,.92,0], leftHand:[-.44,1.08,.02], rightHand:[.43,1.16,.07], leftArm:[-.54,1.34,.02], rightArm:[.54,1.34,.02], leftLeg:[-.20,.42,0], rightLeg:[.20,.42,0]};
-  for(const [k,pos] of Object.entries(markerDefs)){
-    const m=new THREE.Object3D(); m.position.set(...pos); body.add(m); markers[k]=m;
-  }
+  for(const [k,p] of Object.entries({head:[0,2.17,0],chest:[0,1.47,0],pelvis:[0,.93,0]})){const m=new THREE.Object3D();m.position.set(...p);body.add(m);markers[k]=m;}
+  const bindMarker=(name,parent,pos)=>{const m=new THREE.Object3D();m.position.set(...pos);parent.add(m);markers[name]=m;};
+  bindMarker('leftHand',leftHand,[0,0,0]);bindMarker('rightHand',rightHand,[0,0,0]);
+  bindMarker('leftArm',leftArm,[0,-.25,0]);bindMarker('rightArm',rightArm,[0,-.25,0]);
+  bindMarker('leftLeg',leftLeg,[0,-.05,0]);bindMarker('rightLeg',rightLeg,[0,-.05,0]);
 
-  const vader=new THREE.Group(); vader.visible=false; body.add(vader);
-  const black=matStandard(0x08090b,.24,.72); const blackSoft=matStandard(0x111317,.46,.32);
-  const helmet=sphere(.34,black,[0,2.20,0],32); helmet.scale.set(1.02,1.12,1.02); vader.add(helmet);
-  vader.add(rbox(.38,.33,.17,.05,black,[0,2.06,.29],[.08,0,0]));
-  vader.add(box(.30,.05,.04,mats.brushed,[0,1.99,.39]));
-  for(let i=-2;i<=2;i++) vader.add(box(.025,.07,.025,mats.brushed,[i*.045,1.97,.42]));
-  const cape=box(1.02,1.75,.045,blackSoft,[0,1.24,-.31],[.05,0,0]); vader.add(cape);
-  const chest=rbox(.42,.34,.08,.025,black,[0,1.44,.28]); vader.add(chest);
-  const redLed=matStandard(0xff3038,.2,.1,{emissive:0xff1018,emissiveIntensity:2.4});
-  const blueLed=matStandard(0x64d9ff,.2,.1,{emissive:0x1b8fff,emissiveIntensity:2.0});
-  vader.add(box(.06,.035,.018,redLed,[-.08,1.48,.33])); vader.add(box(.06,.035,.018,blueLed,[.08,1.48,.33]));
+  const vader=new THREE.Group();vader.visible=false;body.add(vader);
+  const vBlack=matStandard(0x07080a,.24,.72),vSoft=matStandard(0x101116,.48,.24);
+  const helmet=sphere(.34,vBlack,[0,2.19,0],36);helmet.scale.set(1.03,1.12,1.02);vader.add(helmet);vader.add(rbox(.39,.33,.18,.045,vBlack,[0,2.06,.29],[.08,0,0]));
+  vader.add(box(.96,1.62,.045,vSoft,[0,1.28,-.30],[.045,0,0]));vader.add(rbox(.42,.34,.08,.025,vBlack,[0,1.44,.28]));
+  vader.add(box(.055,.035,.02,new THREE.MeshBasicMaterial({color:0xff343a,toneMapped:false}),[-.09,1.48,.33]));vader.add(box(.055,.035,.02,new THREE.MeshBasicMaterial({color:0x5fd5ff,toneMapped:false}),[.09,1.48,.33]));
 
-  const sith=new THREE.Group(); sith.visible=false; body.add(sith);
-  const sithBlack=matStandard(0x0c0b10,.30,.50); const sithRed=matStandard(0x2b0710,.38,.28,{emissive:0x220006,emissiveIntensity:.25});
-  const hood=torus(.34,.09,sithBlack,[0,2.25,-.02],[Math.PI/2,0,0],16,48); hood.scale.set(1.0,1.1,.82); sith.add(hood);
-  sith.add(rbox(.74,.18,.56,.08,sithBlack,[0,1.72,-.04]));
-  sith.add(box(.92,1.46,.035,sithBlack,[0,1.28,-.29],[.04,0,0]));
-  sith.add(rbox(.18,.48,.08,.03,sithRed,[-.34,1.34,.23])); sith.add(rbox(.18,.48,.08,.03,sithRed,[.34,1.34,.23]));
-  const eyeMat=matStandard(0xff553f,.12,.0,{emissive:0xff2d16,emissiveIntensity:3});
-  sith.add(sphere(.022,eyeMat,[-.082,2.20,.272],10)); sith.add(sphere(.022,eyeMat,[.082,2.20,.272],10));
+  const sith=new THREE.Group();sith.visible=false;body.add(sith);
+  const sBlack=matStandard(0x09080d,.28,.52),sRed=matStandard(0x310913,.42,.16,{emissive:0x260006,emissiveIntensity:.28});
+  const hood=torus(.34,.085,sBlack,[0,2.25,-.02],[Math.PI/2,0,0],16,52);hood.scale.set(1,1.08,.82);sith.add(hood);sith.add(box(.92,1.45,.035,sBlack,[0,1.28,-.29],[.04,0,0]));sith.add(rbox(.18,.50,.08,.03,sRed,[-.34,1.36,.23]));sith.add(rbox(.18,.50,.08,.03,sRed,[.34,1.36,.23]));
+  const eyes=new THREE.MeshBasicMaterial({color:0xff5b36,toneMapped:false});sith.add(sphere(.024,eyes,[-.085,2.19,.27],9));sith.add(sphere(.024,eyes,[.085,2.19,.27],9));
 
-  const fighter={root,body,torso,skirt,head,hair,hairBack,beard,saberPivot,hilt,saber,markers,vader,sith,robe,robe2,skin,cfg,leftArm,rightArm,leftHand,rightHand,leftLeg,rightLeg};
-  fighter.state={limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},hands:{leftHand:true,rightHand:true},saberHand:'right',limp:0,attackDisabled:false,guardDisabled:false};
-  fighter.limbHp={leftArm:22,rightArm:26,leftLeg:28,rightLeg:28};
+  const fighter={root,body,torsoRig,skirtRig,torso,skirt,leftArm,rightArm,leftHand,rightHand,leftLeg,rightLeg,head,hair,saberPivot,hilt,saber,markers,vader,sith,robe,robe2,leather,skin,cfg};
+  fighter.state={hands:{leftHand:true,rightHand:true},limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},saberHand:'right',attackDisabled:false,guardDisabled:false,limp:0};
+  fighter.limbHp={leftArm:28,rightArm:32,leftLeg:34,rightLeg:34};
+  fighter.motion={stride:0,breath:0};
   return fighter;
 }
+const anakin=makeFighter({name:'Anakin',robe:0x3b3029,robe2:0x1f1b19,leather:0x4b3024,hair:0x4a3022,skin:0xc89878,saber:0x42bfff});
+const obiwan=makeFighter({name:'Obi-Wan',robe:0xcbbda6,robe2:0x81684f,leather:0x6d4b32,hair:0x8d6444,skin:0xca9e82,saber:0x68c8ff,beard:true});
 
-function resetFighterDamageState(f){
-  f.state={limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},hands:{leftHand:true,rightHand:true},saberHand:'right',limp:0,attackDisabled:false,guardDisabled:false};
-  f.limbHp={leftArm:22,rightArm:26,leftLeg:28,rightLeg:28};
-  f.leftArm.visible=true;f.rightArm.visible=true;f.leftHand.visible=true;f.rightHand.visible=true;f.leftLeg.visible=true;f.rightLeg.visible=true;
-  if(f.sith) f.sith.visible=false;
-  if(f.saberPivot.parent!==f.rightArm){f.saberPivot.parent?.remove(f.saberPivot);f.rightArm.add(f.saberPivot);}
-  f.saberPivot.position.set(0,-.50,.06); f.saberPivot.rotation.set(.1,0,-.35); f.saberPivot.visible=true;
-  f.root.rotation.x=0;f.root.position.y=0;
+function makeSaberTrail(f,color){
+  const n=12,pos=new Float32Array(n*2*3),idx=[];for(let i=0;i<n-1;i++){const a=i*2,b=a+1,c=a+2,d=a+3;idx.push(a,b,c,b,d,c);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setIndex(idx);const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.12,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;scene.add(m);const hist=Array.from({length:n},()=>({base:new THREE.Vector3(),tip:new THREE.Vector3()}));saberSegment(f,hist[0].base,hist[0].tip);for(let i=1;i<n;i++){hist[i].base.copy(hist[0].base);hist[i].tip.copy(hist[0].tip);}f.saber.userData.trailMat=mat;return{mesh:m,geo,hist,f};
 }
-const anakin=makeFighter({name:'Anakin Skywalker',robe:0x40372f,robe2:0x241f1c,hair:0x4b3020,saber:0x47bfff,skin:0xc89578});
-const obiwan=makeFighter({name:'Obi-Wan Kenobi',robe:0xd1c0a3,robe2:0x8c6f50,hair:0x9a6b42,saber:0x63c8ff,skin:0xc99e83,beard:true});
+const trails=[makeSaberTrail(anakin,0x42bfff),makeSaberTrail(obiwan,0x68c8ff)];
+function updateTrails(){for(const t of trails){for(let i=t.hist.length-1;i>0;i--){t.hist[i].base.lerp(t.hist[i-1].base,.62);t.hist[i].tip.lerp(t.hist[i-1].tip,.62);}saberSegment(t.f,t.hist[0].base,t.hist[0].tip);const a=t.geo.attributes.position.array;let k=0;for(const h of t.hist){a[k++]=h.base.x;a[k++]=h.base.y;a[k++]=h.base.z;a[k++]=h.tip.x;a[k++]=h.tip.y;a[k++]=h.tip.z;}t.geo.attributes.position.needsUpdate=true;}}
 
-// Arena clutter that can actually receive impulses from Force abilities.
-for(let i=0;i<9;i++){
-  const metallic=matStandard(i%2?0x56636a:0x87959a,.32,.58);
-  const obj=i%3===0?cyl(.13,.16,.46,16,metallic):rbox(.26,.32,.22,.04,metallic);
-  const ang=i/9*Math.PI*2, rr=3.6+(i%2)*.6;
-  obj.position.set(duelArena.x+Math.cos(ang)*rr,.20,duelArena.z+Math.sin(ang)*rr);
-  obj.castShadow=true; world.add(obj);
-  looseProps.push({mesh:obj,vel:new THREE.Vector3(),spin:new THREE.Vector3(),radius:.25});
-}
-
-const mustafar=new THREE.Group(); mustafar.visible=false; scene.add(mustafar);
-const roomVisibilityState=new Map();
-const mustafarSky=mesh(new THREE.SphereGeometry(70,32,18),new THREE.MeshBasicMaterial({color:0x541008,side:THREE.BackSide,fog:false}),[duelArena.x,14,duelArena.z], [0,0,0], false,false); mustafar.add(mustafarSky);
-const lavaTex=canvasTexture(1024,1024,(ctx,w,h)=>{
-  const g=ctx.createLinearGradient(0,0,0,h); g.addColorStop(0,'#1b0504'); g.addColorStop(.25,'#5f1207'); g.addColorStop(.55,'#d23a09'); g.addColorStop(.75,'#ff8a18'); g.addColorStop(1,'#3f0804');
-  ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
-  for(let i=0;i<180;i++){ const x=Math.random()*w,y=Math.random()*h,r=12+Math.random()*42; const rg=ctx.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,'rgba(255,240,160,.8)'); rg.addColorStop(.4,'rgba(255,120,10,.55)'); rg.addColorStop(1,'rgba(90,10,0,0)'); ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
-});
-const lavaMat=new THREE.MeshStandardMaterial({map:lavaTex,emissiveMap:lavaTex,emissive:0xff4e12,emissiveIntensity:1.1,roughness:.92,metalness:0});
-const lava=mesh(new THREE.CircleGeometry(34,72),lavaMat,[duelArena.x,-1.9,duelArena.z],[-Math.PI/2,0,0],false,true); mustafar.add(lava);
-const duelRock=rbox(12,.6,12,.18,matStandard(0x24201d,.95,.04),[duelArena.x,.01,duelArena.z],[0,0,0],false); mustafar.add(duelRock);
-for(let i=0;i<22;i++){ const a=i/22*Math.PI*2, rr=9+Math.random()*12, h=2.5+Math.random()*5; const rock=rbox(.8+Math.random()*1.9,h,.8+Math.random()*1.8,.12,matStandard(0x1e1714,.92,.03),[duelArena.x+Math.cos(a)*rr,h*.5-1.5,duelArena.z+Math.sin(a)*rr]); mustafar.add(rock); }
-for(let i=0;i<8;i++){ const plume=cyl(.22,.45,3.2+Math.random()*2.2,10,new THREE.MeshBasicMaterial({color:0x221313,transparent:true,opacity:.22,depthWrite:false}),[duelArena.x-10+i*2.5,2.5+Math.random()*1.2,duelArena.z-12-Math.random()*4]); mustafar.add(plume); }
-// Strong horizon silhouettes, lava rivers and ember field so Mustafar reads immediately.
-const horizonMat=matStandard(0x120d0b,.98,.02);
-for(let i=0;i<16;i++){
-  const ang=-2.7 + (i/15)*5.4; const rr=18+Math.random()*10; const h=5+Math.random()*9;
-  const spire=mesh(new THREE.ConeGeometry(1.2+Math.random()*2.0,h,7),horizonMat,[duelArena.x+Math.sin(ang)*rr,h*.5-1.3,duelArena.z-Math.cos(ang)*rr],[0,Math.random()*Math.PI,0]); mustafar.add(spire);
-}
-const lavaGlow=new THREE.MeshBasicMaterial({color:0xff5b12,transparent:true,opacity:.92,toneMapped:false,blending:THREE.AdditiveBlending});
-for(let i=0;i<7;i++){
-  const pts=[]; const baseZ=duelArena.z-8-i*2.4;
-  for(let j=0;j<8;j++) pts.push(new THREE.Vector3(duelArena.x-12+j*3.4, -1.58, baseZ+Math.sin(j*.9+i)*1.2));
-  mustafar.add(tube(pts,.16+Math.random()*.14,lavaGlow,56));
-}
-const emberMat=new THREE.MeshBasicMaterial({color:0xff9b38,transparent:true,opacity:.9,toneMapped:false});
-const emberGeo=new THREE.SphereGeometry(.035,6,5); const emberCount=180; const emberMesh=new THREE.InstancedMesh(emberGeo,emberMat,emberCount);
-const em=new THREE.Matrix4(); const ep=new THREE.Vector3();
-for(let i=0;i<emberCount;i++){ ep.set(duelArena.x+(Math.random()-.5)*36,Math.random()*12-1,duelArena.z+(Math.random()-.5)*34); em.makeTranslation(ep.x,ep.y,ep.z); emberMesh.setMatrixAt(i,em); }
-emberMesh.instanceMatrix.needsUpdate=true; mustafar.add(emberMesh); mustafar.userData.embers=emberMesh;
-const lavaLight=new THREE.PointLight(0xff4a16,8.0,38,1.3); lavaLight.position.set(duelArena.x,1.0,duelArena.z-5); mustafar.add(lavaLight);
-const rimLight=new THREE.DirectionalLight(0xff7a2f,2.8); rimLight.position.set(-8,10,-12); mustafar.add(rimLight);
-
-function worldPoint(obj,target=new THREE.Vector3()){ obj.getWorldPosition(target); return target; }
-const tmpA=new THREE.Vector3(),tmpB=new THREE.Vector3(),tmpC=new THREE.Vector3(),tmpD=new THREE.Vector3(),tmpE=new THREE.Vector3(),tmpF=new THREE.Vector3();
-const spAB=new THREE.Vector3(),spAP=new THREE.Vector3(),spClosest=new THREE.Vector3();
-function saberSegment(f,outA=new THREE.Vector3(),outB=new THREE.Vector3()){
-  f.saber.userData.base.getWorldPosition(outA); f.saber.userData.tip.getWorldPosition(outB); return [outA,outB];
-}
-function segmentPointDistance(a,b,p){
-  spAB.copy(b).sub(a); const len2=spAB.lengthSq();
-  const t=len2?THREE.MathUtils.clamp(spAP.copy(p).sub(a).dot(spAB)/len2,0,1):0;
-  return spClosest.copy(a).addScaledVector(spAB,t).distanceTo(p);
-}
+// ---------------------------------------------------------------------------
+// Geometry collision, hit zones, particles and dismemberment
+// ---------------------------------------------------------------------------
+const V3A=new THREE.Vector3(),V3B=new THREE.Vector3(),V3C=new THREE.Vector3(),V3D=new THREE.Vector3(),V3E=new THREE.Vector3(),V3F=new THREE.Vector3();
+const FX=[];const DEBRIS=[];
+function worldPoint(obj,target=new THREE.Vector3()){obj.getWorldPosition(target);return target;}
+function saberSegment(f,a=new THREE.Vector3(),b=new THREE.Vector3()){f.saber.userData.base.getWorldPosition(a);f.saber.userData.tip.getWorldPosition(b);return[a,b];}
+function pointSegmentDistance(a,b,p){const ab=V3F.copy(b).sub(a),d=ab.lengthSq();const t=d?clamp(V3E.copy(p).sub(a).dot(ab)/d,0,1):0;return V3D.copy(a).addScaledVector(ab,t).distanceTo(p);}
 function segmentSegmentInfo(p1,q1,p2,q2){
-  const d1=tmpA.copy(q1).sub(p1), d2=tmpB.copy(q2).sub(p2), r=tmpC.copy(p1).sub(p2);
-  const a=d1.dot(d1), e=d2.dot(d2), f=d2.dot(r); let s=0,t=0;
-  if(a<=1e-6 && e<=1e-6){
-    const point=p1.clone().add(p2).multiplyScalar(.5); return {distance:p1.distanceTo(p2),point,pointA:p1.clone(),pointB:p2.clone(),s:0,t:0};
-  }
-  if(a<=1e-6){ s=0; t=THREE.MathUtils.clamp(f/e,0,1); }
-  else {
-    const c=d1.dot(r);
-    if(e<=1e-6){ t=0; s=THREE.MathUtils.clamp(-c/a,0,1); }
-    else {
-      const b=d1.dot(d2), denom=a*e-b*b;
-      if(denom!==0) s=THREE.MathUtils.clamp((b*f-c*e)/denom,0,1); else s=0;
-      const tnom=(b*s+f)/e;
-      if(tnom<0){ t=0; s=THREE.MathUtils.clamp(-c/a,0,1); }
-      else if(tnom>1){ t=1; s=THREE.MathUtils.clamp((b-c)/a,0,1); }
-      else t=tnom;
-    }
-  }
-  const pointA=tmpD.copy(p1).addScaledVector(d1,s).clone();
-  const pointB=tmpE.copy(p2).addScaledVector(d2,t).clone();
-  const point=pointA.clone().lerp(pointB,.5);
-  return {distance:pointA.distanceTo(pointB),point,pointA,pointB,s,t};
+  const d1=new THREE.Vector3().subVectors(q1,p1),d2=new THREE.Vector3().subVectors(q2,p2),r=new THREE.Vector3().subVectors(p1,p2);const a=d1.dot(d1),e=d2.dot(d2),f=d2.dot(r);let s=0,t=0;
+  if(a<=1e-7&&e<=1e-7)return{distance:p1.distanceTo(p2),point:p1.clone().lerp(p2,.5)};
+  if(a<=1e-7){t=clamp(f/e,0,1);}else{const c=d1.dot(r);if(e<=1e-7)s=clamp(-c/a,0,1);else{const b=d1.dot(d2),den=a*e-b*b;if(Math.abs(den)>1e-7)s=clamp((b*f-c*e)/den,0,1);let tn=(b*s+f)/e;if(tn<0){t=0;s=clamp(-c/a,0,1);}else if(tn>1){t=1;s=clamp((b-c)/a,0,1);}else t=tn;}}
+  const pa=p1.clone().addScaledVector(d1,s),pb=p2.clone().addScaledVector(d2,t);return{distance:pa.distanceTo(pb),point:pa.lerp(pb,.5),s,t};
 }
-function hitFighterByBlade(attacker,target){
-  const [a,b]=saberSegment(attacker,tmpA,tmpB);
-  const checks=[['leftHand',.15],['rightHand',.15],['head',.30],['chest',.46],['pelvis',.36],['leftArm',.22],['rightArm',.24],['leftLeg',.24],['rightLeg',.24]];
-  let best=Infinity,part='chest',point=new THREE.Vector3();
-  for(const [name,r] of checks){
-    if(target.state?.hands && ['leftHand','rightHand'].includes(name) && !target.state.hands[name]) continue;
-    if(target.state?.limbs && ['leftArm','rightArm','leftLeg','rightLeg'].includes(name) && !target.state.limbs[name]) continue;
-    target.markers[name].getWorldPosition(tmpC); const d=segmentPointDistance(a,b,tmpC)-r;
-    if(d<best){best=d;part=name;point.copy(tmpC);}
-  }
-  return {hit:best<.035,part,point,distance:best};
+function bladeHit(attacker,target){
+  const[a,b]=saberSegment(attacker,V3A,V3B);const zones=[['leftHand',.145],['rightHand',.145],['head',.29],['leftArm',.20],['rightArm',.20],['chest',.43],['pelvis',.34],['leftLeg',.22],['rightLeg',.22]];let best=999,part='chest',pt=new THREE.Vector3();
+  for(const[z,r]of zones){if(target.state.hands?.[z]===false||target.state.limbs?.[z]===false)continue;target.markers[z].getWorldPosition(V3C);const d=pointSegmentDistance(a,b,V3C)-r;if(d<best){best=d;part=z;pt.copy(V3C);}}
+  return{hit:best<.035,part,point:pt,distance:best};
+}
+function sparkBurst(pos,color=0xeafaff,count=22,power=1){for(let i=0;i<count;i++){const m=sphere(.012+Math.random()*.026,new THREE.MeshBasicMaterial({color,transparent:true,opacity:1,toneMapped:false}),pos.clone(),7);m.castShadow=false;world.add(m);FX.push({type:'spark',mesh:m,vel:new THREE.Vector3((Math.random()-.5)*3.1,Math.random()*2.7+.15,(Math.random()-.5)*3.1).multiplyScalar(power),life:.23+Math.random()*.42,max:.65});}}
+function bloodBurst(pos,count=13,power=1){for(let i=0;i<count;i++){const m=sphere(.015+Math.random()*.025,MAT.blood.clone(),pos.clone(),7);world.add(m);FX.push({type:'blood',mesh:m,vel:new THREE.Vector3((Math.random()-.5)*2.0,Math.random()*2.25+.1,(Math.random()-.5)*2.0).multiplyScalar(power),life:.32+Math.random()*.45,max:.77});}}
+function flashLight(pos,color=0xffffff,intensity=10){const l=new THREE.PointLight(color,intensity,4.5,2);l.position.copy(pos);scene.add(l);FX.push({type:'light',mesh:l,life:.08,max:.08});}
+function forceRing(pos,color=0x86ddff){const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.65,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});const m=torus(.25,.018,mat,pos,[Math.PI/2,0,0],10,56);world.add(m);m.scale.setScalar(.2);FX.push({type:'ring',mesh:m,life:.42,max:.42});}
+function updateFX(dt){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.life-=dt;if(f.type==='spark'||f.type==='blood'){f.vel.y-=5.6*dt;f.mesh.position.addScaledVector(f.vel,dt);f.mesh.material.opacity=Math.max(0,f.life/f.max);}else if(f.type==='ring'){const t=1-f.life/f.max;f.mesh.scale.setScalar(.2+t*7);f.mesh.material.opacity=(1-t)*.65;}else if(f.type==='light'){f.mesh.intensity*=.55;}if(f.life<=0){f.mesh.parent?.remove(f.mesh);f.mesh.geometry?.dispose?.();if(f.mesh.material&&!Array.isArray(f.mesh.material))f.mesh.material.dispose?.();FX.splice(i,1);}}}
+function cloneDetached(group,point){group.updateWorldMatrix(true,false);const c=group.clone(true);c.position.copy(group.getWorldPosition(new THREE.Vector3()));c.quaternion.copy(group.getWorldQuaternion(new THREE.Quaternion()));scene.add(c);DEBRIS.push({mesh:c,vel:new THREE.Vector3((Math.random()-.5)*2.5,1.7+Math.random()*1.6,(Math.random()-.5)*2.5),spin:new THREE.Vector3(Math.random()*4,Math.random()*5,Math.random()*4),radius:.14});bloodBurst(point,20,1.15);}
+function updateDebris(dt){for(const d of DEBRIS){d.vel.y-=5.2*dt;d.mesh.position.addScaledVector(d.vel,dt);d.mesh.rotation.x+=d.spin.x*dt;d.mesh.rotation.y+=d.spin.y*dt;d.mesh.rotation.z+=d.spin.z*dt;if(d.mesh.position.y<d.radius){d.mesh.position.y=d.radius;d.vel.y=Math.abs(d.vel.y)*.20;d.vel.x*=.86;d.vel.z*=.86;d.spin.multiplyScalar(.92);}d.vel.multiplyScalar(Math.pow(.988,dt*60));}}
+function setSaberHand(f,side,announce=true){const arm=side==='left'?f.leftArm:f.rightArm,key=side==='left'?'leftArm':'rightArm',hand=side==='left'?'leftHand':'rightHand';if(!f.state.limbs[key]||!f.state.hands[hand])return false;f.saberPivot.parent?.remove(f.saberPivot);arm.add(f.saberPivot);f.saberPivot.position.set(side==='left'?.03:0,-.50,.06);f.saberPivot.rotation.set(.08,0,side==='left'?.35:-.35);f.state.saberHand=side;f.state.attackDisabled=false;f.state.guardDisabled=false;f.saberPivot.visible=true;if(announce&&f===anakin)toast(`SABER TRANSFER — ${side.toUpperCase()} HAND`,'#bcefff');return true;}
+function severHand(f,part,point){if(!f.state.hands[part])return;const right=part==='rightHand',grp=right?f.rightHand:f.leftHand,was=f.state.saberHand===(right?'right':'left');cloneDetached(grp,point);grp.visible=false;f.state.hands[part]=false;if(was&&!setSaberHand(f,right?'left':'right',true)){f.state.attackDisabled=f.state.guardDisabled=true;f.saberPivot.visible=false;} }
+function severLimb(f,part,point){if(!f.state.limbs[part])return;const map={leftArm:f.leftArm,rightArm:f.rightArm,leftLeg:f.leftLeg,rightLeg:f.rightLeg},grp=map[part];if(!grp)return;const saberArm=(part==='leftArm'&&f.state.saberHand==='left')||(part==='rightArm'&&f.state.saberHand==='right');if(saberArm&&!setSaberHand(f,part==='leftArm'?'right':'left',true)){f.state.attackDisabled=f.state.guardDisabled=true;f.saberPivot.visible=false;}cloneDetached(grp,point);grp.visible=false;f.state.limbs[part]=false;if(part.includes('Leg'))f.state.limp=999;}
+function applyZoneDamage(f,part,amount,point){if(part==='leftHand'||part==='rightHand'){severHand(f,part,point);return;}if(['leftArm','rightArm','leftLeg','rightLeg'].includes(part)){f.limbHp[part]-=amount;if(part.includes('Leg'))f.state.limp=Math.max(f.state.limp,4);bloodBurst(point,10,.8);if(f.limbHp[part]<=0)severLimb(f,part,point);}else if(part==='head')bloodBurst(point,8,.65);}
+
+function resetDamage(f){f.state={hands:{leftHand:true,rightHand:true},limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},saberHand:'right',attackDisabled:false,guardDisabled:false,limp:0};f.limbHp={leftArm:28,rightArm:32,leftLeg:34,rightLeg:34};f.leftArm.visible=f.rightArm.visible=f.leftHand.visible=f.rightHand.visible=f.leftLeg.visible=f.rightLeg.visible=true;if(f.saberPivot.parent!==f.rightArm){f.saberPivot.parent?.remove(f.saberPivot);f.rightArm.add(f.saberPivot);}f.saberPivot.position.set(0,-.50,.06);f.saberPivot.visible=true;}
+
+function resolveArena(pos,r=.52){const d=Math.hypot(pos.x,pos.z),max=ARENA_RADIUS-r;if(d>max){pos.x*=max/d;pos.z*=max/d;}for(const c of arenaColliders){const dx=pos.x-c.x,dz=pos.z-c.z,dist=Math.hypot(dx,dz),need=r+c.r;if(dist<need&&dist>.0001){const k=(need-dist)/dist;pos.x+=dx*k;pos.z+=dz*k;}}}
+function resolveFighterSeparation(){const dx=obiwan.root.position.x-anakin.root.position.x,dz=obiwan.root.position.z-anakin.root.position.z,d=Math.hypot(dx,dz),need=1.05;if(d<need&&d>.001){const push=(need-d)*.5/d;anakin.root.position.x-=dx*push;anakin.root.position.z-=dz*push;obiwan.root.position.x+=dx*push;obiwan.root.position.z+=dz*push;resolveArena(anakin.root.position);resolveArena(obiwan.root.position);}}
+
+// ---------------------------------------------------------------------------
+// Combat state + authored move library
+// ---------------------------------------------------------------------------
+const ui={
+  intro:document.getElementById('intro'),startBtn:document.getElementById('startBtn'),qualityBtn:document.getElementById('qualityBtn'),
+  playerName:document.getElementById('playerName'),playerHpText:document.getElementById('playerHpText'),playerHpBar:document.getElementById('playerHpBar'),staminaText:document.getElementById('staminaText'),staminaBar:document.getElementById('staminaBar'),forceText:document.getElementById('forceText'),forceBar:document.getElementById('forceBar'),darkText:document.getElementById('darkText'),darkBar:document.getElementById('darkBar'),
+  enemyName:document.getElementById('enemyName'),enemyHpText:document.getElementById('enemyHpText'),enemyHpBar:document.getElementById('enemyHpBar'),enemyStaminaText:document.getElementById('enemyStaminaText'),enemyStaminaBar:document.getElementById('enemyStaminaBar'),enemyRageText:document.getElementById('enemyRageText'),enemyRageBar:document.getElementById('enemyRageBar'),enemyState:document.getElementById('enemyState'),
+  moveName:document.getElementById('moveName'),comboText:document.getElementById('comboText'),roundLabel:document.getElementById('roundLabel'),
+  guardCompass:document.getElementById('guardCompass'),guardLabel:document.getElementById('guardLabel'),attackDir:document.getElementById('attackDir'),guardDir:document.getElementById('guardDir'),
+  qName:document.getElementById('qName'),eName:document.getElementById('eName'),xName:document.getElementById('xName'),qCd:document.getElementById('qCd'),eCd:document.getElementById('eCd'),xCd:document.getElementById('xCd'),vName:document.getElementById('vName'),vState:document.getElementById('vState'),
+  toast:document.getElementById('toast'),damage:document.getElementById('damageFlash'),darkFlash:document.getElementById('darkFlash'),endPanel:document.getElementById('endPanel'),endTitle:document.getElementById('endTitle'),endText:document.getElementById('endText'),endKicker:document.getElementById('endKicker'),rematchBtn:document.getElementById('rematchBtn'),pauseBtn:document.getElementById('pauseBtn'),pausePanel:document.getElementById('pausePanel'),resumeBtn:document.getElementById('resumeBtn'),restartBtn:document.getElementById('restartBtn')
+};
+
+const game={
+  active:false,paused:false,over:false,execution:false,vader:false,enemySith:false,
+  playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,stamina:100,enemyStamina:100,force:100,dark:0,enemyRage:0,
+  keys:new Set(),mouseX:.4,mouseY:0,queuedDir:null,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,guardStarted:0,enemyGuard:false,enemyGuardUntil:0,
+  playerMove:null,enemyMove:null,playerMoveStarted:0,enemyMoveStarted:0,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,
+  playerStaggerUntil:0,enemyStaggerUntil:0,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:0,
+  comboHistory:[],comboExpire:0,comboCount:0,score:0,cooldowns:{q:0,e:0,x:0},timers:[],freezeUntil:0,cameraShake:0,cameraRoll:0,
+  bladeSpeed:0,playerTipPrev:new THREE.Vector3(),enemyTipPrev:new THREE.Vector3(),quality:'cinematic'
+};
+
+function toast(text,color='#fff',sub=''){ui.toast.innerHTML=`<div style="color:${color}">${text}</div>${sub?`<small>${sub}</small>`:''}`;anime.remove(ui.toast);ui.toast.style.opacity=0;anime({targets:ui.toast,keyframes:[{opacity:1,scale:[.94,1],duration:120},{opacity:1,duration:520},{opacity:0,scale:.98,duration:360}],easing:'easeOutQuad'});}
+function damageFlash(){anime.remove(ui.damage);ui.damage.style.opacity=0;anime({targets:ui.damage,keyframes:[{opacity:.75,duration:70},{opacity:0,duration:250}],easing:'easeOutQuad'});}
+function hitStop(ms=55,shake=.16){game.freezeUntil=Math.max(game.freezeUntil,performance.now()+ms);game.cameraShake=Math.max(game.cameraShake,shake);}
+function later(fn,ms){const t=setTimeout(fn,ms);game.timers.push(t);return t;}function clearTimers(){for(const t of game.timers)clearTimeout(t);game.timers.length=0;}
+
+// Each move has a real wind-up, contact window, recovery, root motion and body choreography.
+const MOVES={
+  overhead:{name:'OVERHEAD BREAKER',dir:'top',dur:640,wind:205,active:[215,430],damage:12,stamina:13,reach:.46,root:.52,poses:[[-1.18,.02,-.08,.04],[.20,.05,.13,-.05],[.74,.12,.04,.02]]},
+  leftDiag:{name:'SHIEN DIAGONAL',dir:'left',dur:520,wind:145,active:[150,345],damage:9.5,stamina:10,reach:.34,root:.28,poses:[[.22,-1.10,.07,-.10],[-.20,.42,-.10,.09],[-.34,1.02,-.04,.04]]},
+  rightDiag:{name:'DJEM SO CROSS',dir:'right',dur:525,wind:145,active:[150,350],damage:9.5,stamina:10,reach:.34,root:.28,poses:[[-.18,1.08,-.08,.10],[.20,-.40,.10,-.08],[.40,-1.02,.05,-.03]]},
+  rising:{name:'RISING CUT',dir:'top',dur:560,wind:160,active:[170,360],damage:10.5,stamina:11,reach:.38,root:.32,poses:[[.70,-.68,.10,-.12],[-.20,-.08,-.12,.05],[-1.03,.12,-.02,.03]]},
+  backhandL:{name:'REVERSE BACKHAND',dir:'left',dur:500,wind:120,active:[130,330],damage:9,stamina:9,reach:.25,root:.18,poses:[[-.26,.94,.05,.11],[.05,-.18,-.11,-.08],[.30,-1.02,.04,-.03]]},
+  backhandR:{name:'REVERSE CROSS',dir:'right',dur:500,wind:120,active:[130,330],damage:9,stamina:9,reach:.25,root:.18,poses:[[.28,-.94,-.05,-.11],[-.04,.18,.11,.08],[-.32,1.02,-.04,.03]]},
+  thrust:{name:'CENTERLINE THRUST',dir:'top',dur:590,wind:200,active:[215,390],damage:13,stamina:14,reach:.80,root:.72,poses:[[-.38,-.05,.02,.02],[-.10,.02,0,0],[-.18,.04,.02,0]],thrust:true},
+  spin:{name:'TEMPEST SPIN',dir:'right',dur:760,wind:160,active:[180,560],damage:13.5,stamina:17,reach:.52,root:.50,spin:Math.PI*1.65,poses:[[.18,1.12,-.10,.08],[-.18,-.90,.14,-.10],[.30,.72,-.05,.05]]},
+  lowSweep:{name:'LOW SWEEP',dir:'left',dur:620,wind:180,active:[195,430],damage:11.5,stamina:13,reach:.44,root:.36,low:true,poses:[[.62,-1.0,.14,-.12],[.48,.10,-.16,.08],[.38,1.02,.04,.03]]},
+  power:{name:'POWER CLEAVE',dir:'top',dur:760,wind:290,active:[305,520],damage:16.5,stamina:18,reach:.55,root:.58,heavy:true,poses:[[-1.30,0,-.12,.02],[-.08,.04,.20,-.05],[.82,.06,.05,.02]]},
+  crossFinish:{name:'CROSS-CUT FINISHER',dir:'right',dur:720,wind:150,active:[165,520],damage:15,stamina:16,reach:.55,root:.48,spin:Math.PI*.8,poses:[[-.22,1.22,-.08,.10],[.20,-.62,.16,-.08],[-.30,.92,-.04,.04]]},
+  sithHammer:{name:'SITH HAMMER',dir:'top',dur:660,wind:215,active:[230,470],damage:18.5,stamina:13,reach:.62,root:.68,heavy:true,poses:[[-1.34,0,-.18,.05],[-.12,.03,.25,-.06],[.88,.08,.05,.02]]}
+};
+const ENEMY_MOVES={
+  riposte:{name:'SORESU RIPOSTE',dir:'right',dur:500,wind:125,active:[140,330],damage:9.5,stamina:9,reach:.25,root:.20,poses:[[-.20,1.02,-.04,.10],[.18,-.36,.10,-.06],[.35,-.96,.03,-.03]]},
+  precise:{name:'PRECISE THRUST',dir:'top',dur:570,wind:190,active:[205,370],damage:11.5,stamina:11,reach:.66,root:.56,poses:[[-.35,.04,.02,.02],[-.10,.02,0,0],[-.14,.02,.02,0]],thrust:true},
+  guardian:{name:'GUARDIAN CUT',dir:'left',dur:570,wind:175,active:[185,385],damage:10.5,stamina:10,reach:.33,root:.26,poses:[[.22,-1.05,.04,-.08],[-.16,.25,-.10,.08],[-.32,1.00,-.03,.03]]},
+  wheel:{name:'DEFENSIVE WHEEL',dir:'right',dur:690,wind:160,active:[180,500],damage:12,stamina:14,reach:.46,root:.35,spin:-Math.PI*1.2,poses:[[-.18,1.05,-.07,.09],[.18,-.80,.12,-.08],[.28,.74,-.03,.04]]},
+  sith:{name:'SITH EXECUTOR',dir:'top',dur:610,wind:170,active:[185,430],damage:15.5,stamina:10,reach:.58,root:.60,heavy:true,poses:[[-1.2,.04,-.13,.03],[-.04,.02,.20,-.04],[.78,.06,.04,.01]]}
+};
+
+function directionFromPointer(){if(game.mouseY<-.28)return'top';return game.mouseX<0?'left':'right';}
+function stancePose(dir){return dir==='top'?{x:-.48,z:.02}:dir==='left'?{x:-.18,z:.52}:{x:-.18,z:-.52};}
+function selectPlayerMove(dir){
+  const now=performance.now();if(now>game.comboExpire){game.comboHistory=[];game.comboCount=0;}
+  const prev=game.comboHistory.at(-1),idx=game.comboHistory.length;
+  let move;
+  if(idx===0) move=dir==='top'?MOVES.overhead:dir==='left'?MOVES.leftDiag:MOVES.rightDiag;
+  else if(idx===1){ if(prev===dir)move=dir==='top'?MOVES.rising:dir==='left'?MOVES.backhandL:MOVES.backhandR; else if(dir==='top')move=MOVES.thrust; else move=dir==='left'?MOVES.lowSweep:MOVES.crossFinish; }
+  else if(idx===2){ if(dir==='top')move=game.vader?MOVES.sithHammer:MOVES.power; else if(prev!==dir)move=MOVES.spin; else move=dir==='left'?MOVES.backhandL:MOVES.backhandR; }
+  else move=dir==='top'?MOVES.thrust:MOVES.crossFinish;
+  game.comboHistory.push(dir);if(game.comboHistory.length>=4)game.comboHistory=[];game.comboExpire=now+920;game.comboCount=Math.min(9,game.comboCount+1);return move;
 }
 
-function spawnSparks(pos,color=0xbfefff,count=18,power=1){
-  for(let i=0;i<count;i++){
-    const m=sphere(.018+Math.random()*.022,new THREE.MeshBasicMaterial({color,transparent:true,opacity:1,toneMapped:false}),pos.clone(),8);
-    m.castShadow=false; world.add(m);
-    const v=new THREE.Vector3((Math.random()-.5)*2.2,Math.random()*2.1+.25,(Math.random()-.5)*2.2).multiplyScalar(power);
-    combatFX.push({mesh:m,vel:v,life:.32+Math.random()*.35,max:.67,gravity:4.5,kind:'particle'});
-  }
+function cancelAnimations(f){anime.remove(f.saberPivot.rotation);anime.remove(f.body.rotation);anime.remove(f.torsoRig.rotation);anime.remove(f.leftArm.rotation);anime.remove(f.rightArm.rotation);anime.remove(f.root.position);anime.remove(f.root.rotation);}
+function moveTowardOpponent(f,target,amount){const d=new THREE.Vector3().subVectors(target.root.position,f.root.position).setY(0);if(d.lengthSq()<.001)return;d.normalize();const p=f.root.position.clone().addScaledVector(d,amount);resolveArena(p);return p;}
+
+function animateMove(f,move,isEnemy=false){
+  const now=performance.now();cancelAnimations(f);
+  const p0=move.poses[0],p1=move.poses[1],p2=move.poses[2];
+  const tl=anime.timeline({autoplay:true});
+  f.saberPivot.rotation.x=p0[0];f.saberPivot.rotation.z=p0[1];
+  tl.add({targets:f.saberPivot.rotation,x:p1[0],z:p1[1],duration:move.wind,easing:'easeInQuad'});
+  tl.add({targets:f.saberPivot.rotation,x:p2[0],z:p2[1],duration:move.dur-move.wind-90,easing:move.heavy?'easeInOutQuart':'easeOutCubic'},0+move.wind);
+  tl.add({targets:f.saberPivot.rotation,x:stancePose(move.dir).x*.55,z:stancePose(move.dir).z*.72,duration:90,easing:'easeOutQuad'},move.dur-90);
+  anime({targets:f.torsoRig.rotation,keyframes:[{y:p0[2]||0,z:p0[3]||0,duration:Math.max(70,move.wind*.62)},{y:p1[2]||0,z:p1[3]||0,duration:Math.max(100,(move.dur-move.wind)*.42)},{y:p2[2]||0,z:p2[3]||0,duration:Math.max(90,(move.dur-move.wind)*.58)}],easing:'easeInOutSine'});
+  const weaponArm=f.state.saberHand==='left'?f.leftArm:f.rightArm, offArm=f.state.saberHand==='left'?f.rightArm:f.leftArm, mirror=f.state.saberHand==='left'?-1:1;
+  anime({targets:offArm.rotation,keyframes:[{z:-.10*mirror,x:0,duration:Math.max(70,move.wind*.55)},{z:(move.heavy?-.48:-.28)*mirror,x:move.low?.28:-.05,duration:Math.max(100,(move.dur-move.wind)*.48)},{z:-.10*mirror,x:0,duration:Math.max(80,(move.dur-move.wind)*.52)}],easing:'easeInOutSine'});
+  anime({targets:weaponArm.rotation,keyframes:[{z:.10*mirror,y:0,duration:Math.max(70,move.wind*.55)},{z:(move.dir==='left'?.34:-.28)*mirror,y:(move.dir==='top'?.10:(move.dir==='left'?.18:-.18))*mirror,duration:Math.max(100,(move.dur-move.wind)*.48)},{z:.08*mirror,y:0,duration:Math.max(80,(move.dur-move.wind)*.52)}],easing:'easeInOutSine'});
+  if(move.spin)anime({targets:f.body.rotation,y:move.spin,duration:move.dur*.82,easing:'easeInOutSine'});
+  const target=isEnemy?anakin:obiwan;const dest=moveTowardOpponent(f,target,move.root||0);if(dest)anime({targets:f.root.position,x:dest.x,z:dest.z,duration:move.dur*.56,delay:move.wind*.55,easing:'easeOutQuad'});
+  if(move.low)anime({targets:f.body.position,keyframes:[{y:-.17,duration:move.wind},{y:-.10,duration:move.dur-move.wind-100},{y:0,duration:100}],easing:'easeInOutSine'});else anime({targets:f.body.position,y:0,duration:120});
+  if(move.thrust){anime({targets:f.saberPivot.rotation,y:[0,.02,-.02,0],duration:move.dur,easing:'easeInOutSine'});}
+  return now;
 }
-function forceRing(pos,color=0x69d9ff){
-  const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.62,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const ring=torus(.28,.018,mat,pos,[Math.PI/2,0,0],10,56); world.add(ring);
-  ring.scale.setScalar(.2); combatFX.push({mesh:ring,life:.46,max:.46,kind:'ring'});
-}
-function spawnBlood(pos,count=16,power=1){
-  for(let i=0;i<count;i++){
-    const color=i%3===0?0x2b0205:0x7a0d11;
-    const m=sphere(.02+Math.random()*.02,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,toneMapped:false}),pos.clone(),8);
-    world.add(m);
-    const v=new THREE.Vector3((Math.random()-.5)*1.8,Math.random()*2.4+.2,(Math.random()-.5)*1.8).multiplyScalar(power);
-    combatFX.push({mesh:m,vel:v,life:.38+Math.random()*.4,max:.78,gravity:5.8,kind:'blood'});
-  }
-  const stain=mesh(new THREE.CircleGeometry(.08+Math.random()*.16,16),new THREE.MeshBasicMaterial({color:0x54070b,transparent:true,opacity:.45,depthWrite:false,toneMapped:false}),[pos.x,.016,pos.z],[-Math.PI/2,0,0],false,false);
-  world.add(stain); combatFX.push({mesh:stain,life:8,max:8,kind:'stain'});
-}
-function updateCombatFX(dt){
-  for(let i=combatFX.length-1;i>=0;i--){const f=combatFX[i];f.life-=dt;
-    if(f.kind==='particle' || f.kind==='blood'){f.vel.y-=f.gravity*dt;f.mesh.position.addScaledVector(f.vel,dt);f.mesh.material.opacity=Math.max(0,(f.kind==='blood'?0.9:1)*(f.life/f.max));}
-    else if(f.kind==='ring'){const t=1-f.life/f.max;f.mesh.scale.setScalar(.2+t*7);f.mesh.material.opacity=Math.max(0,(1-t)*.6);}
-    else if(f.kind==='stain'){ if(f.life<5) f.mesh.material.opacity=Math.max(0,0.45*(f.life/5)); }
-    if(f.life<=0){world.remove(f.mesh);f.mesh.geometry?.dispose?.();f.mesh.material?.dispose?.();combatFX.splice(i,1);}
-  }
-}
-function spawnDetachedLimb(sourceGroup,point){
-  const clone=sourceGroup.clone(true); sourceGroup.updateWorldMatrix(true,false);
-  clone.position.copy(worldPoint(sourceGroup,new THREE.Vector3())); clone.quaternion.copy(sourceGroup.getWorldQuaternion(new THREE.Quaternion()));
-  scene.add(clone);
-  looseProps.push({mesh:clone,vel:new THREE.Vector3((Math.random()-.5)*2.4,1.8+Math.random()*1.5,(Math.random()-.5)*2.4),spin:new THREE.Vector3(Math.random()*5,Math.random()*5,Math.random()*5),radius:.12});
-  if(point) spawnBlood(point,22,1.2);
-}
-function setSaberHand(fighter,hand,announce=true){
-  const side=hand==='left'?'left':'right';
-  const parent=side==='left'?fighter.leftArm:fighter.rightArm;
-  const armKey=side==='left'?'leftArm':'rightArm', handKey=side==='left'?'leftHand':'rightHand';
-  if(!fighter.state.limbs[armKey] || !fighter.state.hands[handKey]) return false;
-  fighter.saberPivot.parent?.remove(fighter.saberPivot); parent.add(fighter.saberPivot);
-  fighter.saberPivot.position.set(side==='left'?.04:0,side==='left'?-.58:-.50,.06);
-  fighter.saberPivot.rotation.set(.08,0,side==='left'?.34:-.34);
-  fighter.state.saberHand=side; fighter.state.attackDisabled=false; fighter.state.guardDisabled=false;
-  if(announce && fighter===anakin) toast(`SABER TO ${side.toUpperCase()} HAND`,'#b7f5ff','WEAPON TRANSFERRED');
+
+function startPlayerMove(move,power=1){
+  const now=performance.now();if(!game.active||game.paused||game.over||game.execution||anakin.state.attackDisabled||now<game.playerStaggerUntil)return false;
+  if(game.playerMove&&now<game.playerRecoveryEnd-115)return false;
+  const cost=move.stamina*(game.vader?.78:1);if(game.stamina<cost){toast('OUT OF STAMINA','#ffc36b','RECOVER BEFORE ATTACKING');return false;}
+  game.stamina-=cost;game.attackDir=move.dir;game.playerMove=move;game.playerMoveStarted=now;game.playerActiveStart=now+move.active[0];game.playerActiveEnd=now+move.active[1];game.playerRecoveryEnd=now+move.dur;game.playerHitLock=0;
+  animateMove(anakin,move,false);ui.moveName.textContent=move.name;ui.comboText.textContent=game.comboCount>1?`CHAIN ×${game.comboCount}`:'ATTACK';sfx('swing',.5*power);
+  // Defensive read — Obi-Wan may prepare an appropriate directional guard, but never blocks without physical blade contact.
+  const read=(game.enemySith?.75:.52)+(game.enemyHp<40?.10:0);if(now>game.enemyStaggerUntil&&Math.random()<read&&game.enemyStamina>9){game.enemyGuard=true;game.enemyGuardDir=Math.random()<read?move.dir:['top','left','right'][Math.floor(Math.random()*3)];game.enemyGuardUntil=now+move.dur+120;}
   return true;
 }
-function severHand(fighter,part,point){
-  if(!fighter.state.hands?.[part]) return;
-  const isRight=part==='rightHand'; const grp=isRight?fighter.rightHand:fighter.leftHand;
-  const wasSaberHand=fighter.state.saberHand===(isRight?'right':'left');
-  fighter.state.hands[part]=false;
-  spawnDetachedLimb(grp,point); grp.visible=false;
-  spawnBlood(point,24,1.25);
-  if(wasSaberHand){
-    const alternate=isRight?'left':'right';
-    if(!setSaberHand(fighter,alternate,true)){
-      fighter.state.attackDisabled=true; fighter.state.guardDisabled=true;
-      fighter.saberPivot.visible=false;
-      if(fighter===anakin) toast('BOTH HANDS LOST','#ff6672','SABER UNUSABLE');
-    }
-  }
+function playerAttack(){const dir=directionFromPointer();const move=selectPlayerMove(dir);startPlayerMove(move);}
+
+function chooseEnemyMove(){
+  const dist=anakin.root.position.distanceTo(obiwan.root.position),sith=game.enemySith;
+  if(sith&&Math.random()<.42)return ENEMY_MOVES.sith;
+  if(dist>2.65&&Math.random()<.55)return ENEMY_MOVES.precise;
+  const r=Math.random();if(r<.28)return ENEMY_MOVES.riposte;if(r<.55)return ENEMY_MOVES.guardian;if(r<.76)return ENEMY_MOVES.precise;return ENEMY_MOVES.wheel;
 }
-function severLimb(fighter,part,point){
-  if(fighter.state?.limbs && !fighter.state.limbs[part]) return;
-  const partMap={leftArm:fighter.leftArm,rightArm:fighter.rightArm,leftLeg:fighter.leftLeg,rightLeg:fighter.rightLeg};
-  const grp=partMap[part]; if(!grp) return;
-  const losingSaberArm=(part==='rightArm'&&fighter.state.saberHand==='right')||(part==='leftArm'&&fighter.state.saberHand==='left');
-  fighter.state.limbs[part]=false;
-  if(losingSaberArm){const alt=part==='rightArm'?'left':'right'; if(!setSaberHand(fighter,alt,true)){fighter.state.attackDisabled=true;fighter.state.guardDisabled=true;fighter.saberPivot.visible=false;}}
-  grp.visible=false; spawnDetachedLimb(grp,point);
-  if(part==='leftArm' && fighter===anakin) toast('OFF-HAND LOST','#ff8a91','KEEP FIGHTING');
-  if(part==='leftLeg' || part==='rightLeg'){ fighter.state.limp=Math.max(fighter.state.limp,999); if(fighter===anakin) toast('LEG SEVERED','#ff7c85','SEVERE LIMP'); }
-}
-function applyPartDamage(fighter,part,amount,point){
-  if(part==='leftHand' || part==='rightHand'){ severHand(fighter,part,point); return; }
-  if(['leftArm','rightArm','leftLeg','rightLeg'].includes(part)){
-    fighter.limbHp[part]-=amount*1.1;
-    spawnBlood(point,10,0.9);
-    if(part.includes('Leg')) fighter.state.limp=Math.max(fighter.state.limp,4.0);
-    const severThreshold = (amount>12 || game.vader || game.combo>=5 || Math.random()<0.18);
-    if(fighter.limbHp[part]<=0 && severThreshold) severLimb(fighter,part,point);
-  } else if(part==='head') spawnBlood(point,8,0.7);
+function startEnemyMove(move){
+  const now=performance.now();if(game.over||game.paused||game.execution||obiwan.state.attackDisabled||now<game.enemyStaggerUntil)return false;if(game.enemyMove&&now<game.enemyRecoveryEnd-100)return false;
+  const cost=move.stamina*(game.enemySith?.74:1);if(game.enemyStamina<cost)return false;game.enemyStamina-=cost;game.enemyGuard=false;game.enemyAttackDir=move.dir;game.enemyMove=move;game.enemyMoveStarted=now;game.enemyActiveStart=now+move.active[0];game.enemyActiveEnd=now+move.active[1];game.enemyRecoveryEnd=now+move.dur;game.enemyHitLock=0;game.enemyBusyUntil=game.enemyRecoveryEnd+(game.enemySith?140:260);animateMove(obiwan,move,true);sfx('swing',game.enemySith?.58:.40);return true;
 }
 
-const ui={
-  playerHpText:document.getElementById('playerHpText'),playerHpBar:document.getElementById('playerHpBar'),enemyHpText:document.getElementById('enemyHpText'),enemyHpBar:document.getElementById('enemyHpBar'),enemyName:document.getElementById('enemyName'),
-  forceBar:document.getElementById('forceBar'),forceText:document.getElementById('forceText'),staminaBar:document.getElementById('staminaBar'),staminaText:document.getElementById('staminaText'),darkBar:document.getElementById('darkBar'),darkText:document.getElementById('darkText'),enemyRageBar:document.getElementById('enemyRageBar'),enemyRageText:document.getElementById('enemyRageText'),scoreValue:document.getElementById('scoreValue'),comboValue:document.getElementById('comboValue'),
-  speedValue:document.getElementById('speedValue'),guardState:document.getElementById('guardState'),enemyState:document.getElementById('enemyState'),directionState:document.getElementById('directionState'),stanceValue:document.getElementById('stanceValue'),playerName:document.getElementById('playerName'),guardCompass:document.getElementById('guardCompass'),guardCompassLabel:document.getElementById('guardCompassLabel'),
-  coolQ:document.getElementById('coolQ'),coolE:document.getElementById('coolE'),coolX:document.getElementById('coolX'),abilityQ:document.getElementById('abilityQ'),abilityE:document.getElementById('abilityE'),vaderReady:document.getElementById('vaderReady'),vaderAbility:document.getElementById('vaderAbility'),toast:document.getElementById('gameToast'),damage:document.getElementById('damageFlash'),vaderFlash:document.getElementById('vaderFlash')
-};
-
-game = {
-  active:false, entering:false, over:false, vader:false,enemySith:false,execution:false,
-  player:anakin, enemy:obiwan, playerHp:100, playerMax:100, enemyHp:100, enemyMax:100,
-  force:100,stamina:100,enemyStamina:100,dark:0,enemyRage:0,score:0,combo:1,comboExpire:0,lastAttack:0,comboStep:0,
-  attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',
-  keys:new Set(),mouseX:0,mouseY:0,playerAttackUntil:0,enemyAttackUntil:0,playerInvuln:0,enemyInvuln:0,
-  playerHitLock:0,enemyHitLock:0,clashCooldown:0,guard:false,guardStarted:0,enemyGuard:false,enemyGuardUntil:0,
-  enemyBusyUntil:0,enemyNextAction:0,enemyStaggerUntil:0,playerStaggerUntil:0,guardBreakCooldown:0,dodgeCooldown:0,enemyPowerCooldown:0,
-  cooldowns:{q:0,e:0,x:0},timers:[],
-  playerTipPrev:new THREE.Vector3(),enemyTipPrev:new THREE.Vector3(),bladeSpeed:0,
-  hum:null,humGain:null,playerStride:0,enemyStride:0
-};
-
-function updateGuardCompass(){
-  if(!ui.guardCompass)return;ui.guardCompass.querySelectorAll('i[data-dir]').forEach(el=>{el.classList.toggle('active',el.dataset.dir===game.guardDir);el.classList.toggle('enemy',el.dataset.dir===game.enemyAttackDir&&performance.now()<game.enemyAttackUntil);});ui.guardCompassLabel.textContent=game.guardDir.toUpperCase();
+function cameraImpact(amount=.13){game.cameraShake=Math.max(game.cameraShake,amount);}
+function hitReaction(f,part,fromPoint,heavy=false){
+  const wp=f.root.position,side=Math.sign(wp.x-fromPoint.x)||1;
+  anime.remove(f.torsoRig.rotation);anime({targets:f.torsoRig.rotation,keyframes:[{z:side*(heavy?.22:.13),y:-side*(heavy?.16:.08),duration:80},{z:0,y:0,duration:heavy?240:180}],easing:'easeOutQuad'});
+  if(part==='head')anime({targets:f.head.rotation,keyframes:[{z:side*.22,x:-.12,duration:70},{z:0,x:0,duration:190}],easing:'easeOutQuad'});
+  if(part.includes('Leg'))anime({targets:f.body.position,keyframes:[{y:-.12,duration:80},{y:0,duration:190}],easing:'easeOutQuad'});
 }
-function updateHUD(now=performance.now()){
-  ui.playerHpText.textContent=Math.ceil(game.playerHp);ui.playerHpBar.style.width=`${100*game.playerHp/game.playerMax}%`;
-  ui.enemyHpText.textContent=Math.ceil(game.enemyHp);ui.enemyHpBar.style.width=`${100*game.enemyHp/game.enemyMax}%`;
-  ui.forceBar.style.width=`${game.force}%`;ui.forceText.textContent=Math.round(game.force);ui.staminaBar.style.width=`${game.stamina}%`;ui.staminaText.textContent=Math.round(game.stamina);
-  ui.darkBar.style.width=`${game.dark}%`;ui.darkText.textContent=Math.round(game.dark);ui.enemyRageBar.style.width=`${game.enemyRage}%`;ui.enemyRageText.textContent=Math.round(game.enemyRage);
-  ui.scoreValue.textContent=String(Math.round(game.score)).padStart(6,'0');ui.comboValue.textContent=`COMBO ×${game.combo}`;ui.speedValue.textContent=game.bladeSpeed.toFixed(1);
-  ui.guardState.textContent=game.guard?`GUARD ${game.guardDir.toUpperCase()}`:`READY ${game.guardDir.toUpperCase()}`;ui.directionState.textContent=`ATTACK ${game.attackDir.toUpperCase()}`;
-  ui.enemyState.textContent=game.enemySith?(now<game.enemyStaggerUntil?'SITH STAGGERED':game.enemyGuard?`SITH GUARD ${game.enemyGuardDir.toUpperCase()}`:`SITH ASSAULT ${game.enemyAttackDir.toUpperCase()}`):(now<game.enemyStaggerUntil?'STAGGERED':game.enemyGuard?`SORESU ${game.enemyGuardDir.toUpperCase()}`:`SORESU COUNTER ${game.enemyAttackDir.toUpperCase()}`);ui.enemyName.textContent=game.enemySith?'DARTH KENOBI':'OBI-WAN KENOBI';
-  for(const [key,el] of [['q',ui.coolQ],['e',ui.coolE],['x',ui.coolX]]){const rem=Math.max(0,(game.cooldowns[key]-now)/1000);el.textContent=rem?`${rem.toFixed(1)}s`:'READY';el.parentElement?.classList.toggle('ready',!rem);}
-  ui.vaderReady.textContent=game.vader?'TRANSFORMED':game.dark>=100?'READY — PRESS V':`LOCKED · ${Math.round(game.dark)}%`;ui.vaderReady.parentElement?.classList.toggle('ready',!game.vader&&game.dark>=100);updateGuardCompass();
+function saberLock(point){
+  const now=performance.now();if(now<game.saberLockCooldown)return;game.saberLockCooldown=now+1100;cancelAnimations(anakin);cancelAnimations(obiwan);game.playerMove=null;game.enemyMove=null;game.playerStaggerUntil=game.enemyStaggerUntil=now+420;game.playerActiveStart=game.playerActiveEnd=game.enemyActiveStart=game.enemyActiveEnd=0;sparkBurst(point,0xffffff,44,1.25);flashLight(point,0xffffff,24);sfx('clash',1.35);hitStop(100,.27);toast('SABER LOCK','#ffffff','BREAKING CONTACT');
+  later(()=>{const d=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize();anakin.root.position.addScaledVector(d,-.28);obiwan.root.position.addScaledVector(d,.28);resolveArena(anakin.root.position);resolveArena(obiwan.root.position);},260);
 }
-function toast(text,color='#ffffff',small=''){
-  ui.toast.innerHTML=`<div style="color:${color}">${text}</div>${small?`<small style="display:block;font-size:11px;letter-spacing:.18em;margin-top:7px;opacity:.65">${small}</small>`:''}`;
-  anime.remove(ui.toast);ui.toast.style.opacity=0;ui.toast.style.transform='translate(-50%,-50%) scale(.94)';
-  anime({targets:ui.toast,keyframes:[{opacity:1,scale:1,duration:180},{opacity:1,scale:1,duration:650},{opacity:0,scale:.97,duration:420}],easing:'easeOutQuad'});
-}
-function damageFlash(){anime.remove(ui.damage);ui.damage.style.opacity=0;anime({targets:ui.damage,keyframes:[{opacity:.7,duration:80},{opacity:0,duration:250}],easing:'easeOutQuad'});}
-
-function ensureAudio(){
-  try{
-    audioCtx??=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume();
-    if(!game.hum){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sawtooth';o.frequency.value=72;g.gain.value=.012;o.connect(g).connect(audioCtx.destination);o.start();game.hum=o;game.humGain=g;}
-  }catch{}
-}
-function combatSound(type='clash',intensity=1){
-  try{ensureAudio();const o=audioCtx.createOscillator(),g=audioCtx.createGain(),now=audioCtx.currentTime;
-    o.type=type==='clash'?'square':type==='force'?'sine':'sawtooth';o.frequency.setValueAtTime(type==='clash'?180:type==='force'?70:95,now);o.frequency.exponentialRampToValueAtTime(type==='clash'?55:type==='force'?32:48,now+.12);g.gain.setValueAtTime(.025*intensity,now);g.gain.exponentialRampToValueAtTime(.0001,now+.16);o.connect(g).connect(audioCtx.destination);o.start(now);o.stop(now+.17);}catch{}
+function blockClash(point,playerParry=false,enemyParry=false){
+  sparkBurst(point,0xeafaff,26,1.1);flashLight(point,0xdff7ff,15);sfx('clash',1.0);hitStop(playerParry||enemyParry?80:45,.18);
+  const sep=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0);if(sep.lengthSq()>.001){sep.normalize();anakin.root.position.addScaledVector(sep,-.08);obiwan.root.position.addScaledVector(sep,.08);}
+  if(playerParry){game.enemyStamina=Math.max(0,game.enemyStamina-23);game.enemyStaggerUntil=performance.now()+(game.enemySith?480:720);game.enemyMove=null;cancelAnimations(obiwan);toast('PERFECT PARRY','#c8f4ff',`${game.enemyAttackDir.toUpperCase()} READ`);game.dark=Math.min(100,game.dark+7);game.score+=600;}
+  else if(enemyParry){game.stamina=Math.max(0,game.stamina-22);game.playerStaggerUntil=performance.now()+(game.vader?280:430);game.playerMove=null;cancelAnimations(anakin);toast('PARRIED','#ff9c86',game.enemySith?'SITH COUNTER':'SORESU COUNTER');game.enemyRage=Math.min(100,game.enemyRage+7);}
+  else{game.stamina=Math.max(0,game.stamina-5);game.enemyStamina=Math.max(0,game.enemyStamina-5);}
 }
 
-function resetFighterVisuals(){
-  anime.remove(anakin.root.position);anime.remove(anakin.saberPivot.rotation);anime.remove(obiwan.root.position);anime.remove(obiwan.saberPivot.rotation);
-  resetFighterDamageState(anakin); resetFighterDamageState(obiwan);
-  anakin.vader.visible=false;anakin.hair.visible=true;anakin.hairBack.visible=true;anakin.torso.material=anakin.robe;anakin.skirt.material=anakin.robe2;setBladeColor(anakin.saber,0x47bfff);
-  obiwan.sith.visible=false;obiwan.hair.visible=true;obiwan.hairBack.visible=true;if(obiwan.beard)obiwan.beard.visible=true;obiwan.torso.material=obiwan.robe;obiwan.skirt.material=obiwan.robe2;setBladeColor(obiwan.saber,0x63c8ff);
-  document.body.classList.remove('vader-mode','enemy-sith','execution-mode');ui.playerName.textContent='ANAKIN SKYWALKER';ui.enemyName.textContent='OBI-WAN KENOBI';ui.stanceValue.textContent='FORM V · DJEM SO';ui.abilityQ.textContent='Force Push';ui.abilityE.textContent='Force Leap';
-  anakin.saberPivot.rotation.set(.1,0,-.35);obiwan.saberPivot.rotation.set(-.05,0,.38);
+function damageEnemy(amount,part,point,source='saber'){
+  const now=performance.now();if(now<game.enemyInvuln||game.execution)return;game.enemyInvuln=now+190;game.enemyHp=Math.max(0,game.enemyHp-amount);game.dark=Math.min(100,game.dark+amount*1.35);game.enemyRage=Math.min(100,game.enemyRage+amount*(game.enemySith?.35:1.65));game.score+=amount*100*Math.max(1,game.comboCount);sparkBurst(point,game.vader?0xff6a55:0xaeeaff,12,1.05);if(source==='saber')applyZoneDamage(obiwan,part,amount,point);hitReaction(obiwan,part,anakin.root.position,amount>14);if(amount>10&&!game.enemySith){game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+190);game.enemyMove=null;}sfx('hit',.85);hitStop(amount>14?78:55,amount>14?.22:.16);
+  if(!game.enemySith&&(game.enemyRage>=100||game.enemyHp<=38)){game.enemyHp=Math.max(1,game.enemyHp);becomeSithObiWan();}else if(game.enemyHp<=0)beginExecution();
 }
-function clearGameTimers(){for(const t of game.timers)clearTimeout(t);game.timers.length=0;}
-function later(fn,ms){const t=setTimeout(fn,ms);game.timers.push(t);return t;}
-
-function resetDuel(){
-  clearGameTimers(); resetFighterVisuals();
-  game.keys.clear();Object.assign(game,{over:false,vader:false,enemySith:false,execution:false,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,force:100,stamina:100,enemyStamina:100,dark:0,enemyRage:0,score:0,combo:1,comboExpire:0,lastAttack:0,comboStep:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',playerAttackUntil:0,enemyAttackUntil:0,playerInvuln:0,enemyInvuln:0,playerHitLock:0,enemyHitLock:0,clashCooldown:0,guard:false,enemyGuard:false,enemyBusyUntil:0,enemyNextAction:performance.now()+900,enemyStaggerUntil:0,playerStaggerUntil:0,guardBreakCooldown:0,dodgeCooldown:0,enemyPowerCooldown:0});
-  game.cooldowns={q:0,e:0,x:0};
-  anakin.root.position.copy(duelArena).add(new THREE.Vector3(0,0,2.15));obiwan.root.position.copy(duelArena).add(new THREE.Vector3(0,0,-1.15));
-  anakin.root.rotation.set(0,Math.PI,0);obiwan.root.rotation.set(0,0,0);anakin.root.visible=true;obiwan.root.visible=true;
-  anakin.saber.userData.tip.getWorldPosition(game.playerTipPrev);obiwan.saber.userData.tip.getWorldPosition(game.enemyTipPrev);
-  updateHUD();toast('DUEL','rgb(205,244,255)','ANAKIN vs OBI-WAN');
-}
-function setClinicalRoomVisible(visible){
-  if(!visible){
-    roomVisibilityState.clear();
-    for(const child of world.children){
-      if(child===anakin.root||child===obiwan.root) continue;
-      const isLoose=looseProps.some(p=>p.mesh===child);
-      if(isLoose) continue;
-      roomVisibilityState.set(child,child.visible); child.visible=false;
-    }
-  } else {
-    for(const [child,wasVisible] of roomVisibilityState) child.visible=wasVisible;
-    roomVisibilityState.clear();
-  }
-}
-function showDuelOverlay(){document.getElementById('startOverlay').classList.add('visible');ensureAudio();}
-function startDuel(){
-  ensureAudio();document.getElementById('startOverlay').classList.remove('visible');panel.classList.remove('visible');tourRunning=false;
-  game.active=true;game.entering=true;controls.enabled=false;if(game.humGain)game.humGain.gain.value=.012;document.body.classList.add('game-mode');status.lastChild.textContent=' SABER DUEL';
-  setClinicalRoomVisible(false); mustafar.visible=true; scene.background=new THREE.Color(0x160402); scene.fog.color.set(0x240805); scene.fog.density=0.0105;
-  resetDuel();
-  camera.position.set(8.0,4.0,8.7);controls.target.copy(duelArena).add(new THREE.Vector3(0,1.2,0));
-  anime({targets:renderer.domElement,opacity:[.15,1],duration:650,easing:'easeOutQuad',complete:()=>{game.entering=false;}});
-}
-function exitDuel(){
-  clearGameTimers();game.keys.clear();game.active=false;game.entering=false;game.over=false;controls.enabled=true;anakin.root.visible=false;obiwan.root.visible=false;document.body.classList.remove('game-mode','vader-mode');if(game.humGain)game.humGain.gain.value=0;document.getElementById('startOverlay').classList.remove('visible');status.lastChild.textContent=' FREE EXPLORE';
-  mustafar.visible=false; setClinicalRoomVisible(true); scene.background=new THREE.Color(0x071018); scene.fog.color.set(0x071018); scene.fog.density=0.0105;
-  animateCamera(new THREE.Vector3(13.4,7.7,14.2),new THREE.Vector3(-.2,1.7,0),1050);
-}
-document.getElementById('gameBtn').addEventListener('click',showDuelOverlay);document.getElementById('startGameBtn').addEventListener('click',startDuel);document.getElementById('restartDuelBtn').addEventListener('click',()=>{if(!game.active)startDuel();else resetDuel();});document.getElementById('exitGameBtn').addEventListener('click',exitDuel);
-
-function faceEachOther(){
-  const dx=obiwan.root.position.x-anakin.root.position.x,dz=obiwan.root.position.z-anakin.root.position.z;
-  anakin.root.rotation.y=Math.atan2(dx,dz);obiwan.root.rotation.y=Math.atan2(-dx,-dz);
-}
-function arenaClamp(v){v.x=THREE.MathUtils.clamp(v.x,-.7,5.5);v.z=THREE.MathUtils.clamp(v.z,.2,5.65);}
-function updateMovement(dt,now){
-  if(game.over)return;
-  const p=anakin.root.position,e=obiwan.root.position; const toE=tmpA.copy(e).sub(p);toE.y=0;const dist=Math.max(.001,toE.length());toE.divideScalar(dist);const right=tmpB.set(toE.z,0,-toE.x);
-  let move=tmpC.set(0,0,0);if(game.keys.has('KeyW'))move.add(toE);if(game.keys.has('KeyS'))move.sub(toE);if(game.keys.has('KeyD'))move.add(right);if(game.keys.has('KeyA'))move.sub(right);
-  const legFactor=(anakin.state.limbs.leftLeg&&anakin.state.limbs.rightLeg)?1:(anakin.state.limbs.leftLeg||anakin.state.limbs.rightLeg)?0.58:0.25;
-  if(move.lengthSq()&&now>game.playerStaggerUntil){move.normalize();const speed=2.45*legFactor*(anakin.state.limp>0?.82:1);p.addScaledVector(move,dt*speed);game.playerStride+=dt*speed*3.6;}
-  else game.playerStride*=0.92;
-  arenaClamp(p);
-  if(now>game.enemyStaggerUntil&&!game.over){
-    const desired=2.1;let v=tmpD.set(0,0,0);
-    if(dist>desired+.55)v.copy(toE).multiplyScalar(-1);
-    else if(dist<desired-.35)v.copy(toE);
-    else v.set(toE.z,0,-toE.x).multiplyScalar(Math.sin(now*.0014)>0?1:-1);
-    if(now>game.enemyBusyUntil && Math.random()<dt*.45){ v.addScaledVector(right,(Math.random()>.5?1:-1)*1.6); }
-    const enemyLegFactor=(obiwan.state.limbs.leftLeg&&obiwan.state.limbs.rightLeg)?1:(obiwan.state.limbs.leftLeg||obiwan.state.limbs.rightLeg)?0.62:0.28;
-    e.addScaledVector(v.normalize(),dt*(now<game.enemyAttackUntil?0.45:(game.enemySith?1.72:1.45))*enemyLegFactor);game.enemyStride+=dt*1.8*enemyLegFactor;arenaClamp(e);
-  } else game.enemyStride*=0.9;
-  if(anakin.state.limp>0) anakin.state.limp=Math.max(0,anakin.state.limp-dt);
-  if(obiwan.state.limp>0 && obiwan.state.limp<900) obiwan.state.limp=Math.max(0,obiwan.state.limp-dt);
-  faceEachOther();
+function damagePlayer(amount,part,point,source='saber'){
+  const now=performance.now();if(now<game.playerInvuln||game.execution)return;game.playerInvuln=now+250;game.playerHp=Math.max(0,game.playerHp-amount);game.dark=Math.min(100,game.dark+amount*.62);game.enemyRage=Math.min(100,game.enemyRage+amount*.48);game.comboHistory=[];game.comboCount=0;game.queuedDir=null;game.playerMove=null;game.playerStaggerUntil=Math.max(game.playerStaggerUntil,now+(game.vader?150:240));damageFlash();sparkBurst(point,0xff8b71,10,.9);if(source==='saber')applyZoneDamage(anakin,part,amount,point);hitReaction(anakin,part,obiwan.root.position,amount>13);sfx('hit',.8);hitStop(amount>13?82:65,.22);if(game.playerHp<=0){if(game.enemySith)beginEnemyExecution();else finishDuel(false);}
 }
 
-function combatDirectionFromMouse(){
-  if(game.mouseY<-.32) return 'top';
-  return game.mouseX<0?'left':'right';
+function updateSaberCombat(now,dt){
+  const[pa,pb]=saberSegment(anakin,V3A,V3B),[ea,eb]=saberSegment(obiwan,V3C,V3D);const v=pb.distanceTo(game.playerTipPrev)/Math.max(dt,.001);game.bladeSpeed=lerp(game.bladeSpeed,v,.22);game.playerTipPrev.copy(pb);game.enemyTipPrev.copy(eb);
+  const clash=segmentSegmentInfo(pa,pb,ea,eb);const playerActive=now>=game.playerActiveStart&&now<=game.playerActiveEnd;const enemyActive=now>=game.enemyActiveStart&&now<=game.enemyActiveEnd;const playerDef=game.guard&&!anakin.state.guardDisabled;const enemyDef=game.enemyGuard&&!obiwan.state.guardDisabled;const trueClash=(playerActive||playerDef)&&(enemyActive||enemyDef)&&clash.distance<.076;
+  if(trueClash&&now>game.clashCooldown){game.clashCooldown=now+95;const pPerfect=playerDef&&enemyActive&&game.guardDir===game.enemyAttackDir&&(now-game.guardStarted)<285;const ePerfect=enemyDef&&playerActive&&game.enemyGuardDir===game.attackDir&&Math.random()<(game.enemySith?.52:.34);const heavyLock=playerActive&&enemyActive&&(game.playerMove?.heavy||game.enemyMove?.heavy)&&Math.random()<.42;if(heavyLock)saberLock(clash.point);else blockClash(clash.point,pPerfect,ePerfect);}
+  if(playerActive&&now>game.playerHitLock&&!anakin.state.attackDisabled&&!trueClash){const h=bladeHit(anakin,obiwan);if(h.hit){game.playerHitLock=now+360;const move=game.playerMove||MOVES.rightDiag;const speedBoost=clamp(game.bladeSpeed*.16,0,3.5);damageEnemy(move.damage+speedBoost+(game.vader?3.5:0),h.part,h.point);}}
+  if(enemyActive&&now>game.enemyHitLock&&!obiwan.state.attackDisabled&&!trueClash){const h=bladeHit(obiwan,anakin);if(h.hit){game.enemyHitLock=now+390;const move=game.enemyMove||ENEMY_MOVES.riposte;damagePlayer(move.damage+(game.enemySith?2.7:0),h.part,h.point);}}
 }
-function attackPose(dir,enemy=false,step=1){
-  const speedMul=enemy?(game.enemySith ? .80 : 1):1;
-  if(dir==='top') return {from:{x:-1.05,z:enemy?.05:0},to:{x:.68,z:enemy?-.08:.08},dur:(step===3?520:455)*speedMul};
-  if(dir==='left') return {from:{x:.24,z:-1.08},to:{x:-.24,z:.98},dur:(step===3?500:410)*speedMul};
-  return {from:{x:-.18,z:1.08},to:{x:.38,z:-.98},dur:(step===3?500:415)*speedMul};
+
+function playerGuardBreak(){const now=performance.now();if(!game.active||game.over||game.paused||now<game.guardBreakCooldown)return;if(game.stamina<16){toast('LOW STAMINA','#ffc36b');return;}const d=anakin.root.position.distanceTo(obiwan.root.position);game.stamina-=16;game.guardBreakCooldown=now+900;if(d>1.75){toast('GUARD BREAK MISSED','#b8bdc4');return;}game.enemyGuard=false;game.enemyStamina=Math.max(0,game.enemyStamina-28);game.enemyStaggerUntil=now+(game.enemySith?390:620);cancelAnimations(obiwan);const dir=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize();obiwan.root.position.addScaledVector(dir,.42);resolveArena(obiwan.root.position);sparkBurst(worldPoint(obiwan.markers.chest,new THREE.Vector3()),0xffd08a,10,.6);sfx('break',.8);toast('GUARD BREAK','#ffd27a','OPENING CREATED');}
+function enemyGuardBreak(now){if(anakin.root.position.distanceTo(obiwan.root.position)>1.72||game.enemyStamina<16)return false;game.enemyStamina-=16;game.guard=false;game.stamina=Math.max(0,game.stamina-23);game.playerStaggerUntil=now+(game.vader?360:560);cancelAnimations(anakin);toast('GUARD BROKEN','#ff907e',game.enemySith?'SITH PRESSURE':'OBI-WAN PRESSURE');sfx('break',.75);return true;}
+function playerDodge(){const now=performance.now();if(!game.active||game.paused||game.over||now<game.dodgeCooldown||game.execution)return;if(game.stamina<15){toast('LOW STAMINA','#ffc36b');return;}game.stamina-=15;game.dodgeCooldown=now+540;game.playerInvuln=now+300;game.playerStaggerUntil=now+210;const to=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),right=V3B.set(to.z,0,-to.x),v=V3C.set(0,0,0);if(game.keys.has('KeyA'))v.sub(right);else if(game.keys.has('KeyD'))v.add(right);else if(game.keys.has('KeyW'))v.add(to);else v.sub(to);v.normalize();const dest=anakin.root.position.clone().addScaledVector(v,1.18);resolveArena(dest);anime({targets:anakin.root.position,x:dest.x,z:dest.z,duration:205,easing:'easeOutQuad'});anime({targets:anakin.body.rotation,z:[0,v.dot(right)*-.22,0],duration:260,easing:'easeInOutSine'});ui.moveName.textContent='DODGE';}
+
+// ---------------------------------------------------------------------------
+// Force powers and transformations
+// ---------------------------------------------------------------------------
+function forcePush(){const now=performance.now();if(!game.active||game.paused||game.over||now<game.cooldowns.q)return;if(game.vader)return forceChoke();if(game.force<27){toast('LOW FORCE','#9edcff');return;}game.force-=27;game.cooldowns.q=now+4700;const d=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize();obiwan.root.position.addScaledVector(d,1.15);resolveArena(obiwan.root.position);game.enemyStaggerUntil=now+760;cancelAnimations(obiwan);forceRing(anakin.root.position.clone().add(new THREE.Vector3(0,1.1,0)));sfx('force',1.0);toast('FORCE PUSH','#a9eaff','OBI-WAN STAGGERED');}
+function forceChoke(){const now=performance.now();if(game.force<34||now<game.cooldowns.q)return;if(anakin.root.position.distanceTo(obiwan.root.position)>4.1){toast('OUT OF RANGE','#ff8e88');return;}game.force-=34;game.cooldowns.q=now+5900;game.enemyStaggerUntil=now+1500;cancelAnimations(obiwan);forceRing(obiwan.root.position.clone().add(new THREE.Vector3(0,1.45,0)),0xff3345);sfx('force',1.2);toast('FORCE CHOKE','#ff5c66','VADER ABILITY');for(let i=1;i<=4;i++)later(()=>{if(game.active&&!game.over)damageEnemy(3.2,'chest',worldPoint(obiwan.markers.chest,new THREE.Vector3()),'force');},i*280);}
+function forceLeap(){const now=performance.now();if(!game.active||game.paused||game.over||now<game.cooldowns.e)return;if(game.force<22){toast('LOW FORCE','#9edcff');return;}game.force-=22;game.cooldowns.e=now+(game.vader?3900:5100);game.playerInvuln=now+620;game.playerStaggerUntil=now+650;cancelAnimations(anakin);const dir=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),dist=anakin.root.position.distanceTo(obiwan.root.position),jump=clamp(dist-1.25,.55,1.65),land=anakin.root.position.clone().addScaledVector(dir,jump);resolveArena(land);const mid=anakin.root.position.clone().lerp(land,.5);anime.timeline({easing:'easeInOutQuad'}).add({targets:anakin.root.position,x:mid.x,z:mid.z,y:1.28,duration:300}).add({targets:anakin.root.position,x:land.x,z:land.z,y:0,duration:310});later(()=>{game.playerMove=null;startPlayerMove(game.vader?MOVES.sithHammer:MOVES.power,1.3);},250);sfx('force',.9);toast(game.vader?'SITH LEAP':'FORCE LEAP',game.vader?'#ff6a66':'#a9eaff');}
+function djemSoAssault(){const now=performance.now();if(!game.active||game.paused||game.over||now<game.cooldowns.x)return;if(game.force<38){toast('LOW FORCE','#9edcff');return;}game.force-=38;game.cooldowns.x=now+(game.vader?5700:7200);toast(game.vader?'VADER ONSLAUGHT':'DJEM SO ASSAULT',game.vader?'#ff5a62':'#c4f1ff','4-MOVE SPECIAL');const seq=game.vader?[MOVES.sithHammer,MOVES.backhandL,MOVES.crossFinish,MOVES.power]:[MOVES.leftDiag,MOVES.backhandR,MOVES.spin,MOVES.power];let delay=0;seq.forEach((m,i)=>{later(()=>{if(game.active&&!game.over){game.playerMove=null;game.playerRecoveryEnd=0;startPlayerMove(m,1.15+i*.06);}},delay);delay+=Math.max(330,m.dur-130);});}
+function becomeVader(){if(!game.active||game.over||game.vader)return;if(game.dark<100){toast('DARK SIDE NOT READY','#ff948c',`${Math.round(game.dark)} / 100`);return;}game.vader=true;game.playerMax=140;game.playerHp=Math.min(140,game.playerHp+42);game.stamina=100;game.force=100;anakin.vader.visible=true;anakin.hair.visible=false;anakin.torso.material=matStandard(0x090a0c,.28,.58);anakin.skirt.material=matStandard(0x101116,.45,.25);setBladeColor(anakin.saber,0xff3044);document.body.classList.add('vader-mode');ui.playerName.textContent='DARTH VADER';ui.qName.textContent='Force Choke';ui.eName.textContent='Sith Leap';ui.xName.textContent='Vader Onslaught';ui.vName.textContent='Vader Active';anime.remove(ui.darkFlash);anime({targets:ui.darkFlash,keyframes:[{opacity:.86,duration:170},{opacity:.28,duration:420},{opacity:0,duration:650}],easing:'easeInOutQuad'});forceRing(anakin.root.position.clone().add(new THREE.Vector3(0,1.2,0)),0xff3344);sfx('force',1.5);toast('DARTH VADER','#ff5360','THE DARK SIDE TAKES OVER');}
+function becomeSithObiWan(){if(game.enemySith||game.execution||!game.active)return;game.enemySith=true;game.enemyMax=138;game.enemyHp=Math.min(game.enemyMax,game.enemyHp+38);game.enemyStamina=100;game.enemyRage=100;obiwan.sith.visible=true;obiwan.torso.material=matStandard(0x130d12,.31,.48);obiwan.skirt.material=matStandard(0x231018,.44,.22);setBladeColor(obiwan.saber,0xff2c40);document.body.classList.add('enemy-sith');ui.enemyName.textContent='DARTH KENOBI';game.enemyStaggerUntil=performance.now()+720;forceRing(obiwan.root.position.clone().add(new THREE.Vector3(0,1.3,0)),0xff263e);sfx('force',1.4);toast('SITH LORD AWAKENS','#ff5d67','OBI-WAN EMBRACES THE DARK SIDE');}
+function sithDrain(){const now=performance.now();if(!game.enemySith||game.over||anakin.root.position.distanceTo(obiwan.root.position)>3.3)return false;game.enemyBusyUntil=now+1000;game.playerStaggerUntil=now+440;game.force=Math.max(0,game.force-22);game.stamina=Math.max(0,game.stamina-17);game.enemyHp=Math.min(game.enemyMax,game.enemyHp+8);forceRing(anakin.root.position.clone().add(new THREE.Vector3(0,1.2,0)),0xff3749);forceRing(obiwan.root.position.clone().add(new THREE.Vector3(0,1.4,0)),0xa00024);sfx('force',1.1);toast('SITH DRAIN','#ff6673','FORCE & STAMINA STOLEN');return true;}
+
+// ---------------------------------------------------------------------------
+// Locomotion, directional guard, AI
+// ---------------------------------------------------------------------------
+function faceEachOther(){const dx=obiwan.root.position.x-anakin.root.position.x,dz=obiwan.root.position.z-anakin.root.position.z;anakin.root.rotation.y=Math.atan2(dx,dz);obiwan.root.rotation.y=Math.atan2(-dx,-dz);}
+function updateLocomotion(dt,now){
+  if(game.over||game.execution)return;const p=anakin.root.position,e=obiwan.root.position,to=V3A.copy(e).sub(p).setY(0),dist=Math.max(.001,to.length());to.divideScalar(dist);const right=V3B.set(to.z,0,-to.x),move=V3C.set(0,0,0);
+  if(game.keys.has('KeyW'))move.add(to);if(game.keys.has('KeyS'))move.sub(to);if(game.keys.has('KeyD'))move.add(right);if(game.keys.has('KeyA'))move.sub(right);
+  const legFactor=(anakin.state.limbs.leftLeg&&anakin.state.limbs.rightLeg)?1:(anakin.state.limbs.leftLeg||anakin.state.limbs.rightLeg)?.58:.25;
+  const locked=game.playerMove&&now<game.playerRecoveryEnd-100; if(move.lengthSq()&&now>game.playerStaggerUntil){move.normalize();const speed=(locked?1.0:2.45)*legFactor*(anakin.state.limp>0?.82:1);p.addScaledVector(move,dt*speed);anakin.motion.stride+=dt*speed*4;}else anakin.motion.stride*=.9;resolveArena(p);
+  // Obi-Wan spaces around the player; Sith form presses harder.
+  if(now>game.enemyStaggerUntil&&now>game.enemyBusyUntil-120){const desired=game.enemySith?1.72:2.0,v=V3D.set(0,0,0);if(dist>desired+.38)v.copy(to).multiplyScalar(-1);else if(dist<desired-.25)v.copy(to);else v.set(to.z,0,-to.x).multiplyScalar(Math.sin(now*.0013)>0?1:-1);const lf=(obiwan.state.limbs.leftLeg&&obiwan.state.limbs.rightLeg)?1:(obiwan.state.limbs.leftLeg||obiwan.state.limbs.rightLeg)?.62:.28;if(v.lengthSq()){v.normalize();e.addScaledVector(v,dt*(game.enemySith?1.58:1.22)*lf);obiwan.motion.stride+=dt*2.7*lf;}resolveArena(e);}else obiwan.motion.stride*=.9;
+  resolveFighterSeparation();faceEachOther();if(anakin.state.limp>0&&anakin.state.limp<900)anakin.state.limp=Math.max(0,anakin.state.limp-dt);if(obiwan.state.limp>0&&obiwan.state.limp<900)obiwan.state.limp=Math.max(0,obiwan.state.limp-dt);
 }
-function guardPose(dir){
-  if(dir==='top') return {x:-.58,z:0};
-  if(dir==='left') return {x:-.22,z:.50};
-  return {x:-.22,z:-.50};
-}
-function playerAttack(step=null,power=1){
-  const now=performance.now();if(!game.active||game.over||game.execution||anakin.state.attackDisabled||now<game.playerStaggerUntil||game.guard||now<game.playerAttackUntil-160)return;
-  const cost=game.vader?9:12;if(game.stamina<cost){toast('OUT OF STAMINA','#ffc36b','RECOVER BEFORE ATTACKING');return;}game.stamina-=cost;
-  if(step==null){if(now-game.lastAttack<720)game.comboStep=game.comboStep%3+1;else game.comboStep=1;step=game.comboStep;}game.lastAttack=now;game.attackDir=combatDirectionFromMouse();
-  const piv=anakin.saberPivot.rotation;anime.remove(piv);const seq=attackPose(game.attackDir,false,step);piv.x=seq.from.x;piv.z=seq.from.z;game.playerAttackUntil=now+seq.dur;game.playerHitLock=0;anime({targets:piv,x:seq.to.x,z:seq.to.z,duration:seq.dur,easing:step===3?'easeInOutQuart':'easeOutCubic'});combatSound('swing',.45*power);
-  const readChance=game.enemySith ? .86 : (.60+(game.enemyHp<45 ? .10 : 0));if(now>game.enemyStaggerUntil&&Math.random()<readChance&&game.enemyStamina>8){game.enemyGuard=true;game.enemyGuardDir=Math.random()<readChance?game.attackDir:['top','left','right'][Math.floor(Math.random()*3)];game.enemyGuardUntil=now+seq.dur+150;}
-}
-function enemyAttack(dir=['top','left','right'][Math.floor(Math.random()*3)]){
-  const now=performance.now();if(game.over||game.execution||obiwan.state.attackDisabled||now<game.enemyStaggerUntil)return;if(game.enemyStamina<10)return;game.enemyStamina-=game.enemySith?8:11;game.enemyGuard=false;game.enemyAttackDir=dir;const piv=obiwan.saberPivot.rotation;anime.remove(piv);const seq=attackPose(dir,true,Math.random()>.72?3:1);piv.x=seq.from.x;piv.z=seq.from.z;game.enemyAttackUntil=now+seq.dur;game.enemyBusyUntil=now+seq.dur+(game.enemySith?260:420);game.enemyHitLock=0;anime({targets:piv,x:seq.to.x,z:seq.to.z,duration:seq.dur,easing:game.enemySith?'easeOutQuart':'easeInOutCubic'});combatSound('swing',game.enemySith ? .55 : .35);
-}
-function sithDrain(){
-  const now=performance.now();if(!game.enemySith||now<game.enemyPowerCooldown||game.over)return;const dist=anakin.root.position.distanceTo(obiwan.root.position);if(dist>3.4)return;game.enemyPowerCooldown=now+5200;game.enemyBusyUntil=now+1050;game.playerStaggerUntil=now+480;game.force=Math.max(0,game.force-26);game.stamina=Math.max(0,game.stamina-18);game.enemyHp=Math.min(game.enemyMax,game.enemyHp+9);forceRing(anakin.root.position.clone().add(new THREE.Vector3(0,1.25,0)),0xff3146);forceRing(obiwan.root.position.clone().add(new THREE.Vector3(0,1.4,0)),0xa30022);combatSound('force',1.1);toast('SITH DRAIN','#ff6573','OBI-WAN STEALS FORCE & STAMINA');
-}
-function playerGuardBreak(){
-  const now=performance.now();if(!game.active||game.over||now<game.guardBreakCooldown)return;if(game.stamina<18){toast('LOW STAMINA','#ffc36b');return;}const dist=anakin.root.position.distanceTo(obiwan.root.position);if(dist>2.45){toast('GUARD BREAK MISSED','#bcd7e6');game.stamina-=8;game.guardBreakCooldown=now+650;return;}game.stamina-=18;game.guardBreakCooldown=now+1050;game.enemyGuard=false;game.enemyStamina=Math.max(0,game.enemyStamina-28);game.enemyStaggerUntil=now+(game.enemySith?520:760);game.enemyBusyUntil=game.enemyStaggerUntil+120;const push=tmpA.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize();obiwan.root.position.addScaledVector(push,.55);spawnSparks(worldPoint(obiwan.markers.chest,new THREE.Vector3()),0xffd98a,10,.7);toast('GUARD BREAK','#ffd479',game.enemySith?'SITH RESISTS':'OPENING CREATED');
-}
-function enemyGuardBreak(now){
-  const dist=anakin.root.position.distanceTo(obiwan.root.position);if(dist>2.35||game.enemyStamina<18)return false;game.enemyStamina-=18;game.enemyBusyUntil=now+700;game.guard=false;game.stamina=Math.max(0,game.stamina-24);game.playerStaggerUntil=now+(game.vader?420:650);toast('GUARD BROKEN','#ff8d80',game.enemySith?'SITH PRESSURE':'OBI-WAN BREAKS YOUR DEFENSE');return true;
-}
-function playerDodge(){
-  const now=performance.now();if(!game.active||game.over||game.execution||now<game.dodgeCooldown)return;if(game.stamina<16){toast('LOW STAMINA','#ffc36b');return;}game.stamina-=16;game.dodgeCooldown=now+650;game.playerInvuln=now+330;game.playerStaggerUntil=now+250;const toE=tmpA.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),right=tmpB.set(toE.z,0,-toE.x);let v=tmpC.set(0,0,0);if(game.keys.has('KeyA'))v.sub(right);else if(game.keys.has('KeyD'))v.add(right);else if(game.keys.has('KeyW'))v.add(toE);else v.sub(toE);v.normalize();const target=anakin.root.position.clone().addScaledVector(v,1.25);arenaClamp(target);anime({targets:anakin.root.position,x:target.x,z:target.z,duration:230,easing:'easeOutQuad'});toast('DODGE','#aee8ff',game.guardDir.toUpperCase());
+function updateIdleRig(f,now,isEnemy=false){
+  const attacking=isEnemy?game.enemyMove&&now<game.enemyRecoveryEnd:game.playerMove&&now<game.playerRecoveryEnd;if(attacking)return;
+  const guard=isEnemy?game.enemyGuard:game.guard,dir=isEnemy?game.enemyGuardDir:game.guardDir,s=stancePose(dir),p=f.saberPivot.rotation;
+  p.x=lerp(p.x,guard?s.x:s.x*.55,.11);p.z=lerp(p.z,guard?s.z:s.z*.65,.11);f.torsoRig.rotation.y*=.88;f.torsoRig.rotation.z*=.88;f.body.position.y=lerp(f.body.position.y,0,.15);
+  const stride=f.motion.stride,step=Math.sin(stride),limp=f.state.limp>0;f.leftLeg.rotation.x=f.state.limbs.leftLeg?(limp?.12:.25)*step:-.9;f.rightLeg.rotation.x=f.state.limbs.rightLeg?(limp?.05:-.25)*step:-.9;
+  f.leftArm.rotation.x=lerp(f.leftArm.rotation.x,Math.sin(now*.002)*.025,.05);f.body.rotation.y=lerp(f.body.rotation.y,0,.09);if(f!==anakin||!game.vader)f.body.rotation.z=lerp(f.body.rotation.z,limp?Math.sin(now*.011)*.05:0,.08);
 }
 function updateEnemyAI(now){
-  if(game.over||game.execution)return;if(game.enemyGuard&&now>game.enemyGuardUntil)game.enemyGuard=false;if(!game.enemySith&&(game.enemyRage>=100||game.enemyHp<=45))becomeSithObiWan();if(now<game.enemyBusyUntil||now<game.enemyStaggerUntil)return;const dist=anakin.root.position.distanceTo(obiwan.root.position);if(now<game.enemyNextAction)return;
-  if(game.enemySith&&now>game.enemyPowerCooldown&&dist<3.4&&Math.random()<.22){sithDrain();game.enemyNextAction=now+1000;return;}if(game.guard&&dist<2.3&&Math.random()<(game.enemySith ? .26 : .12)){if(enemyGuardBreak(now)){game.enemyNextAction=now+900;return;}}
-  if(now<game.playerAttackUntil&&dist<2.5&&Math.random()<(game.enemySith ? .48 : .34)){const dir=tmpA.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),side=tmpB.set(dir.z,0,-dir.x).multiplyScalar(Math.random()>.5?1.15:-1.15);anime({targets:obiwan.root.position,x:obiwan.root.position.x+side.x,z:obiwan.root.position.z+side.z,duration:210,easing:'easeOutQuad'});game.enemyBusyUntil=now+230;game.enemyNextAction=now+300;return;}
-  if(dist<3.0){const r=Math.random();if(r<(game.enemySith ? .74 : .60))enemyAttack();else if(r<(game.enemySith ? .92 : .88)){game.enemyGuard=true;game.enemyGuardDir=game.attackDir;game.enemyGuardUntil=now+520+Math.random()*450;game.enemyBusyUntil=game.enemyGuardUntil;}else{forceRing(obiwan.root.position.clone().add(new THREE.Vector3(0,1.1,0)),game.enemySith?0xff334d:0x8ec8ff);const side=Math.random()>.5 ? .9 : -.9;anime({targets:obiwan.root.position,x:obiwan.root.position.x+side,z:obiwan.root.position.z+(Math.random()-.5)*.8,duration:220,easing:'easeOutSine'});game.enemyBusyUntil=now+250;}}
-  game.enemyNextAction=now+(game.enemySith?360:520)+Math.random()*(game.enemySith?430:650);
-}
-
-function becomeSithObiWan(){
-  if(game.enemySith||game.execution||!game.active)return;game.enemySith=true;game.enemyMax=140;game.enemyHp=Math.min(game.enemyMax,game.enemyHp+42);game.enemyStamina=100;game.enemyRage=100;document.body.classList.add('enemy-sith');obiwan.sith.visible=true;obiwan.torso.material=matStandard(0x140d13,.30,.48);obiwan.skirt.material=matStandard(0x211018,.42,.28);setBladeColor(obiwan.saber,0xff2638);ui.enemyName.textContent='DARTH KENOBI';game.enemyStaggerUntil=performance.now()+900;game.enemyBusyUntil=game.enemyStaggerUntil+200;forceRing(obiwan.root.position.clone().add(new THREE.Vector3(0,1.35,0)),0xff2540);combatSound('force',1.45);toast('SITH LORD AWAKENS','#ff5360','OBI-WAN EMBRACES THE DARK SIDE');updateHUD();
-}
-function beginExecution(){
-  if(game.execution)return;game.execution=true;game.over=true;game.guard=false;game.enemyGuard=false;game.playerAttackUntil=game.enemyAttackUntil=0;clearGameTimers();document.body.classList.add('execution-mode');status.lastChild.textContent=' EXECUTION';toast(game.vader?'VADER EXECUTION':'EXECUTION','#ff6a61',game.enemySith?'END THE SITH LORD':'FINISH THE DUEL');
-  const dir=tmpA.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize();const close=obiwan.root.position.clone().addScaledVector(dir,-1.15);anime({targets:anakin.root.position,x:close.x,z:close.z,duration:360,easing:'easeOutQuad'});const mid=anakin.root.position.clone().lerp(obiwan.root.position,.5),side=tmpB.set(dir.z,0,-dir.x),cam=mid.clone().addScaledVector(side,4.2).add(new THREE.Vector3(0,2.25,0));anime({targets:camera.position,x:cam.x,y:cam.y,z:cam.z,duration:520,easing:'easeInOutQuad'});
-  later(()=>{const p=anakin.saberPivot.rotation;anime.remove(p);anime({targets:p,x:-.35,z:1.25,duration:170,easing:'easeOutQuad'});},360);
-  later(()=>{spawnSparks(worldPoint(obiwan.markers.chest,new THREE.Vector3()),0xffd8b0,34,1.4);spawnBlood(worldPoint(obiwan.markers.chest,new THREE.Vector3()),18,1.0);combatSound('clash',1.4);if(obiwan.state.limbs.rightArm)severLimb(obiwan,'rightArm',worldPoint(obiwan.markers.rightArm,new THREE.Vector3()));},530);
-  later(()=>{const p=anakin.saberPivot.rotation;anime({targets:p,x:-1.18,z:0,duration:170,easing:'easeOutQuart'});},760);
-  later(()=>{spawnSparks(worldPoint(obiwan.markers.chest,new THREE.Vector3()),game.vader?0xff584f:0xd9f7ff,28,1.2);anime({targets:obiwan.root.rotation,x:1.35,z:.18,duration:620,easing:'easeInQuad'});anime({targets:obiwan.root.position,y:-.35,duration:620,easing:'easeInQuad'});combatSound('clash',1.1);},930);
-  later(()=>{toast('FATALITY','#ff5e60',game.vader?'DARTH VADER WINS':'ANAKIN WINS');status.lastChild.textContent=' DUEL WON';game.score+=5000;updateHUD();},1600);
-}
-function beginEnemyExecution(){
-  if(game.execution)return;game.execution=true;game.over=true;clearGameTimers();document.body.classList.add('execution-mode');toast(game.enemySith?'SITH EXECUTION':'DEFEATED','#ff5965',game.enemySith?'DARTH KENOBI FINISHES THE DUEL':'OBI-WAN PREVAILS');const dir=tmpA.copy(anakin.root.position).sub(obiwan.root.position).setY(0).normalize();const close=anakin.root.position.clone().addScaledVector(dir,-1.15);anime({targets:obiwan.root.position,x:close.x,z:close.z,duration:340,easing:'easeOutQuad'});later(()=>{const p=obiwan.saberPivot.rotation;anime({targets:p,x:-1.0,z:.2,duration:220,easing:'easeOutQuart'});},330);later(()=>{spawnSparks(worldPoint(anakin.markers.chest,new THREE.Vector3()),0xff775d,24,1.1);anime({targets:anakin.root.rotation,x:-1.20,duration:680,easing:'easeInQuad'});combatSound('clash',1.1);},560);later(()=>{status.lastChild.textContent=' DUEL LOST';},1250);
-}
-function doDamage(target,amount,point,source='saber',part='chest'){
-  const now=performance.now();amount=Math.max(1,amount);
-  if(target==='enemy'){
-    if(now<game.enemyInvuln||game.execution)return;game.enemyInvuln=now+210;game.enemyHp=Math.max(0,game.enemyHp-amount);game.enemyRage=Math.min(100,game.enemyRage+amount*(game.enemySith ? .35 : 1.75));game.dark=Math.min(100,game.dark+amount*1.5);game.score+=amount*95*game.combo;game.combo=Math.min(12,game.combo+1);game.comboExpire=now+2300;spawnSparks(point,game.vader?0xff6a60:0xb7ecff,11,1.15);if(source==='saber')applyPartDamage(obiwan,part,amount,point);
-    if(!game.enemySith&&(game.enemyRage>=100||game.enemyHp<=45)){game.enemyHp=Math.max(1,game.enemyHp);becomeSithObiWan();}else if(game.enemyHp<=0)beginExecution();
-  } else {
-    if(now<game.playerInvuln||game.execution)return;game.playerInvuln=now+285;game.playerHp=Math.max(0,game.playerHp-amount);game.dark=Math.min(100,game.dark+amount*.62);game.enemyRage=Math.min(100,game.enemyRage+amount*.55);game.combo=1;damageFlash();spawnSparks(point,0xff806d,8,.8);if(source==='saber')applyPartDamage(anakin,part,amount,point);if(game.playerHp<=0){if(game.enemySith)beginEnemyExecution();else endDuel(false);}
+  if(game.over||game.execution||game.paused)return;if(game.enemyGuard&&now>game.enemyGuardUntil)game.enemyGuard=false;if(!game.enemySith&&(game.enemyRage>=100||game.enemyHp<=38))becomeSithObiWan();if(now<game.enemyStaggerUntil||now<game.enemyBusyUntil||now<game.enemyNextAction)return;
+  const dist=anakin.root.position.distanceTo(obiwan.root.position),playerActive=now>=game.playerActiveStart&&now<=game.playerActiveEnd;
+  if(game.enemySith&&dist<3.3&&Math.random()<.16&&sithDrain()){game.enemyNextAction=now+1200;return;}
+  if(game.guard&&dist<1.75&&Math.random()<(game.enemySith?.28:.12)&&enemyGuardBreak(now)){game.enemyNextAction=now+760;return;}
+  // reactive defense / sidestep
+  if(game.playerMove&&now<game.playerActiveStart&&dist<2.4&&Math.random()<(game.enemySith?.42:.31)){
+    if(Math.random()<.55){game.enemyGuard=true;game.enemyGuardDir=game.attackDir;game.enemyGuardUntil=now+520;game.enemyBusyUntil=now+360;}
+    else{const d=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),side=V3B.set(d.z,0,-d.x).multiplyScalar(Math.random()>.5?1:-1),dest=obiwan.root.position.clone().addScaledVector(side,.95);resolveArena(dest);anime({targets:obiwan.root.position,x:dest.x,z:dest.z,duration:190,easing:'easeOutQuad'});game.enemyBusyUntil=now+230;}
+    game.enemyNextAction=now+330;return;
   }
-  if(source==='saber'&&(part==='leftLeg'||part==='rightLeg')){if(target==='enemy')obiwan.state.limp=Math.max(obiwan.state.limp,4.5);else anakin.state.limp=Math.max(anakin.state.limp,4.5);}combatSound('clash',.7);updateHUD(now);
-}
-function parry(playerDidParry,point){
-  const now=performance.now();spawnSparks(point,0xffffff,30,1.5);combatSound('clash',1.15);if(playerDidParry){game.enemyStamina=Math.max(0,game.enemyStamina-24);game.enemyStaggerUntil=now+(game.enemySith?520:780);game.enemyBusyUntil=game.enemyStaggerUntil+100;game.dark=Math.min(100,game.dark+8);game.score+=650;toast('PERFECT PARRY','#b7f5ff',`${game.enemyAttackDir.toUpperCase()} READ`);}else{game.stamina=Math.max(0,game.stamina-22);game.playerStaggerUntil=now+(game.vader?300:450);game.enemyRage=Math.min(100,game.enemyRage+7);toast('PARRIED','#ff9d91',game.enemySith?'SITH COUNTER':'SORESU DEFLECTION');}
-}
-function handleSaberPhysics(dt,now){
-  const [pa,pb]=saberSegment(anakin,tmpA,tmpB);const [ea,eb]=saberSegment(obiwan,tmpC,tmpD);const pv=pb.distanceTo(game.playerTipPrev)/Math.max(.001,dt);game.bladeSpeed=THREE.MathUtils.lerp(game.bladeSpeed,pv,.25);game.playerTipPrev.copy(pb);game.enemyTipPrev.copy(eb);if(game.execution)return;const clash=segmentSegmentInfo(pa,pb,ea,eb);const bothActive=((now<game.playerAttackUntil)||game.guard)&&((now<game.enemyAttackUntil)||game.enemyGuard);const trueClash=bothActive&&clash.distance<.078;
-  if(trueClash&&now>game.clashCooldown){game.clashCooldown=now+105;spawnSparks(clash.point,0xe7fbff,20,1.1);combatSound('clash',.8);const playerMatch=game.guard&&game.guardDir===game.enemyAttackDir,enemyMatch=game.enemyGuard&&game.enemyGuardDir===game.attackDir;if(playerMatch&&!anakin.state.guardDisabled&&now-game.guardStarted<300&&now<game.enemyAttackUntil)parry(true,clash.point);else if(enemyMatch&&now<game.playerAttackUntil&&Math.random()<(game.enemySith ? .55 : .38))parry(false,clash.point);else{game.stamina=Math.max(0,game.stamina-5);game.enemyStamina=Math.max(0,game.enemyStamina-5);game.playerStaggerUntil=Math.max(game.playerStaggerUntil,now+75);game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+75);}}
-  if(now<game.playerAttackUntil&&now>game.playerHitLock&&!anakin.state.attackDisabled){const h=hitFighterByBlade(anakin,obiwan);if(h.hit&&!trueClash){game.playerHitLock=now+430;const speedBoost=THREE.MathUtils.clamp(game.bladeSpeed*.75,0,8),comboBonus=game.comboStep===3?5:0,dmg=(game.vader?12:8)+speedBoost+comboBonus;doDamage('enemy',dmg,h.point,'saber',h.part);}}
-  if(now<game.enemyAttackUntil&&now>game.enemyHitLock&&!obiwan.state.attackDisabled){const h=hitFighterByBlade(obiwan,anakin);if(h.hit&&!trueClash){game.enemyHitLock=now+470;doDamage('player',(game.enemySith?10:7)+Math.random()*(game.enemySith?6:5),h.point,'saber',h.part);}}
-  if(game.stamina<=0&&game.guard){game.guard=false;game.playerStaggerUntil=Math.max(game.playerStaggerUntil,now+700);toast('OUT OF STAMINA','#ffc36b','GUARD BROKEN');}if(game.enemyStamina<=0&&game.enemyGuard){game.enemyGuard=false;game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+700);}
+  if(dist<3.15){const r=Math.random();if(r<(game.enemySith?.73:.58)){const first=chooseEnemyMove();if(startEnemyMove(first)&&Math.random()<(game.enemySith?.50:.29)){const follow=chooseEnemyMove(),delay=Math.max(350,first.dur-80);later(()=>{if(game.active&&!game.over&&!game.execution){game.enemyMove=null;game.enemyRecoveryEnd=0;startEnemyMove(follow);}},delay);}}else if(r<.90){game.enemyGuard=true;game.enemyGuardDir=game.attackDir;game.enemyGuardUntil=now+480+Math.random()*420;game.enemyBusyUntil=game.enemyGuardUntil;}else{const dest=obiwan.root.position.clone().addScaledVector(V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),-.55);resolveArena(dest);anime({targets:obiwan.root.position,x:dest.x,z:dest.z,duration:190,easing:'easeOutSine'});game.enemyBusyUntil=now+220;}}
+  game.enemyNextAction=now+(game.enemySith?330:500)+Math.random()*(game.enemySith?380:620);
 }
 
-function forcePush(){
-  const now=performance.now();if(!game.active||game.over||now<game.cooldowns.q)return;
-  if(game.vader){forceChoke();return;} if(game.force<28){toast('LOW FORCE','#9bdcff');return;}
-  game.force-=28;game.cooldowns.q=now+5200;const dir=tmpA.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize();obiwan.root.position.addScaledVector(dir,1.15);arenaClamp(obiwan.root.position);game.enemyStaggerUntil=now+850;game.enemyBusyUntil=now+950;forceRing(anakin.root.position.clone().add(new THREE.Vector3(0,1.2,0)));combatSound('force',1);
-  for(const p of looseProps){const d=p.mesh.position.distanceTo(anakin.root.position);if(d<5){p.vel.add(tmpB.copy(p.mesh.position).sub(anakin.root.position).normalize().multiplyScalar((5-d)*1.6));p.vel.y+=1.4;p.spin.set(Math.random()*4,Math.random()*4,Math.random()*4);}}
-  toast('FORCE PUSH','#8de9ff','OBI-WAN STAGGERED');
+// ---------------------------------------------------------------------------
+// Executions / duel end
+// ---------------------------------------------------------------------------
+function showEnd(win){ui.endKicker.textContent='DUEL COMPLETE';ui.endTitle.textContent=win?'VICTORY':'DEFEAT';ui.endText.textContent=win?'Obi-Wan has fallen. Press rematch to duel again.':'Anakin has fallen. Press rematch to try again.';later(()=>ui.endPanel.classList.add('visible'),900);}
+function beginExecution(){if(game.execution)return;game.execution=true;game.over=true;clearTimers();document.body.classList.add('execution');ui.roundLabel.textContent='EXECUTION';toast(game.vader?'VADER EXECUTION':'EXECUTION','#ff6d62',game.enemySith?'END THE SITH LORD':'FINISH THE DUEL');cancelAnimations(anakin);cancelAnimations(obiwan);
+  const d=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),side=V3B.set(d.z,0,-d.x),close=obiwan.root.position.clone().addScaledVector(d,-1.10);anime({targets:anakin.root.position,x:close.x,z:close.z,duration:360,easing:'easeOutQuad'});
+  const mid=anakin.root.position.clone().lerp(obiwan.root.position,.5),cam=mid.clone().addScaledVector(side,3.4);cam.y=2.45;anime({targets:camera.position,x:cam.x,y:cam.y,z:cam.z,duration:450,easing:'easeInOutQuad'});
+  later(()=>{const p=anakin.saberPivot.rotation;anime.timeline().add({targets:p,x:-1.25,z:-.78,duration:240,easing:'easeOutQuad'}).add({targets:p,x:.55,z:.86,duration:260,easing:'easeInQuart'});},360);
+  later(()=>{const pt=worldPoint(obiwan.markers.chest,new THREE.Vector3());sparkBurst(pt,0xffffff,38,1.4);bloodBurst(pt,22,1.1);flashLight(pt,0xffd2bd,22);sfx('clash',1.35);hitStop(110,.28);},610);
+  later(()=>{anime({targets:obiwan.root.rotation,x:1.35,z:.25,duration:760,easing:'easeInQuad'});anime({targets:obiwan.root.position,y:-.05,duration:760,easing:'easeInQuad'});},690);later(()=>showEnd(true),1380);
 }
-function forceChoke(){
-  const now=performance.now();if(now<game.cooldowns.q)return;if(game.force<36){toast('LOW FORCE','#ff8585');return;}game.force-=36;game.cooldowns.q=now+6500;game.enemyStaggerUntil=now+1700;game.enemyBusyUntil=now+1850;forceRing(obiwan.root.position.clone().add(new THREE.Vector3(0,1.55,0)),0xff3344);combatSound('force',1.2);toast('FORCE CHOKE','#ff5d68','VADER ABILITY');
-  for(let i=1;i<=5;i++)later(()=>{if(game.active&&!game.over)doDamage('enemy',3.3,worldPoint(obiwan.markers.chest,new THREE.Vector3()),'force');},i*260);
-}
-function forceLeap(){
-  const now=performance.now();if(!game.active||game.over||now<game.cooldowns.e)return;if(game.force<24){toast('LOW FORCE','#9bdcff');return;}game.force-=24;game.cooldowns.e=now+(game.vader?4400:5600);game.playerInvuln=now+650;game.playerStaggerUntil=now+760;
-  const dir=tmpA.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize();const leapDist=THREE.MathUtils.clamp(anakin.root.position.distanceTo(obiwan.root.position)-1.25,.35,1.2);const land=anakin.root.position.clone().addScaledVector(dir,leapDist);
-  anime.remove(anakin.root.position);const leap=anime.timeline({easing:'easeInOutQuad'});leap.add({targets:anakin.root.position,x:(anakin.root.position.x+land.x)/2,z:(anakin.root.position.z+land.z)/2,y:1.15,duration:350}).add({targets:anakin.root.position,x:land.x,z:land.z,y:0,duration:370});later(()=>playerAttack(3,1.4),190);toast(game.vader?'SITH LEAP':'FORCE LEAP',game.vader?'#ff626a':'#9fe7ff');combatSound('force',.8);
-}
-function djemSoFlurry(){
-  const now=performance.now();if(!game.active||game.over||now<game.cooldowns.x)return;if(game.force<38){toast('LOW FORCE','#9bdcff');return;}game.force-=38;game.cooldowns.x=now+(game.vader?6200:8000);toast(game.vader?'VADER RAGE':'DJEM SO FLURRY',game.vader?'#ff5d68':'#b8f4ff','3-HIT SPECIAL');
-  [0,330,660].forEach((ms,i)=>later(()=>{if(game.active&&!game.over){game.playerAttackUntil=0;playerAttack((i%3)+1,1.25);}},ms));
-}
-function becomeVader(){
-  if(!game.active||game.over||game.vader)return;if(game.dark<100){toast('DARK SIDE NOT READY','#ff8c82',`${Math.round(game.dark)} / 100`);return;}
-  game.vader=true;game.playerMax=140;game.playerHp=Math.min(140,game.playerHp+45);game.force=100;game.stamina=100;game.enemyRage=Math.min(100,game.enemyRage+25);document.body.classList.add('vader-mode');anakin.vader.visible=true;anakin.hair.visible=false;anakin.hairBack.visible=false;anakin.torso.material=matStandard(0x090a0c,.28,.58);anakin.skirt.material=matStandard(0x111217,.44,.28);setBladeColor(anakin.saber,0xff283d);ui.playerName.textContent='DARTH VADER';ui.stanceValue.textContent='DARK LORD · OVERDRIVE';ui.abilityQ.textContent='Force Choke';ui.abilityE.textContent='Sith Leap';ui.vaderAbility.textContent='Vader Active';
-  anime.remove(ui.vaderFlash);ui.vaderFlash.style.opacity=0;anime({targets:ui.vaderFlash,keyframes:[{opacity:.9,duration:180},{opacity:.25,duration:520},{opacity:0,duration:650}],easing:'easeInOutQuad'});camera.position.add(new THREE.Vector3(0,.35,.6));combatSound('force',1.5);toast('DARTH VADER','#ff4b59','THE DARK SIDE TAKES OVER');updateHUD();
-}
+function beginEnemyExecution(){if(game.execution)return;game.execution=true;game.over=true;clearTimers();document.body.classList.add('execution');ui.roundLabel.textContent='EXECUTION';toast('SITH EXECUTION','#ff5b63','DARTH KENOBI');cancelAnimations(anakin);cancelAnimations(obiwan);const d=V3A.copy(anakin.root.position).sub(obiwan.root.position).setY(0).normalize(),side=V3B.set(d.z,0,-d.x),close=anakin.root.position.clone().addScaledVector(d,-1.05);anime({targets:obiwan.root.position,x:close.x,z:close.z,duration:340,easing:'easeOutQuad'});const mid=anakin.root.position.clone().lerp(obiwan.root.position,.5),cam=mid.clone().addScaledVector(side,-3.2);cam.y=2.35;anime({targets:camera.position,x:cam.x,y:cam.y,z:cam.z,duration:430,easing:'easeInOutQuad'});later(()=>{const p=obiwan.saberPivot.rotation;anime.timeline().add({targets:p,x:-1.2,z:.8,duration:240}).add({targets:p,x:.65,z:-.85,duration:250,easing:'easeInQuart'});},330);later(()=>{const pt=worldPoint(anakin.markers.chest,new THREE.Vector3());sparkBurst(pt,0xffc0b6,34,1.3);bloodBurst(pt,20,1);sfx('clash',1.3);},580);later(()=>anime({targets:anakin.root.rotation,x:-1.25,z:-.2,duration:720,easing:'easeInQuad'}),650);later(()=>showEnd(false),1300);}
+function finishDuel(win){if(game.over)return;game.over=true;clearTimers();cancelAnimations(anakin);cancelAnimations(obiwan);if(win)beginExecution();else{anime({targets:anakin.root.rotation,x:-1.15,duration:800,easing:'easeInQuad'});showEnd(false);}}
 
-function endDuel(win){
-  if(game.over)return;game.over=true;game.enemyAttackUntil=game.playerAttackUntil=0;game.guard=false;clearGameTimers();
-  if(win){anime({targets:obiwan.root.rotation,x:[0,1.15],duration:850,easing:'easeInQuad'});toast('VICTORY','#c9f6ff',game.vader?'VADER PREVAILS':'ANAKIN PREVAILS');status.lastChild.textContent=' DUEL WON';}
-  else{anime({targets:anakin.root.rotation,x:[0,-1.1],duration:850,easing:'easeInQuad'});toast('DEFEATED','#ff8088','PRESS REMATCH');status.lastChild.textContent=' DUEL LOST';}
+// ---------------------------------------------------------------------------
+// HUD, reset, pause and input
+// ---------------------------------------------------------------------------
+function updateGuardUI(){for(const b of ui.guardCompass.querySelectorAll('button')){b.classList.toggle('active',b.dataset.dir===game.guardDir);b.classList.toggle('enemy',b.dataset.dir===game.enemyAttackDir&&performance.now()<=game.enemyActiveEnd);}ui.guardLabel.textContent=game.guardDir.toUpperCase();ui.attackDir.textContent=game.attackDir.toUpperCase();ui.guardDir.textContent=game.guardDir.toUpperCase();}
+function updateHUD(now=performance.now()){
+  ui.playerHpText.textContent=Math.ceil(game.playerHp);ui.playerHpBar.style.width=`${100*game.playerHp/game.playerMax}%`;ui.staminaText.textContent=Math.round(game.stamina);ui.staminaBar.style.width=`${game.stamina}%`;ui.forceText.textContent=Math.round(game.force);ui.forceBar.style.width=`${game.force}%`;ui.darkText.textContent=Math.round(game.dark);ui.darkBar.style.width=`${game.dark}%`;
+  ui.enemyHpText.textContent=Math.ceil(game.enemyHp);ui.enemyHpBar.style.width=`${100*game.enemyHp/game.enemyMax}%`;ui.enemyStaminaText.textContent=Math.round(game.enemyStamina);ui.enemyStaminaBar.style.width=`${game.enemyStamina}%`;ui.enemyRageText.textContent=Math.round(game.enemyRage);ui.enemyRageBar.style.width=`${game.enemyRage}%`;ui.enemyState.textContent=game.enemySith?'SITH LORD':game.enemyGuard?'SORESU GUARD':'SORESU';
+  for(const[k,el]of[['q',ui.qCd],['e',ui.eCd],['x',ui.xCd]]){const rem=Math.max(0,(game.cooldowns[k]-now)/1000);el.textContent=rem?`${rem.toFixed(1)}s`:'READY';}
+  ui.vState.textContent=game.vader?'ACTIVE':game.dark>=100?'PRESS V':`${Math.round(game.dark)}%`;ui.comboText.textContent=game.comboCount>1?`CHAIN ×${game.comboCount}`:(game.guard?'GUARDING':'READY');updateGuardUI();
 }
+function resetFighterVisual(f,player=false){resetDamage(f);cancelAnimations(f);f.root.rotation.set(0,0,0);f.root.position.y=0;f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);f.torsoRig.rotation.set(0,0,0);f.leftArm.rotation.set(0,0,0);f.rightArm.rotation.set(0,0,0);f.leftLeg.rotation.set(0,0,0);f.rightLeg.rotation.set(0,0,0);f.vader.visible=false;f.sith.visible=false;f.hair.visible=true;f.torso.material=f.robe;f.skirt.material=f.robe2;setBladeColor(f.saber,player?0x42bfff:0x68c8ff);}
+function resetDuel(){
+  clearTimers();for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
+  ui.endPanel.classList.remove('visible');document.body.classList.remove('vader-mode','enemy-sith','execution');resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,vader:false,enemySith:false,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,stamina:100,enemyStamina:100,force:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0});game.cooldowns={q:0,e:0,x:0};
+  anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,V3A,game.playerTipPrev);saberSegment(obiwan,V3A,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap';ui.xName.textContent='Djem So Assault';ui.vName.textContent='Become Vader';ui.moveName.textContent='DJEM SO';ui.roundLabel.textContent='LOCKED ON';updateHUD();
+}
+function startGame(){ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;resetDuel();camera.position.set(5.7,2.85,7.0);toast('DUEL','#fff0df','ANAKIN vs OBI-WAN');}
+function togglePause(force){if(!game.active||game.execution||game.over)return;game.paused=force??!game.paused;ui.pausePanel.classList.toggle('visible',game.paused);if(game.paused){game.keys.clear();game.guard=false;} }
+function setQuality(){game.quality=game.quality==='cinematic'?'performance':'cinematic';ui.qualityBtn.textContent=game.quality==='cinematic'?'CINEMATIC QUALITY':'PERFORMANCE QUALITY';renderer.setPixelRatio(Math.min(devicePixelRatio,game.quality==='cinematic'?2:1.25));ssao.enabled=game.quality==='cinematic';bloom.strength=game.quality==='cinematic'?.82:.62;renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);}
 
-function updateSaberPose(dt,now){
-  if(game.guard&&!anakin.state.guardDisabled){const p=anakin.saberPivot.rotation,g=guardPose(game.guardDir);p.x=THREE.MathUtils.lerp(p.x,g.x,.22);p.z=THREE.MathUtils.lerp(p.z,g.z,.22);}
-  else if(now>=game.playerAttackUntil&&now>=game.playerStaggerUntil&&!anakin.state.attackDisabled){const p=anakin.saberPivot.rotation,g=guardPose(game.guardDir);p.x=THREE.MathUtils.lerp(p.x,g.x*.35+.04,.10);p.z=THREE.MathUtils.lerp(p.z,g.z*.55,.10);}
-  if(now>game.enemyAttackUntil&&now>game.enemyStaggerUntil&&!obiwan.state.attackDisabled){const p=obiwan.saberPivot.rotation,g=guardPose(game.enemyGuard?game.enemyGuardDir:game.enemyAttackDir);p.x=THREE.MathUtils.lerp(p.x,game.enemyGuard?g.x:-.05,.12);p.z=THREE.MathUtils.lerp(p.z,game.enemyGuard?g.z:.30,.12);}
-}
-function updateInjuryAnimation(now){
-  const stepA=Math.sin(game.playerStride*1.1); const stepB=Math.sin(game.enemyStride*1.15);
-  anakin.leftLeg.rotation.x = anakin.state.limbs.leftLeg ? (anakin.state.limp?0.15*stepA:0.28*stepA) : -0.9;
-  anakin.rightLeg.rotation.x = anakin.state.limbs.rightLeg ? (anakin.state.limp?0.06*Math.sin(game.playerStride*0.55): -0.28*stepA) : -0.9;
-  obiwan.leftLeg.rotation.x = obiwan.state.limbs.leftLeg ? (obiwan.state.limp?0.14*stepB:0.24*stepB) : -0.9;
-  obiwan.rightLeg.rotation.x = obiwan.state.limbs.rightLeg ? (obiwan.state.limp?0.06*Math.sin(game.enemyStride*0.55): -0.24*stepB) : -0.9;
-  if(anakin.state.limp>0) anakin.root.rotation.z = THREE.MathUtils.lerp(anakin.root.rotation.z,.08*Math.sin(now*.013),.12); else anakin.root.rotation.z*=.84;
-  if(obiwan.state.limp>0) obiwan.root.rotation.z = THREE.MathUtils.lerp(obiwan.root.rotation.z,.06*Math.sin(now*.011),.12); else obiwan.root.rotation.z*=.84;
-}
-function updateLooseProps(dt){
-  for(const p of looseProps){if(p.vel.lengthSq()<.0002)continue;p.vel.y-=4.0*dt;p.mesh.position.addScaledVector(p.vel,dt);p.mesh.rotation.x+=p.spin.x*dt;p.mesh.rotation.y+=p.spin.y*dt;p.mesh.rotation.z+=p.spin.z*dt;if(p.mesh.position.y<p.radius){p.mesh.position.y=p.radius;p.vel.y=Math.abs(p.vel.y)*.25;p.vel.x*=.88;p.vel.z*=.88;p.spin.multiplyScalar(.93);}p.vel.multiplyScalar(Math.pow(.985,dt*60));}
-}
-function updateCombatCamera(dt){
-  const p=anakin.root.position,e=obiwan.root.position,mid=tmpA.copy(p).add(e).multiplyScalar(.5);mid.y=1.18;
-  const back=tmpB.copy(p).sub(e).setY(0).normalize();const right=tmpC.set(back.z,0,-back.x);
-  const desired=tmpD.copy(p).addScaledVector(back,4.4).addScaledVector(right,2.7);desired.y=3.15;
-  const scenicTarget=tmpE.copy(mid); scenicTarget.y=1.35; scenicTarget.z-=.55;
-  camera.position.lerp(desired,1-Math.pow(.001,dt));controls.target.lerp(scenicTarget,1-Math.pow(.0007,dt));camera.lookAt(controls.target);
-}
-function updateGame(dt,now){
-  if(!game?.active)return;
-  if(game.execution){updateLooseProps(dt);updateCombatFX(dt);updateHUD(now);return;}
-  updateMovement(dt,now);updateEnemyAI(now);updateSaberPose(dt,now);handleSaberPhysics(dt,now);updateLooseProps(dt);updateCombatFX(dt);updateInjuryAnimation(now);updateCombatCamera(dt);
-  if(now>game.comboExpire&&game.combo>1)game.combo=1;if(!game.guard)game.force=Math.min(100,game.force+dt*(game.vader?15:10));game.stamina=Math.min(100,game.stamina+dt*(game.guard?7:18));game.enemyStamina=Math.min(100,game.enemyStamina+dt*(game.enemyGuard?6:(game.enemySith?19:15)));if(!game.enemySith&&game.enemyRage>=100)becomeSithObiWan();updateHUD(now);
-}
-
-renderer.domElement.addEventListener('pointermove',e=>{
-  if(!game?.active||game.execution)return;game.mouseX=THREE.MathUtils.clamp((e.clientX/innerWidth)*2-1,-1,1);game.mouseY=THREE.MathUtils.clamp((e.clientY/innerHeight)*2-1,-1,1);const d=combatDirectionFromMouse();game.guardDir=d;if(performance.now()>=game.playerAttackUntil)game.attackDir=d;updateGuardCompass();
-});
-renderer.domElement.addEventListener('pointerdown',e=>{if(!game?.active||game.over||game.execution)return;if(e.button===0)playerAttack();if(e.button===2&&!anakin.state.guardDisabled&&game.stamina>0){game.guard=true;game.guardDir=combatDirectionFromMouse();game.guardStarted=performance.now();}});
-renderer.domElement.addEventListener('pointerup',e=>{if(!game?.active)return;if(e.button===2)game.guard=false;});
-renderer.domElement.addEventListener('contextmenu',e=>{if(game?.active)e.preventDefault();});
+ui.startBtn.addEventListener('click',startGame);ui.qualityBtn.addEventListener('click',setQuality);ui.rematchBtn.addEventListener('click',resetDuel);ui.pauseBtn.addEventListener('click',()=>togglePause());ui.resumeBtn.addEventListener('click',()=>togglePause(false));ui.restartBtn.addEventListener('click',()=>{togglePause(false);resetDuel();});
+function tryPlayerAttack(){const now=performance.now(),dir=directionFromPointer();if(game.playerMove&&now<game.playerRecoveryEnd-115){game.queuedDir=dir;ui.comboText.textContent='ATTACK QUEUED';return;}const move=selectPlayerMove(dir);if(startPlayerMove(move))game.queuedDir=null;}
+renderer.domElement.addEventListener('pointermove',e=>{game.mouseX=clamp((e.clientX/innerWidth)*2-1,-1,1);game.mouseY=clamp((e.clientY/innerHeight)*2-1,-1,1);const d=directionFromPointer();game.guardDir=d;if(!game.playerMove||performance.now()>game.playerRecoveryEnd)game.attackDir=d;});
+renderer.domElement.addEventListener('pointerdown',e=>{if(!game.active||game.paused||game.over||game.execution)return;if(e.button===0)tryPlayerAttack();if(e.button===2&&!anakin.state.guardDisabled&&game.stamina>0&&(!game.playerMove||performance.now()>game.playerActiveEnd)){game.guard=true;game.guardDir=directionFromPointer();game.guardStarted=performance.now();}});
+renderer.domElement.addEventListener('pointerup',e=>{if(e.button===2)game.guard=false;});renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
-  if(!game?.active)return;if(['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','KeyQ','KeyE','KeyX','KeyV','KeyR','KeyF'].includes(e.code))e.preventDefault();game.keys.add(e.code);
-  if(e.code==='Space'&&!game.guard&&!anakin.state.guardDisabled&&game.stamina>0){game.guard=true;game.guardDir=combatDirectionFromMouse();game.guardStarted=performance.now();}
-  if(e.repeat)return;if(e.code==='KeyQ')forcePush();else if(e.code==='KeyE')forceLeap();else if(e.code==='KeyX')djemSoFlurry();else if(e.code==='KeyV')becomeVader();else if(e.code==='KeyF')playerGuardBreak();else if(e.code==='ShiftLeft'||e.code==='ShiftRight')playerDodge();else if(e.code==='KeyR')resetDuel();
+  if(e.code==='Escape'){e.preventDefault();togglePause();return;}if(!game.active)return;if(['Space','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','KeyQ','KeyE','KeyX','KeyV','KeyF','KeyR'].includes(e.code))e.preventDefault();game.keys.add(e.code);if(game.paused)return;
+  if(e.code==='Space'&&!game.guard&&!anakin.state.guardDisabled&&game.stamina>0&&(!game.playerMove||performance.now()>game.playerActiveEnd)){game.guard=true;game.guardDir=directionFromPointer();game.guardStarted=performance.now();}
+  if(e.repeat)return;if(e.code==='KeyQ')forcePush();else if(e.code==='KeyE')forceLeap();else if(e.code==='KeyX')djemSoAssault();else if(e.code==='KeyV')becomeVader();else if(e.code==='KeyF')playerGuardBreak();else if(e.code==='ShiftLeft'||e.code==='ShiftRight')playerDodge();else if(e.code==='KeyR')resetDuel();
 });
-addEventListener('keyup',e=>{if(!game?.active)return;game.keys.delete(e.code);if(e.code==='Space')game.guard=false;});
+addEventListener('keyup',e=>{game.keys.delete(e.code);if(e.code==='Space')game.guard=false;});
+
+// ---------------------------------------------------------------------------
+// Camera, atmosphere, frame update
+// ---------------------------------------------------------------------------
+let idleAngle=.72;
+function updateCamera(dt,now){
+  if(!game.active){idleAngle+=dt*.07;const r=8.5;camera.position.lerp(new THREE.Vector3(Math.sin(idleAngle)*r,3.3,Math.cos(idleAngle)*r),.025);camera.lookAt(0,1.0,0);return;}
+  if(game.execution)return;
+  const p=anakin.root.position,e=obiwan.root.position,mid=V3A.copy(p).add(e).multiplyScalar(.5);mid.y=1.25;const back=V3B.copy(p).sub(e).setY(0);if(back.lengthSq()<.001)back.set(0,0,1);back.normalize();const right=V3C.set(back.z,0,-back.x);const dist=p.distanceTo(e);const desired=V3D.copy(p).addScaledVector(back,3.7+dist*.28).addScaledVector(right,1.95);desired.y=2.65+dist*.12;
+  if(game.cameraShake>0){desired.x+=(Math.random()-.5)*game.cameraShake;desired.y+=(Math.random()-.5)*game.cameraShake*.7;desired.z+=(Math.random()-.5)*game.cameraShake;game.cameraShake=Math.max(0,game.cameraShake-dt*.9);}
+  const k=1-Math.pow(.0015,dt);camera.position.lerp(desired,k);camera.fov=lerp(camera.fov,clamp(45+dist*1.3,46,53),.06);camera.updateProjectionMatrix();camera.lookAt(mid);
+}
+function updateAtmosphere(dt,now){
+  lavaMat.uniforms.uTime.value=now*.001;skyMat.uniforms.uTime.value=now*.001;for(const c of ENV.children){if(c.userData?.lavaFall&&c.material.uniforms)c.material.uniforms.uTime.value=now*.001;}
+  const a=ash.geometry.attributes.position,s=ash.userData.speed;for(let i=0;i<ashCount;i++){a.array[i*3+1]+=s[i]*dt;a.array[i*3]+=Math.sin(now*.0004+i)*dt*.05;if(a.array[i*3+1]>14)a.array[i*3+1]=-2;}a.needsUpdate=true;
+  for(const sm of smokeSprites){sm.position.y+=sm.userData.rise*dt;sm.position.x=sm.userData.baseX+Math.sin(now*.00017+sm.userData.phase)*1.15;if(sm.position.y>10)sm.position.y=-1;sm.material.rotation+=dt*.012;}
+  const m=new THREE.Matrix4(),p=new THREE.Vector3(),sc=new THREE.Vector3(),q=new THREE.Quaternion();for(let i=0;i<emberCount;i+=2){embers.getMatrixAt(i,m);m.decompose(p,q,sc);p.y+=dt*(.35+(i%9)*.045);p.x+=Math.sin(now*.001+i)*dt*.06;if(p.y>9)p.y=-1;m.compose(p,q,sc);embers.setMatrixAt(i,m);}embers.instanceMatrix.needsUpdate=true;
+  lavaKey.intensity=9.5+Math.sin(now*.003)*1.2+Math.sin(now*.009)*.45;lavaFill.intensity=6.7+Math.sin(now*.0024+1)*.9;
+}
+function updateFighterStates(dt,now){
+  if(game.playerMove&&game.queuedDir&&now>game.playerRecoveryEnd-105&&!game.guard){const q=game.queuedDir;game.queuedDir=null;game.playerMove=null;game.playerRecoveryEnd=0;const next=selectPlayerMove(q);startPlayerMove(next);}
+  if(game.playerMove&&now>game.playerRecoveryEnd){game.playerMove=null;game.playerActiveStart=game.playerActiveEnd=0;}
+  if(game.enemyMove&&now>game.enemyRecoveryEnd){game.enemyMove=null;game.enemyActiveStart=game.enemyActiveEnd=0;}
+  if(game.enemyGuard&&now>game.enemyGuardUntil)game.enemyGuard=false;
+  if(game.guard){game.stamina=Math.max(0,game.stamina-dt*3.1);if(game.stamina<=0){game.guard=false;game.playerStaggerUntil=now+400;toast('GUARD EXHAUSTED','#ffc36b');}}
+  else game.stamina=Math.min(100,game.stamina+dt*(game.vader?20:16));
+  game.enemyStamina=Math.min(100,game.enemyStamina+dt*(game.enemyGuard?6:(game.enemySith?18:14)));game.force=Math.min(100,game.force+dt*(game.vader?14:9));
+  if(now>game.comboExpire&&game.comboHistory.length){game.comboHistory=[];game.comboCount=0;}
+  if(!game.enemySith&&game.enemyRage>=100)becomeSithObiWan();
+  resolveArena(anakin.root.position);resolveArena(obiwan.root.position);resolveFighterSeparation();
+  updateIdleRig(anakin,now,false);updateIdleRig(obiwan,now,true);
+}
+function updateGame(dt,now){if(!game.active||game.paused)return;if(now<game.freezeUntil){updateFX(dt*.15);updateCamera(dt*.15,now);return;}if(!game.execution){updateLocomotion(dt,now);updateEnemyAI(now);updateSaberCombat(now,dt);updateFighterStates(dt,now);}updateDebris(dt);updateFX(dt);updateCamera(dt,now);updateHUD(now);}
 
 let last=performance.now();
-function animate(now){
-  requestAnimationFrame(animate);
-  const dt=Math.min(.04,(now-last)/1000);last=now;
-  if(!game?.active)controls.update();
-  if(tween)tween.update(now);
-  if(!game?.active)updateScan(now);
-  if(game?.active)updateGame(dt,now);else updateCombatFX(dt);
-  if(mustafar.visible){ mustafarSky.rotation.y += dt*.01; lava.material.map.offset.x += dt*.03; lava.material.map.offset.y += dt*.015; const e=mustafar.userData.embers; if(e){ const m=new THREE.Matrix4(),p0=new THREE.Vector3(); for(let i=0;i<e.count;i+=3){ e.getMatrixAt(i,m); p0.setFromMatrixPosition(m); p0.y += dt*(.45+(i%7)*.04); if(p0.y>10)p0.y=-1; m.setPosition(p0); e.setMatrixAt(i,m); } e.instanceMatrix.needsUpdate=true; } }
-  particles.rotation.y+=dt*.004;
-  composer.render();
-}
-requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);outlinePass.resolution.set(innerWidth,innerHeight);});
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.035,(now-last)/1000);last=now;updateAtmosphere(dt,now);if(game.active)updateGame(dt,now);else{updateFX(dt);updateCamera(dt,now);}updateTrails();composer.render();}
+requestAnimationFrame(frame);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);ssao.setSize?.(innerWidth,innerHeight);});
+
+// Initial pose and frame
+resetDuel();game.active=false;anakin.root.visible=true;obiwan.root.visible=true;ui.intro.classList.add('visible');

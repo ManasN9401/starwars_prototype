@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PET/CT Saber Duel — Anakin vs Obi-Wan</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Duel of Mustafar — Anakin vs Obi-Wan</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
   <script type="importmap">
@@ -17,123 +17,109 @@
   </script>
 </head>
 <body>
-  <div id="app"></div>
+  <main id="gameRoot">
+    <div id="app" aria-label="3D duel arena"></div>
 
-  <header class="hud top-left">
-    <div class="eyebrow"><span class="live-dot"></span> PET/CT SUITE // SABER DUEL EXPERIMENT</div>
-    <h1>High Ground</h1>
-    <div class="sub">Anakin vs Obi-Wan · procedural Three.js combat sandbox</div>
-  </header>
+    <header class="brand">
+      <div class="kicker"><span></span> FAN-MADE REAL-TIME DUEL</div>
+      <h1>DUEL OF MUSTAFAR</h1>
+      <p>Anakin Skywalker <i>vs</i> Obi-Wan Kenobi</p>
+    </header>
 
-  <div id="status" class="status-pill"><span></span> FREE EXPLORE</div>
-  <div id="hoverLabel" class="hover-label"></div>
-
-  <section id="gameHud" class="game-hud" aria-live="polite">
-    <div class="hud-row">
-      <div class="fighter-card player-card">
-        <div class="fighter-label"><span id="playerName">ANAKIN SKYWALKER</span><b id="playerHpText">100</b></div>
-        <div class="meter hp"><i id="playerHpBar"></i></div>
-        <div class="resource-line"><span>FORCE</span><div class="mini-meter"><i id="forceBar"></i></div><b id="forceText">100</b></div>
-        <div class="resource-line stamina-line"><span>STAMINA</span><div class="mini-meter"><i id="staminaBar"></i></div><b id="staminaText">100</b></div>
-        <div class="resource-line dark-line"><span>DARK SIDE</span><div class="mini-meter"><i id="darkBar"></i></div><b id="darkText">0</b></div>
+    <section id="hud" class="hud" aria-live="polite">
+      <div class="fighter player">
+        <div class="fighter-top"><b id="playerName">ANAKIN SKYWALKER</b><strong id="playerHpText">100</strong></div>
+        <div class="bar hp"><i id="playerHpBar"></i></div>
+        <div class="subbars">
+          <label>STAMINA <span id="staminaText">100</span><div><i id="staminaBar"></i></div></label>
+          <label>FORCE <span id="forceText">100</span><div><i id="forceBar"></i></div></label>
+          <label>DARK SIDE <span id="darkText">0</span><div class="dark"><i id="darkBar"></i></div></label>
+        </div>
       </div>
 
-      <div class="score-card">
-        <span>DUEL SCORE</span><strong id="scoreValue">000000</strong>
-        <small id="comboValue">COMBO ×1</small>
-        <em id="stanceValue">FORM V · DJEM SO</em>
+      <div class="center-hud">
+        <small id="roundLabel">LOCKED ON</small>
+        <strong id="moveName">DJEM SO</strong>
+        <div id="comboText">READY</div>
       </div>
 
-      <div class="fighter-card enemy-card">
-        <div class="fighter-label"><span id="enemyName">OBI-WAN KENOBI</span><b id="enemyHpText">100</b></div>
-        <div class="meter hp"><i id="enemyHpBar"></i></div>
-        <div class="resource-line enemy-rage-line"><span>FURY</span><div class="mini-meter"><i id="enemyRageBar"></i></div><b id="enemyRageText">0</b></div>
-        <div class="enemy-state" id="enemyState">SORESU GUARD</div>
+      <div class="fighter enemy">
+        <div class="fighter-top"><b id="enemyName">OBI-WAN KENOBI</b><strong id="enemyHpText">100</strong></div>
+        <div class="bar hp"><i id="enemyHpBar"></i></div>
+        <div class="subbars">
+          <label>STAMINA <span id="enemyStaminaText">100</span><div><i id="enemyStaminaBar"></i></div></label>
+          <label>FURY <span id="enemyRageText">0</span><div class="rage"><i id="enemyRageBar"></i></div></label>
+          <label>STATE <span id="enemyState">SORESU</span></label>
+        </div>
+      </div>
+    </section>
+
+    <div id="guardCompass" class="guard-compass" aria-hidden="true">
+      <button data-dir="top" tabindex="-1">▲</button>
+      <button data-dir="left" tabindex="-1">◀</button>
+      <button data-dir="right" tabindex="-1">▶</button>
+      <em id="guardLabel">RIGHT</em>
+    </div>
+
+    <div class="abilities" id="abilities">
+      <div><kbd>Q</kbd><span id="qName">Force Push</span><b id="qCd">READY</b></div>
+      <div><kbd>E</kbd><span id="eName">Force Leap</span><b id="eCd">READY</b></div>
+      <div><kbd>X</kbd><span id="xName">Djem So Assault</span><b id="xCd">READY</b></div>
+      <div><kbd>F</kbd><span>Guard Break</span><b>MELEE</b></div>
+      <div class="vader"><kbd>V</kbd><span id="vName">Become Vader</span><b id="vState">LOCKED</b></div>
+    </div>
+
+    <div id="combatReadout" class="combat-readout">
+      <span>ATTACK <b id="attackDir">RIGHT</b></span>
+      <span>GUARD <b id="guardDir">RIGHT</b></span>
+      <span id="collisionReadout">TRUE BLADE COLLISION</span>
+    </div>
+
+    <div id="toast" class="toast" aria-live="assertive"></div>
+    <div id="damageFlash" class="damage-flash"></div>
+    <div id="darkFlash" class="dark-flash"></div>
+    <div id="cinemaBars" class="cinema-bars"><i></i><b></b></div>
+
+    <div id="intro" class="intro visible">
+      <div class="intro-card">
+        <div class="intro-kicker">HIGH-FIDELITY PROCEDURAL WEBGL COMBAT DEMO</div>
+        <h2>Anakin vs Obi-Wan</h2>
+        <p>A standalone lock-on lightsaber duel with authored attack chains, real blade-position clashes, parries, guard breaks, dodges, entity collision, injuries, dismemberment, Force abilities and cinematic executions.</p>
+        <div class="control-grid">
+          <div><kbd>WASD</kbd><span>Move / circle</span></div>
+          <div><kbd>MOUSE</kbd><span>Choose top / left / right</span></div>
+          <div><kbd>LMB</kbd><span>Attack / continue combo</span></div>
+          <div><kbd>RMB</kbd><span>Guard / timed parry</span></div>
+          <div><kbd>SHIFT</kbd><span>Dodge</span></div>
+          <div><kbd>F</kbd><span>Guard break</span></div>
+          <div><kbd>Q · E · X</kbd><span>Force / special moves</span></div>
+          <div><kbd>V</kbd><span>Vader at full Dark Side</span></div>
+        </div>
+        <div class="intro-actions">
+          <button id="startBtn">BEGIN DUEL</button>
+          <button id="qualityBtn" class="secondary">CINEMATIC QUALITY</button>
+        </div>
+        <small>Unofficial fan-made technical demo. Procedural character models; no scanned actor likenesses or official game assets.</small>
       </div>
     </div>
 
-    <div class="ability-strip" aria-label="combat abilities">
-      <div><kbd>LMB</kbd><b>Directional Strike</b><span>mouse chooses top / left / right</span></div>
-      <div><kbd>RMB</kbd><b>Directional Guard</b><span>match the incoming side</span></div>
-      <div><kbd>Q</kbd><b id="abilityQ">Force Push</b><span id="coolQ">READY</span></div>
-      <div><kbd>E</kbd><b id="abilityE">Force Leap</b><span id="coolE">READY</span></div>
-      <div><kbd>X</kbd><b>Djem So Flurry</b><span id="coolX">READY</span></div>
-      <div><kbd>F</kbd><b>Guard Break</b><span>stagger defensive opponents</span></div>
-      <div class="vader-ability"><kbd>V</kbd><b id="vaderAbility">Become Vader</b><span id="vaderReady">LOCKED · 0%</span></div>
-    </div>
-
-    <div class="telemetry">
-      <span>BLADE SPEED <b id="speedValue">0.0</b> m/s</span>
-      <span id="guardState">GUARD RIGHT</span>
-      <span id="physicsState">TRUE BLADE INTERSECTION</span>
-      <span id="directionState">ATTACK RIGHT</span>
-      <span>MOVE <b>WASD</b> · DODGE <b>SHIFT</b> · BREAK <b>F</b></span>
-    </div>
-  </section>
-
-  <div id="reticle" class="reticle" aria-hidden="true"><span></span></div>
-  <div id="guardCompass" class="guard-compass" aria-hidden="true">
-    <i data-dir="top">▲</i><i data-dir="left">◀</i><i data-dir="right">▶</i>
-    <b id="guardCompassLabel">RIGHT</b>
-  </div>
-  <div id="gameToast" class="game-toast" aria-live="assertive"></div>
-  <div id="damageFlash" class="damage-flash"></div>
-  <div id="vaderFlash" class="vader-flash"></div>
-
-  <div id="startOverlay" class="start-overlay">
-    <div class="start-card">
-      <div class="start-kicker">UNOFFICIAL FAN-MADE TECH DEMO</div>
-      <h2>Anakin vs Obi-Wan</h2>
-      <p>The PET/CT suite becomes a lightsaber arena. You control Anakin with directional guard combat, true-location saber clashes, stamina, parries, guard breaks, dodges, Force abilities, executions, dismemberment, an unlockable Darth Vader transformation, and an answering Sith power-up for Obi-Wan.</p>
-      <div class="controls-grid">
-        <div><kbd>WASD</kbd><span>Move / circle</span></div>
-        <div><kbd>MOUSE</kbd><span>Choose strike / guard direction</span></div>
-        <div><kbd>LMB</kbd><span>Directional attack</span></div>
-        <div><kbd>RMB</kbd><span>Directional guard / parry</span></div>
-        <div><kbd>Q</kbd><span>Force Push</span></div>
-        <div><kbd>E</kbd><span>Force Leap</span></div>
-        <div><kbd>X</kbd><span>Djem So Flurry</span></div>
-        <div><kbd>F</kbd><span>Guard Break</span></div>
-        <div><kbd>SHIFT</kbd><span>Dodge / evade</span></div>
-        <div><kbd>V</kbd><span>Become Vader at 100%</span></div>
+    <div id="endPanel" class="end-panel">
+      <div>
+        <small id="endKicker">DUEL COMPLETE</small>
+        <h2 id="endTitle">VICTORY</h2>
+        <p id="endText">The duel is over.</p>
+        <button id="rematchBtn">REMATCH</button>
       </div>
-      <button id="startGameBtn" class="start-button">BEGIN THE DUEL</button>
-      <small>Audio is synthesized locally after you click. Character models are stylised procedural approximations, not scanned likenesses.</small>
     </div>
-  </div>
 
-  <nav class="toolbar explore-toolbar" aria-label="scene controls">
-    <button id="gameBtn" class="primary"><span class="btn-icon">⚔</span> Duel Obi-Wan</button>
-    <button id="tourBtn"><span class="btn-icon">▶</span> Guided tour</button>
-    <button id="scanBtn"><span class="btn-icon">◎</span> Run scan</button>
-    <button id="resetBtn"><span class="btn-icon">↺</span> Reset view</button>
-    <button id="wallsBtn"><span class="btn-icon">▣</span> Dollhouse</button>
-  </nav>
-
-  <div class="combat-toolbar">
-    <button id="restartDuelBtn"><span class="btn-icon">↺</span> Rematch</button>
-    <button id="exitGameBtn"><span class="btn-icon">◫</span> Explore room</button>
-  </div>
-
-  <aside id="panel" class="panel">
-    <button id="closePanel" class="close" aria-label="close">×</button>
-    <div class="panel-kicker">SYSTEM FOCUS</div>
-    <h2 id="panelTitle">PET/CT Scanner</h2>
-    <p id="panelText">Click an object in the suite to move the camera smoothly toward it.</p>
-    <div id="panelMeta" class="meta"></div>
-    <button id="panelAction" class="panel-action" hidden>Run scan sequence</button>
-  </aside>
-
-  <div class="object-dock" id="objectDock"></div>
-
-  <div class="corner-readout left-readout">
-    <div><span>SCENE</span><b>THREE.JS + ANIME.JS</b></div>
-    <div><span>COMBAT</span><b>CONTINUOUS SABER COLLISION</b></div>
-  </div>
-
-  <div class="footer-note">Unofficial fan-made technical demo · no affiliation with Lucasfilm or Disney</div>
-  <div id="vignette"></div>
-
+    <button id="pauseBtn" class="pause-btn" aria-label="Pause game">Ⅱ</button>
+    <div id="pausePanel" class="pause-panel">
+      <h2>PAUSED</h2>
+      <p>Press <b>Esc</b> to resume.</p>
+      <button id="resumeBtn">RESUME</button>
+      <button id="restartBtn" class="secondary">RESTART DUEL</button>
+    </div>
+  </main>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

@@ -1,43 +1,70 @@
-# PET/CT Saber Duel — Mustafar v5
+# Duel of Mustafar — Anakin vs Obi-Wan
 
-A procedural Three.js fan-made combat experiment built from the PET/CT room demo.
+Standalone fan-made WebGL combat experiment built with procedural Three.js geometry and Anime.js choreography.
 
-## Run
+This is a fresh game build rather than the PET/CT-room prototype. It contains no clinical-room scene.
 
-Windows: double-click `serve.bat`, then open `http://localhost:8000`.
+## Run on Windows
 
-macOS/Linux: run `./serve.sh`, then open `http://localhost:8000`.
+1. Extract the ZIP.
+2. Double-click `serve.bat`.
+3. Open `http://localhost:8000` in Chrome or Edge.
+4. Click **BEGIN DUEL**.
 
-The demo loads Three.js and Anime.js from jsDelivr, so internet access is required when the page starts.
+If `python` is not available from the command line, install Python 3 or run any other static HTTP server in the game folder.
 
-## Duel controls
+The build imports Three.js and Anime.js from jsDelivr, so an internet connection is needed when the page first loads.
 
-- **WASD** — lock-on movement / circle opponent
-- **Mouse** — choose top, left, or right attack/guard direction
-- **Left click** — directional saber attack / chained combo
-- **Right click** or **Space** — directional guard; match the incoming direction and clash location for a parry
-- **Shift** — stamina-based dodge with a brief invulnerability window
+## Controls
+
+- **WASD** — move / circle while locked on
+- **Mouse position** — select top, left, or right attack/guard direction
+- **Left mouse** — attack / continue an authored combo chain
+- **Right mouse** or **Space** — directional guard; a well-timed matching guard + real blade intersection produces a parry
+- **Shift** — dodge with a brief invulnerability window
 - **F** — guard break
 - **Q** — Force Push; becomes Force Choke as Vader
 - **E** — Force Leap / Sith Leap
-- **X** — Djem So Flurry / Vader Rage
-- **V** — transform into Darth Vader when the Dark Side meter is full
-- **R** — rematch
+- **X** — Djem So Assault / Vader Onslaught
+- **V** — transform into Darth Vader at full Dark Side
+- **R** — restart duel
+- **Esc** — pause
 
-## Combat changes in v5
+## Combat systems in this build
 
-- For Honor-inspired lock-on combat with three guard/attack directions: **top / left / right**.
-- Saber clashes are still spatial: the actual blade segments must intersect. A guard direction alone cannot magically block a blade that misses the saber.
-- Matching the incoming direction during a real blade clash enables a perfect parry.
-- Stamina governs attacks, dodges, guard breaks, and prolonged defense.
-- Guard breaks open defensive opponents.
-- Exact hit zones remain active, including immediate hand severing and automatic weapon transfer to the surviving hand.
-- Damaged/severed legs reduce mobility and produce limping.
-- Obi-Wan now has his own **Sith Lord power-up**. His Fury meter builds during combat; at full Fury or low health he becomes **Darth Kenobi**, gains health/stamina, a red saber, faster aggression, stronger counters, and Sith Drain.
-- Anakin can still transform into Darth Vader.
-- A lethal hit on Obi-Wan now triggers a cinematic execution/fatality sequence instead of an immediate generic fall. Sith Obi-Wan can also execute the player if he wins.
-- Mustafar-style volcanic environment, lava, embers, rock silhouettes, blood particles, limb detachment, and loose-object physics remain enabled.
+- Directional top/left/right guard and attack system.
+- Twelve Anakin/Vader authored saber moves with different wind-ups, contact windows, recoveries, reach, root motion, body rotation and damage profiles.
+- Five Obi-Wan/Sith authored attack families plus AI combo chaining.
+- Combo routing changes moves according to direction sequence instead of repeating one swing.
+- Queued attack input near recovery frames for smoother chains.
+- Exact saber segment-to-segment collision: a clash only occurs where the blades actually intersect.
+- Blade/body hit zones for hands, arms, legs, torso and head.
+- Immediate hand severing with automatic saber transfer to the surviving hand.
+- Arm/leg damage, severing and limping.
+- Entity collision: fighters repel each other and cannot walk through arena pylons or outside the fighting platform.
+- Stamina, guard exhaustion, guard breaks, dodges, hit stop, camera impact and spatial pushback.
+- Force abilities and Dark Side meter.
+- Darth Vader transformation.
+- Obi-Wan Fury system and Darth Kenobi / Sith Lord power-up.
+- Cinematic player and enemy executions.
+
+## Rendering / environment
+
+- Animated GLSL lava shader.
+- Shader sky dome and lava falls.
+- Procedural basalt platform with emissive fissures.
+- Industrial pylons, rails and pipes.
+- High-resolution soft shadows.
+- Screen-space ambient occlusion (SSAO).
+- Bloom for lightsabers, lava and sparks.
+- Animated ash, smoke and instanced embers.
+- Dynamic lava lighting and saber point lights.
+- Saber motion ribbons.
+- Cinematic lock-on camera and impact shake.
+- Cinematic/performance quality toggle on the title screen.
 
 ## Notes
 
-This is an unofficial technical/fan demo with stylised procedural character models. It does not use scanned actor likenesses or official game assets.
+This is an unofficial fan-made technical demo. The characters are stylised procedural models and do not use scanned actor likenesses, proprietary meshes, official animations, or game assets.
+
+Because all 3D character and environment geometry is generated at runtime, the visual ceiling is lower than a production game using professionally sculpted/rigged characters, motion-capture animation, authored PBR textures and a dedicated engine. The purpose of this build is to push a browser-only procedural pipeline as far as practical in a single package.
