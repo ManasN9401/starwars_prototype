@@ -111,6 +111,9 @@ for(let i=0;i<34;i++){
 }
 
 // Industrial pylons / gantries — also physical colliders
+// Each pylon owns cloned materials so camera occlusion fading never changes
+// the shared metal materials used elsewhere in the arena.
+const pylonOccluders=[];
 function addPylon(x,z,rot=0){
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;ENV.add(g);
   g.add(rbox(1.05,3.9,1.05,.08,MAT.metalDark,[0,1.85,0]));
@@ -118,6 +121,16 @@ function addPylon(x,z,rot=0){
   g.add(rbox(1.35,.18,1.35,.04,MAT.metal,[0,.18,0]));
   for(const sx of [-1,1]) for(const sz of [-1,1]) g.add(cyl(.065,.065,3.5,10,MAT.metal,[sx*.48,1.92,sz*.48]));
   const red=matStandard(0x4c0909,.32,.18,{emissive:0xff2716,emissiveIntensity:1.7});g.add(rbox(.42,.12,.12,.03,red,[0,2.65,.57]));
+  const fadeMeshes=[];
+  g.traverse(o=>{
+    if(!o.isMesh||!o.material)return;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    const clones=mats.map(m=>{const c=m.clone();c.transparent=true;c.opacity=1;c.depthWrite=true;c.userData={...(c.userData||{}),baseOpacity:1};return c;});
+    o.material=Array.isArray(o.material)?clones:clones[0];
+    o.userData.occlusionPylon=g;fadeMeshes.push(o);
+  });
+  g.userData.fadeMeshes=fadeMeshes;g.userData.fade=1;g.userData.fadeTarget=1;
+  pylonOccluders.push(g);
   arenaColliders.push({x,z,r:.78});
 }
 addPylon(-4.4,-3.65,.12); addPylon(4.55,-3.15,-.2); addPylon(-4.75,3.35,.18);
@@ -203,7 +216,8 @@ function makeGlowBlade(color){
 }
 function setBladeColor(saber,color){const d=saber.userData;d.color=color;d.glowMat.color.setHex(color);d.hazeMat.color.setHex(color);d.light.color.setHex(color);if(d.trailMat)d.trailMat.color.setHex(color);}
 
-function makeFaceDetail(group,skin,hairMat,beard=false){
+function makeFaceDetail(group,skin,hairMat,beard=false,opts={}){
+  const anakinStyle=opts.style==='anakin';
   const eyeMat=new THREE.MeshBasicMaterial({color:0x17130f});
   const sclera=matStandard(0xe2d7c8,.58,0);
   // eye sockets + eyes sit slightly inside the face instead of floating on it
@@ -214,21 +228,21 @@ function makeFaceDetail(group,skin,hairMat,beard=false){
   const re=sphere(.037,sclera,[.085,2.196,.273],14);re.scale.set(1.2,.68,.55);group.add(re);
   group.add(sphere(.021,eyeMat,[-.085,2.196,.298],10));group.add(sphere(.021,eyeMat,[.085,2.196,.298],10));
   // brows, nose bridge / tip, cheek planes, jaw, chin and ears
-  const browL=rbox(.145,.030,.030,.012,hairMat,[-.087,2.247,.275],[0,0,-.07]);group.add(browL);
-  const browR=rbox(.145,.030,.030,.012,hairMat,[.087,2.247,.275],[0,0,.07]);group.add(browR);
+  const browL=rbox(anakinStyle?.128:.145,.030,.030,.012,hairMat,[anakinStyle?-.082:-.087,anakinStyle?2.252:2.247,.275],[0,0,-.07]);group.add(browL);
+  const browR=rbox(anakinStyle?.128:.145,.030,.030,.012,hairMat,[anakinStyle?.082:.087,anakinStyle?2.252:2.247,.275],[0,0,.07]);group.add(browR);
   const bridge=cyl(.036,.047,.135,14,skin,[0,2.165,.270],[Math.PI/2,0,0]);group.add(bridge);
   const noseTip=sphere(.058,skin,[0,2.112,.305],14);noseTip.scale.set(.9,.75,1.0);group.add(noseTip);
   for(const sx of [-1,1]){
     // Obi-Wan uses a much leaner cheek plane: higher cheekbones, less lateral volume.
-    const cheekR=beard?.072:.095;
-    const cheek=sphere(cheekR,skin,[sx*(beard?.118:.128),beard?2.118:2.105,beard?.228:.225],18);
-    cheek.scale.set(beard?.88:1.2,beard?.52:.72,beard?.52:.68);group.add(cheek);
-    const ear=sphere(beard?.064:.068,skin,[sx*(beard?.278:.292),2.175,-.005],16);ear.scale.set(.52,1.08,.70);group.add(ear);
+    const cheekR=beard?.072:(anakinStyle?.078:.095);
+    const cheek=sphere(cheekR,skin,[sx*(beard?.118:(anakinStyle?.112:.128)),beard?2.118:(anakinStyle?2.098:2.105),beard?.228:(anakinStyle?.220:.225)],18);
+    cheek.scale.set(beard?.88:(anakinStyle?.92:1.2),beard?.52:(anakinStyle?.54:.72),beard?.52:(anakinStyle?.56:.68));group.add(cheek);
+    const ear=sphere(beard?.064:(anakinStyle?.060:.068),skin,[sx*(beard?.278:(anakinStyle?.282:.292)),anakinStyle?2.178:2.175,-.005],16);ear.scale.set(.52,1.08,.70);group.add(ear);
   }
-  const jaw=sphere(beard?.184:.205,skin,[0,beard?2.048:2.055,.018],22);
-  jaw.scale.set(beard?.91:1.10,beard?.55:.46,beard?.82:.86);group.add(jaw);
+  const jaw=sphere(beard?.184:(anakinStyle?.180:.205),skin,[0,beard?2.048:(anakinStyle?2.046:2.055),.018],22);
+  jaw.scale.set(beard?.91:(anakinStyle?.92:1.10),beard?.55:(anakinStyle?.42:.46),beard?.82:(anakinStyle?.80:.86));group.add(jaw);
   // Longer, narrower chin prevents the lower face reading as round.
-  const chin=sphere(beard?.076:.082,skin,[0,beard?1.982:1.994,.248],16);chin.scale.set(beard?.82:1.0,beard?.82:.65,beard?.66:.70);group.add(chin);
+  const chin=sphere(beard?.076:(anakinStyle?.074:.082),skin,[0,beard?1.982:(anakinStyle?1.988:1.994),.248],16);chin.scale.set(beard?.82:(anakinStyle?.88:1.0),beard?.82:(anakinStyle?.72:.65),beard?.66:(anakinStyle?.68:.70));group.add(chin);
   const lipMat=skin.clone();lipMat.color.offsetHSL(-.01,.06,-.08);
   group.add(rbox(beard?.112:.125,.018,.022,.009,lipMat,[0,2.055,.306]));
   if(beard){
@@ -259,6 +273,8 @@ function addFinger(hand,skin,x,z,len=.105,spread=0){
 function makeFighter(cfg){
   const root=new THREE.Group();world.add(root);
   const body=new THREE.Group();root.add(body);
+  const anakinStyle=cfg.hairStyle==='anakin';
+  if(cfg.slimBody){ body.scale.x=0.97; }
   const robe=matStandard(cfg.robe,.66,.025),robe2=matStandard(cfg.robe2,.72,.02),leather=matStandard(cfg.leather||0x493328,.62,.06),skin=matStandard(cfg.skin,.69,.0),hairMat=matStandard(cfg.hair,.80,.01),boot=matStandard(0x171413,.38,.24);
   const torsoRig=new THREE.Group();torsoRig.position.y=1.43;body.add(torsoRig);
   const torso=rbox(.80,.78,.43,.09,robe,[0,0,0]);torsoRig.add(torso);
@@ -294,12 +310,21 @@ function makeFighter(cfg){
   for(const sx of [-1,1])body.add(rbox(.18,.22,.11,.035,leather,[sx*.36,.95,.34],[0,sx*.18,0]));
   const neck=taperedLimb(.13,.15,.20,skin,[0,1.91,0],[0,0,0],18);body.add(neck);
   const neckBase=ellipsoid(.23,.10,.19,robe,[0,1.83,-.01],20);body.add(neckBase);
-  const head=sphere(.285,skin,[0,2.17,0],32);head.scale.set(cfg.beard?.94:1,cfg.beard?1.015:.97,cfg.beard?.89:.91);body.add(head);
-  const cranium=ellipsoid(cfg.beard?.245:.255,cfg.beard?.232:.225,cfg.beard?.238:.245,skin,[0,2.27,-.02],28);body.add(cranium);
-  const facePlane=ellipsoid(cfg.beard?.202:.225,cfg.beard?.218:.205,cfg.beard?.153:.165,skin,[0,cfg.beard?2.125:2.13,.105],24);body.add(facePlane);
-  const hair=sphere(.30,hairMat,[0,2.32,-.02],28);hair.scale.set(1.03,.40,.95);body.add(hair);
-  body.add(rbox(.48,.28,.18,.08,hairMat,[0,2.23,-.20]));
-  makeFaceDetail(body,skin,hairMat,cfg.beard);
+  const head=sphere(.285,skin,[0,2.17,0],32);head.scale.set(cfg.beard?.94:(anakinStyle?.93:1),cfg.beard?1.015:(anakinStyle?1.00:.97),cfg.beard?.89:(anakinStyle?.88:.91));body.add(head);
+  const cranium=ellipsoid(cfg.beard?.245:(anakinStyle?.242:.255),cfg.beard?.232:(anakinStyle?.235:.225),cfg.beard?.238:(anakinStyle?.228:.245),skin,[0,anakinStyle?2.275:2.27,-.02],28);body.add(cranium);
+  const facePlane=ellipsoid(cfg.beard?.202:(anakinStyle?.205:.225),cfg.beard?.218:(anakinStyle?.212:.205),cfg.beard?.153:(anakinStyle?.150:.165),skin,[0,cfg.beard?2.125:(anakinStyle?2.122:2.13),.105],24);body.add(facePlane);
+  let hair;
+  if(anakinStyle){
+    hair=ellipsoid(.235,.115,.205,hairMat,[0,2.355,-.03],28);body.add(hair);
+    body.add(rbox(.34,.14,.15,.05,hairMat,[0,2.28,-.17]));
+    body.add(rbox(.11,.22,.05,.03,hairMat,[-.16,2.23,.11],[0,0,-.16]));
+    body.add(rbox(.11,.22,.05,.03,hairMat,[.16,2.23,.11],[0,0,.16]));
+    body.add(rbox(.18,.06,.09,.03,hairMat,[0,2.30,.15]));
+  } else {
+    hair=sphere(.30,hairMat,[0,2.32,-.02],28);hair.scale.set(1.03,.40,.95);body.add(hair);
+    body.add(rbox(.48,.28,.18,.08,hairMat,[0,2.23,-.20]));
+  }
+  makeFaceDetail(body,skin,hairMat,cfg.beard,{style: anakinStyle ? 'anakin' : ''});
 
   const leftLeg=new THREE.Group();leftLeg.position.set(.20,.60,0);body.add(leftLeg);
   leftLeg.add(ellipsoid(.155,.30,.17,robe2,[0,.04,0],20));
@@ -385,7 +410,7 @@ function makeFighter(cfg){
   fighter.ragdoll={active:false,phase:'none',pivot:null,velocity:new THREE.Vector3(),angular:new THREE.Vector3(),jointVels:[],side:1,bounces:0,recoverAt:0,recoverDelay:1900,downY:-.72,impactSpeed:0};
   return fighter;
 }
-const anakin=makeFighter({name:'Anakin',mass:86,robe:0x3b3029,robe2:0x1f1b19,leather:0x4b3024,hair:0x4a3022,skin:0xc89878,saber:0x42bfff});
+const anakin=makeFighter({name:'Anakin',mass:84,robe:0x3b3029,robe2:0x1f1b19,leather:0x4b3024,hair:0x4a3022,skin:0xc89878,saber:0x42bfff,hairStyle:'anakin',slimBody:true});
 const obiwan=makeFighter({name:'Obi-Wan',mass:80,robe:0xcbbda6,robe2:0x81684f,leather:0x6d4b32,hair:0x8d6444,skin:0xca9e82,saber:0x68c8ff,beard:true});
 
 function makeSaberTrail(f,color){
@@ -1303,9 +1328,37 @@ addEventListener('keyup',e=>{game.keys.delete(e.code);if(e.code==='Space'){game.
 // Camera, atmosphere, frame update
 // ---------------------------------------------------------------------------
 let idleAngle=.72;
+const cameraOcclusionRay=new THREE.Raycaster();
+const cameraOcclusionTargets=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+function updateCameraOcclusion(dt){
+  if(!pylonOccluders.length)return;
+  const blocked=new Set();
+  const a=anakin.root.position,b=obiwan.root.position;
+  cameraOcclusionTargets[0].copy(a).setY(a.y+1.28);
+  cameraOcclusionTargets[1].copy(b).setY(b.y+1.28);
+  cameraOcclusionTargets[2].copy(a).lerp(b,.5).setY(Math.max(a.y,b.y)+1.18);
+  const origin=camera.position;
+  for(const target of cameraOcclusionTargets){
+    const dir=V3E.copy(target).sub(origin),maxDist=dir.length();if(maxDist<.05)continue;dir.divideScalar(maxDist);
+    cameraOcclusionRay.set(origin,dir);cameraOcclusionRay.near=.05;cameraOcclusionRay.far=Math.max(.05,maxDist-.18);
+    const meshes=[];for(const g of pylonOccluders)meshes.push(...g.userData.fadeMeshes);
+    const hits=cameraOcclusionRay.intersectObjects(meshes,false);
+    for(const hit of hits){const g=hit.object.userData.occlusionPylon;if(g)blocked.add(g);}
+  }
+  for(const g of pylonOccluders){
+    g.userData.fadeTarget=blocked.has(g)?.14:1;
+    const rate=blocked.has(g)?11:5.5;
+    const k=1-Math.exp(-rate*dt);g.userData.fade=lerp(g.userData.fade,g.userData.fadeTarget,k);
+    const alpha=g.userData.fade;
+    for(const m of g.userData.fadeMeshes){
+      const mats=Array.isArray(m.material)?m.material:[m.material];
+      for(const mat of mats){mat.opacity=alpha;mat.depthWrite=alpha>.92;}
+    }
+  }
+}
 function updateCamera(dt,now){
   if(!game.active){idleAngle+=dt*.07;const r=8.9;camera.position.lerp(new THREE.Vector3(Math.sin(idleAngle)*r,3.8,Math.cos(idleAngle)*r),.025);game.cineTarget.lerp(new THREE.Vector3(0,1.18,0),.08);camera.lookAt(game.cineTarget);return;}
-  if(game.execution){camera.lookAt(game.cineTarget);return;}
+  if(game.execution){camera.lookAt(game.cineTarget);updateCameraOcclusion(dt);return;}
   const p=anakin.root.position,e=obiwan.root.position,mid=V3A.copy(p).add(e).multiplyScalar(.5);
   const rag=anakin.ragdoll.active||obiwan.ragdoll.active, ass=game.assaultActive;
   mid.y=rag?1.02:(ass?1.52:1.34);
@@ -1316,7 +1369,7 @@ function updateCamera(dt,now){
   desired.y=(rag?4.35:(ass?3.62:3.38))+dist*.16;
   if(game.cameraShake>0){desired.x+=(Math.random()-.5)*game.cameraShake;desired.y+=(Math.random()-.5)*game.cameraShake*.7;desired.z+=(Math.random()-.5)*game.cameraShake;game.cameraShake=Math.max(0,game.cameraShake-dt*.9);}
   const posK=1-Math.pow(.0011,dt), lookK=1-Math.pow(.004,dt);camera.position.lerp(desired,posK);game.cineTarget.lerp(focus,lookK);
-  camera.fov=lerp(camera.fov,clamp(42+dist*1.05,43,50),.05);camera.updateProjectionMatrix();camera.lookAt(game.cineTarget);
+  camera.fov=lerp(camera.fov,clamp(42+dist*1.05,43,50),.05);camera.updateProjectionMatrix();camera.lookAt(game.cineTarget);updateCameraOcclusion(dt);
 }
 function updateAtmosphere(dt,now){
   lavaMat.uniforms.uTime.value=now*.001;skyMat.uniforms.uTime.value=now*.001;for(const c of ENV.children){if(c.userData?.lavaFall&&c.material.uniforms)c.material.uniforms.uTime.value=now*.001;}

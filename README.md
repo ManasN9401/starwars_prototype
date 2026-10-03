@@ -2,14 +2,13 @@
 
 
 
-## v1.14 — dismemberment rebalance
+## v1.16 — camera occlusion fading
 
-- Freeform saber health damage remains protected by the v1.13 anti-spam rules.
-- Limb severing now uses a separate cut-quality calculation based on blade speed, gesture energy and stroke travel.
-- Clean fast swipes deal substantially more arm/leg durability damage without proportionally increasing total HP damage.
-- Rapid chained swipes receive a severing penalty, so deliberate cuts remain the best way to dismember.
-- Arm, leg and hand hit volumes are slightly more forgiving.
-- High-quality limb contacts display **DEEP LIMB CUT** or **SEVERING CUT** feedback.
+- Industrial combat pylons now detect when they sit between the camera and Anakin/Obi-Wan.
+- Any blocking pylon smoothly fades to approximately 14% opacity instead of hiding the duel.
+- Three camera rays track Anakin, Obi-Wan and the midpoint of the fight, so partial obstructions are handled more reliably.
+- Pylons fade back to solid when the camera clears them.
+- The same system remains active during executions/cinematics.
 
 Standalone fan-made WebGL combat experiment built with procedural Three.js geometry and Anime.js choreography.
 
