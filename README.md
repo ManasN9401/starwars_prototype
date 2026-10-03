@@ -86,3 +86,14 @@ Because all 3D character and environment geometry is generated at runtime, the v
 - Attack animation now drives shoulder and elbow/forearm joints as well as the saber wrist pivot.
 - Guard and idle stances now keep the weapon arm visibly raised and animate the off hand instead of leaving both arms pinned to the sides.
 - Saber-hand transfer and limb reset logic updated for the articulated forearm hierarchy.
+
+## v1.3 physics / ability overhaul
+
+- Added recoverable full-body ragdoll states for Force Push and stamina-collapse knockdowns.
+- Ragdoll launch now has gravity, angular momentum, limb flail, arena-boundary response, floor impact, a short settle phase, and a multi-stage animated get-up back into combat.
+- Force Push now uses an articulated off-hand casting gesture, layered Force shockwaves, impact flashes, camera response, and a physical launch rather than a position teleport.
+- Guard Break now has an actual shove animation for the attacker and a multi-stage stagger reaction for the victim; an exhausted opponent can be knocked to the floor.
+- Force Leap is now target-aware: by default it traverses the arena and lands directly in front of Obi-Wan, followed by a landing strike when appropriate.
+- Hold **S while pressing E** to perform a bounded backward evasive Force Leap instead of closing distance.
+- Force Leap now has crouch/takeoff, airborne leg tuck, arm balance, landing compression and landing shockwave animation.
+- Camera framing widens automatically during ragdoll launches and knockdowns so the airborne/fall motion stays readable.
