@@ -181,3 +181,13 @@ Obi-Wan now has a narrower, longer facial silhouette with reduced cheek volume, 
 - Moved the circular freeform position indicator from the centre of the screen to the bottom-left.
 - Added a faint centre crosshair with neutral, attack-prep/slash and guard state symbols.
 - The crosshair changes state instead of placing the large circular controller over the duel.
+
+## v1.13 anti-spam freeform balance
+
+- A freeform swipe can now deal damage only once until the blade has physically reset away from the contact line.
+- Re-arming a strike requires a meaningful reverse/pull-away gesture, or a longer reset movement after a short recovery window.
+- Rapid click-release input cannot instantly bypass the reset gate.
+- Consecutive hits build swing fatigue and receive diminishing damage multipliers; deliberate pauses restore full damage.
+- Freeform damage scaling has been reduced slightly while keeping well-prepared high-speed cuts impactful.
+- Each successful manual hit now consumes additional stamina, making sustained spam progressively inefficient.
+- Blade clashes remain active during the reset phase, so the saber still physically interacts even when another damage event is not armed.
