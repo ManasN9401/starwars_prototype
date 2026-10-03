@@ -133,3 +133,14 @@ This remains a custom browser physics model rather than a full rigid-body engine
 - Added dedicated impact flashes, sparks, blood bursts, hit-stop, reaction animation, shockwaves and end-of-sequence hero/fall shots.
 - Fatalities now trigger for both normal and transformed versions of each fighter.
 - HUD/ability overlays dim automatically during executions and the letterbox bars are deeper for a stronger cinematic presentation.
+
+
+## v1.7 counter-combo / transformation shockwave / recovery grounding
+
+- Obi-Wan now has a dedicated **Soresu Breaker** special combo, upgraded to **Sith Breaker** after his Dark Side transformation.
+- The AI special closes to combat range, performs a compact cross-cut, a physical shoulder/pommel stagger, and an overhead finisher that launches Anakin into a short recoverable ragdoll.
+- The combo has its own stamina cost and cooldown, and is used as a neutral-state punish rather than replacing Obi-Wan's ordinary directional attacks.
+- Both **Darth Vader** and **Darth Kenobi** transformations now emit a physical Force shockwave that ragdolls the opposing fighter and clears space around the transformation.
+- Sith Obi-Wan's transformation can interrupt Anakin's Assault cinematic rather than allowing scheduled Assault hits to continue through the power-up.
+- Reworked ragdoll get-up grounding: the root is no longer tweened upward by guessed Y values during recovery. Instead, the torso/skirt/leg/head bounds are sampled every recovery frame and the root is corrected so the recovering body remains in contact with the arena floor.
+- Ragdoll camera/facing logic no longer rotates a fighter's root toward the opponent while that fighter is airborne or grounded.
