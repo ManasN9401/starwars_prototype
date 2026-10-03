@@ -105,3 +105,18 @@ Because all 3D character and environment geometry is generated at runtime, the v
 - **X: Djem So Assault / Vader Onslaught** is now a dedicated unblockable cinematic state instead of four ordinary attacks fired by timers.
 - During the Assault, Obi-Wan cannot attack, guard, parry, sidestep or start AI actions. Normal saber collision is temporarily suspended so the authored sequence remains clean and deterministic.
 - The Assault now closes range automatically and performs four distinct synchronized strikes with hit-stop, sparks, camera emphasis and victim reactions, ending in an overhead finisher.
+
+## v1.5 momentum / physics combat pass
+
+- Djem So Assault / Vader Onslaught now ends with a physical finisher launch: the fourth overhead strike transfers momentum into Obi-Wan, throws him backward into the recoverable ragdoll, produces a short tumble/impact/down phase, and then starts the get-up sequence.
+- The Assault finisher uses a deliberately short `720 ms` grounded recovery delay, substantially shorter than Force Push (`2200 ms`).
+- Normal lock-on locomotion now uses acceleration, horizontal velocity, drag and speed limits instead of directly adding a fixed position delta every frame.
+- Fighters have mass, collision radius, momentum and balance state. Vader becomes substantially heavier after transformation, while Sith Obi-Wan receives a smaller mass increase.
+- Fighter-vs-fighter overlap now resolves as a mass-aware impulse collision rather than position separation only.
+- Arena/pylon boundary contact damps and reflects incoming velocity instead of silently clamping all momentum.
+- Normal saber body hits transfer some blade velocity into the victim, with heavier attacks producing stronger physical pushback.
+- Saber clashes use relative blade velocity to push the fighters apart and physically deflect the weapon arms.
+- Guard Break adds real horizontal momentum on top of its authored stagger reaction; exhausted guard breaks can still transition into full ragdoll knockdown.
+- Dodges retain a small amount of exit momentum rather than stopping completely at the end of the animation.
+
+This remains a custom browser physics model rather than a full rigid-body engine. Authored saber animations provide intentional combat choreography, while locomotion, contact, momentum, knockback and ragdoll states are physically integrated around them.
