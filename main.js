@@ -545,9 +545,9 @@ function settleRagdoll(f,now){
 }
 
 const _groundLockBox=new THREE.Box3();
-function lockRecoveryToFloor(f,targetY=.015,strength=1){
+function lockRecoveryToFloor(f,targetY=.006,strength=1){
   _groundLockBox.makeEmpty();
-  const parts=[f.torsoRig,f.skirtRig,f.leftLeg,f.rightLeg,f.head].filter(part=>part&&part.visible!==false);
+  const parts=[f.torsoRig,f.skirtRig,f.leftLeg,f.rightLeg,f.head,f.leftArm,f.rightArm].filter(part=>part&&part.visible!==false);
   for(const part of parts){
     part.updateWorldMatrix(true,true);
     const b=new THREE.Box3().setFromObject(part);
@@ -555,7 +555,12 @@ function lockRecoveryToFloor(f,targetY=.015,strength=1){
   }
   if(!_groundLockBox.isEmpty()&&Number.isFinite(_groundLockBox.min.y)){
     const delta=targetY-_groundLockBox.min.y;
-    if(Math.abs(delta)<1.5)f.root.position.y+=delta*clamp(strength,0,1);
+    if(Math.abs(delta)<1.5){
+      // Recovery should remain in visible contact with the floor.  Use a strong,
+      // capped correction so the rig follows the changing lowest point without snapping.
+      const step=clamp(delta*clamp(strength,0,1),-.16,.16);
+      f.root.position.y+=step;
+    }
   }
 }
 function startGetUp(f,now){
@@ -563,7 +568,7 @@ function startGetUp(f,now){
   anime.remove(pivot.rotation);anime.remove(f.root.position);
   for(const n of [f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg])anime.remove(n.rotation);
   anime.remove(f.torsoRig.rotation);anime.remove(f.head.rotation);
-  lockRecoveryToFloor(f,.012,.55);
+  lockRecoveryToFloor(f,.004,.95);
   r.getupStart=now;r.getupDuration=r.backFall?1680:1580;
   // Snapshot the exact settled pose; the procedural recovery blends from this pose continuously,
   // avoiding the first-frame snap that made the old animation look mechanical.
@@ -595,9 +600,9 @@ function updateGetUpPose(f,now){
   for(const k of Object.keys(nodes))poseLerp(nodes[k],a[k],b[k],lt);
   // A small vertical compression during the knee/crouch phase sells weight transfer.
   const crouch=Math.sin(Math.PI*clamp((t-.28)/.60,0,1));f.body.position.y=-.055*crouch;
-  lockRecoveryToFloor(f,.012,.28);
+  lockRecoveryToFloor(f,.004,.92);
   if(t>=1){
-    f.body.position.y=0;restoreRagdollRig(f);const ts=performance.now();
+    f.body.position.y=0;lockRecoveryToFloor(f,.004,1);restoreRagdollRig(f);const ts=performance.now();
     const weaponArm=f.state.saberHand==='left'?f.leftArm:f.rightArm,weaponFore=f.state.saberHand==='left'?f.leftForearm:f.rightForearm;
     if(weaponArm&&weaponFore){weaponArm.rotation.x=-.18;weaponArm.rotation.z=(f.state.saberHand==='left'?-1:1)*.08;weaponFore.rotation.x=-.30;weaponFore.rotation.z=0;}
     if(f===anakin)game.playerStaggerUntil=ts+140;else{game.enemyStaggerUntil=ts+170;game.enemyBusyUntil=ts+360;}faceEachOther(ts);
@@ -1082,8 +1087,8 @@ function perfectParryRagdoll(parrier,victim,isPlayerParry=true){
   backward.normalize();
   // Align the victim to the defender so the ragdoll can tip over its heels on one clean axis.
   faceTarget(victim,parrier,1);victim.body.rotation.y=0;
-  const power=isPlayerParry?4.05:4.35;
-  const up=isPlayerParry ? .82 : .88;
+  const power=isPlayerParry?4.85:5.20;
+  const up=isPlayerParry ? .78 : .82;
   const color=isPlayerParry?0xcaf5ff:(game.enemySith?0xff4b59:0xe7f8ff);
   forceShockwave(victim.root.position.clone().add(new THREE.Vector3(0,.82,0)),color,.64);
   later(()=>beginRagdoll(victim,new THREE.Vector3(backward.x*power,up,backward.z*power),{recoverDelay:isPlayerParry?720:820,shake:.18,downY:-.70,strictLine:true,backFall:true,lineDir:backward.clone()}),34);

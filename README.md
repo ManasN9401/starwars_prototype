@@ -1,6 +1,6 @@
 # Duel of Mustafar Elite
 
-## v1.30 — Backward parry falls + recovery rebuild
+## v1.31 — Backward parry falls + recovery rebuild
 
 - Ordinary Force/finisher ragdolls still vary naturally, but perfect-parry knockdowns now use a dedicated straight-back fall: no sideways roll, no lateral launch, and no random bounce redirection.
 - Strict straight-back perfect-parry knockback still preserves its clean travel direction while allowing more natural body roll and limb motion.
@@ -302,3 +302,8 @@ If **Djem So Assault / Vader Onslaught (X)** delivers the killing blow, the duel
 - **Vader — Onslaught: Dark Verdict**: Force suspension, pull into a heavy cut, backhand turn, second Force hold, one-handed overhead finisher, straight Force throw and wide final hero shot.
 - The X-kill branch cancels the remaining normal assault timers immediately, so the execution begins cleanly from the lethal hit rather than overlapping the normal combo.
 - Existing self-clearance, saber-state synchronization, cinematic camera framing and execution ragdoll safeguards remain active throughout these sequences.
+
+
+## v1.31 changes
+- Perfect-parry ragdolls travel farther straight backward with slightly less vertical lift.
+- Get-up recovery now uses a strong per-frame floor-contact constraint to prevent hovering above the arena.
