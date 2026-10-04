@@ -1,3 +1,12 @@
+
+## v1.22 — Predictive Soresu counter
+
+- Repeated left-right, up-down, diagonal, looped, same-direction, and repeating 2–4 stroke phrases are now detected directly.
+- Alternating side-to-side swipes build Obi-Wan's read much faster.
+- COUNTER STANCE uses a predictive saber interception corridor rather than relying on a tiny accidental clash.
+- Very predictable repeated strokes become deterministic counters at close saber range.
+- A successful Soresu counter resets most of the read so varied attacks remain viable.
+
 # Duel of Mustafar Elite v1.21 — Stability & Cinematic Rig Fixes
 
 ## v1.21 fixes
