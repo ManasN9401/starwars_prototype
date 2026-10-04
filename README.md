@@ -1,5 +1,14 @@
 # Duel of Mustafar Elite
 
+## v1.33 — Saber choreography + Force Push recovery
+
+- Reduced Force Push ground recovery from ~2.2 seconds to ~1.1 seconds after the ragdoll settles.
+- Rebuilt cinematic saber guidance in world space: execution blades now aim through real high/low/left/right points around the opponent instead of relying only on wrist Euler angles.
+- Cinematic diagonal, cross and overhead cuts now keep the blade on a coherent cutting plane even while the torso and shoulder are moving.
+- Shoulder/elbow motion remains articulated, but the wrist/blade path is constrained independently so the saber is less likely to be held backwards, sideways, or through the wielder.
+- Removed cinematic Euler clamping that could twist an otherwise correctly aimed blade onto the wrong plane.
+- Retained body/self-clearance, now applied primarily through shoulder and elbow correction so it does not fight the blade target.
+
 ## v1.32 — Cinematic animation overhaul
 
 - Reworked cinematic saber choreography so the shoulder leads, elbow follows, and wrist/saber completes each strike instead of the whole arm rotating as one rigid unit.

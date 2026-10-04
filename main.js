@@ -1268,7 +1268,7 @@ function forcePush(){stopManualSaber(false);
   anime({targets:offArm.rotation,keyframes:[{x:-.15,z:0,duration:70},{x:-1.32,z:0,duration:150},{x:-.15,z:0,duration:190}],easing:'easeOutCubic'});anime({targets:offFore.rotation,keyframes:[{x:-.2,duration:70},{x:-.12,duration:150},{x:-.25,duration:190}],easing:'easeOutCubic'});
   const dir=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0);if(dir.lengthSq()<.001)dir.set(0,0,-1);dir.normalize();const horizontal=5.4+clamp((3.6-dist)*.45,0,1.2);const impulse=new THREE.Vector3(dir.x*horizontal,4.35,dir.z*horizontal);
   const origin=anakin.root.position.clone().add(new THREE.Vector3(0,1.15,0));forceShockwave(origin,0x91e6ff,1.25);later(()=>forceShockwave(obiwan.root.position.clone().add(new THREE.Vector3(0,.65,0)),0x73cfff,.72),110);sfx('force',1.35);toast('FORCE PUSH','#b9efff','FORCE KNOCKDOWN');
-  later(()=>beginRagdoll(obiwan,impulse,{recoverDelay:2200,shake:.24}),105);
+  later(()=>beginRagdoll(obiwan,impulse,{recoverDelay:1120,shake:.24}),105);
 }
 function forceChoke(){
   stopManualSaber(false);
@@ -1543,52 +1543,85 @@ function executionImpact(point,color=0xffe6cf,power=1.25,blood=10){
 }
 function enforceCinematicWeaponClearance(f){
   if(!f||f.ragdoll?.active||!syncSaberVisual(f))return;
-  const arm=f.state.saberHand==='left'?f.leftArm:f.rightArm,fore=f.state.saberHand==='left'?f.leftForearm:f.rightForearm,p=f.saberPivot.rotation,outward=f.state.saberHand==='left'?1:-1;
-  arm.rotation.x=clamp(arm.rotation.x,-1.18,.62);arm.rotation.y=clamp(arm.rotation.y,-.60,.60);arm.rotation.z=clamp(arm.rotation.z,-1.02,1.02);
-  fore.rotation.x=clamp(fore.rotation.x,-1.22,.70);fore.rotation.y=clamp(fore.rotation.y,-.58,.58);fore.rotation.z=clamp(fore.rotation.z,-1.04,1.04);
-  p.x=clamp(p.x,-1.16,.70);p.y=clamp(p.y,-.72,.72);p.z=clamp(p.z,-1.08,1.08);
+  const arm=f.state.saberHand==='left'?f.leftArm:f.rightArm,fore=f.state.saberHand==='left'?f.leftForearm:f.rightForearm,outward=f.state.saberHand==='left'?1:-1;
+  arm.rotation.x=clamp(arm.rotation.x,-1.14,.58);arm.rotation.y=clamp(arm.rotation.y,-.56,.56);arm.rotation.z=clamp(arm.rotation.z,-.96,.96);
+  fore.rotation.x=clamp(fore.rotation.x,-1.18,.64);fore.rotation.y=clamp(fore.rotation.y,-.52,.52);fore.rotation.z=clamp(fore.rotation.z,-.98,.98);
+  // Do not clamp saberPivot Euler angles here. Cinematic strikes aim the blade in
+  // world space, and Euler clamping can twist a correctly aimed blade onto the wrong plane.
   const a=new THREE.Vector3(),b=new THREE.Vector3(),chest=worldPoint(f.markers.chest,new THREE.Vector3()),pelvis=worldPoint(f.markers.pelvis,new THREE.Vector3());saberSegment(f,a,b);
-  const dc=pointSegmentDistance(a,b,chest),dp=pointSegmentDistance(a,b,pelvis),danger=Math.max(0,.34-Math.min(dc,dp));
-  const hand=f.state.saberHand==='left'?f.leftHand:f.rightHand,hp=worldPoint(hand,new THREE.Vector3()),handDanger=Math.max(0,.31-hp.distanceTo(chest)),correction=clamp(danger*2.6+handDanger*2.2,0,.34);
-  if(correction>0){arm.rotation.z=lerp(arm.rotation.z,outward*Math.max(.28,Math.abs(arm.rotation.z)),correction);fore.rotation.z=lerp(fore.rotation.z,outward*Math.max(.22,Math.abs(fore.rotation.z)),correction*.86);p.z=clamp(p.z+outward*correction*.24,-1.08,1.08);}
+  const dc=pointSegmentDistance(a,b,chest),dp=pointSegmentDistance(a,b,pelvis),danger=Math.max(0,.35-Math.min(dc,dp));
+  const hand=f.state.saberHand==='left'?f.leftHand:f.rightHand,hp=worldPoint(hand,new THREE.Vector3()),handDanger=Math.max(0,.30-hp.distanceTo(chest)),correction=clamp(danger*2.8+handDanger*2.0,0,.38);
+  if(correction>0){
+    arm.rotation.z=lerp(arm.rotation.z,outward*Math.max(.34,Math.abs(arm.rotation.z)),correction);
+    arm.rotation.y=lerp(arm.rotation.y,outward*.10,correction*.35);
+    fore.rotation.z=lerp(fore.rotation.z,outward*Math.max(.25,Math.abs(fore.rotation.z)),correction*.90);
+  }
 }
+
 function resetExecutionPose(f){
   cancelAnimations(f); f.root.rotation.x=f.root.rotation.z=0; f.body.rotation.set(0,0,0); f.body.position.y=0;
   f.torsoRig.rotation.set(0,0,0); f.leftArm.rotation.set(0,0,0); f.rightArm.rotation.set(0,0,0);
   f.leftForearm.rotation.set(0,0,0); f.rightForearm.rotation.set(0,0,0); f.leftLeg.rotation.set(0,0,0); f.rightLeg.rotation.set(0,0,0);
 }
+function cinematicBladeAim(f,targetWorld,strength=.56){
+  if(!f?.saberPivot?.parent)return;
+  const parent=f.saberPivot.parent;parent.updateWorldMatrix(true,false);
+  const local=parent.worldToLocal(targetWorld.clone()),dir=local.sub(f.saberPivot.position);
+  if(dir.lengthSq()<1e-5)return;
+  dir.normalize();
+  // The blade extends along local -Y from the hilt mount.
+  const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0),dir);
+  f.saberPivot.quaternion.slerp(q,clamp(strength,.05,1));
+}
+function cinematicBladeTargetPoint(f,raw,target){
+  const attacker=f.root.position,targetPos=target.root.position;
+  const forward=new THREE.Vector3().subVectors(targetPos,attacker).setY(0);if(forward.lengthSq()<1e-5)forward.set(0,0,-1);forward.normalize();
+  const right=new THREE.Vector3(forward.z,0,-forward.x),chest=worldPoint(target.markers.chest,new THREE.Vector3());
+  // raw.z defines the lateral cutting side; raw.x defines high/low blade presentation.
+  const lateral=clamp((raw.z??0)*.68,-.78,.78),vertical=clamp(-(raw.x??0)*.72,-.62,.98),depth=clamp((raw.y??0)*.14,-.10,.10);
+  return chest.clone().addScaledVector(right,lateral).add(new THREE.Vector3(0,vertical,0)).addScaledVector(forward,depth);
+}
+function cinematicBladeRawFromCurrent(f,target){
+  const tip=worldPoint(f.saber.userData.tip,new THREE.Vector3()),chest=worldPoint(target.markers.chest,new THREE.Vector3());
+  const forward=new THREE.Vector3().subVectors(target.root.position,f.root.position).setY(0);if(forward.lengthSq()<1e-5)forward.set(0,0,-1);forward.normalize();
+  const right=new THREE.Vector3(forward.z,0,-forward.x),d=tip.sub(chest);
+  return {x:clamp(-d.y/.72,-1.34,.82),z:clamp(d.dot(right)/.68,-1.08,1.08),y:clamp(d.dot(forward)/.14,-.55,.55)};
+}
 function animateExecutionWeapon(f,keyframes,total=850){
-  const arm=f.state.saberHand==='left'?f.leftArm:f.rightArm,
+  const target=f===anakin?obiwan:anakin,
+        arm=f.state.saberHand==='left'?f.leftArm:f.rightArm,
         fore=f.state.saberHand==='left'?f.leftForearm:f.rightForearm,
         off=f.state.saberHand==='left'?f.rightArm:f.leftArm,
         offFore=f.state.saberHand==='left'?f.rightForearm:f.leftForearm,
-        p=f.saberPivot.rotation,mirror=f.state.saberHand==='left'?-1:1;
-  const raw=keyframes||[
+        mirror=f.state.saberHand==='left'?-1:1;
+  const raw=(keyframes||[
     {x:-.62,z:-.72*mirror,duration:total*.30},{x:.25,z:.55*mirror,duration:total*.28},{x:-.15,z:-.92*mirror,duration:total*.42}
-  ];
-  const k=raw.map(v=>({x:clamp(v.x??0,-1.12,.66),z:clamp(v.z??0,-1.02,1.02),y:clamp(v.y??0,-.55,.55),duration:v.duration}));
-  const first=k[0],last=k[k.length-1],swingSide=Math.sign((last.z-first.z)*mirror)||1;
+  ]).map(v=>({x:clamp(v.x??0,-1.34,.82),z:clamp(v.z??0,-1.08,1.08),y:clamp(v.y??0,-.55,.55),duration:v.duration}));
+  const first=raw[0],last=raw[raw.length-1],swingSide=Math.sign((last.z-first.z)*mirror)||1;
   const intensity=clamp((Math.abs(last.x-first.x)+Math.abs(last.z-first.z))*.55,.45,1.35);
-  for(const node of [arm,fore,off,offFore])anime.remove(node.rotation);anime.remove(p);anime.remove(f.body.position);anime.remove(f.head.rotation);anime.remove(f.leftLeg.rotation);anime.remove(f.rightLeg.rotation);
+  for(const node of [arm,fore,off,offFore])anime.remove(node.rotation);anime.remove(f.saberPivot.rotation);anime.remove(f.saberPivot.quaternion);anime.remove(f.body.position);anime.remove(f.head.rotation);anime.remove(f.leftLeg.rotation);anime.remove(f.rightLeg.rotation);
 
-  // Shoulder leads, elbow follows, wrist carries the final blade path.  Keeping those
-  // amplitudes different prevents the whole arm behaving like one rigid lever.
-  anime({targets:arm.rotation,keyframes:k.map(v=>({x:clamp(v.x*.48-.08,-.78,.38),y:v.y*.22,z:clamp(v.z*.43,-.68,.68),duration:v.duration})),easing:'easeInOutSine'});
-  anime({targets:fore.rotation,keyframes:k.map(v=>({x:clamp(v.x*.72-.14,-1.02,.48),y:v.y*.16,z:clamp(v.z*.58,-.82,.82),duration:v.duration})),easing:'easeInOutCubic'});
-  anime({targets:p,keyframes:k,easing:'easeInOutQuart'});
+  // Articulated body motion provides weight; the blade path itself is independently
+  // constrained through real points around the opponent so cuts remain correctly oriented.
+  anime({targets:arm.rotation,keyframes:raw.map(v=>({x:clamp(v.x*.42-.10,-.74,.32),y:v.y*.18,z:clamp(v.z*.38,-.62,.62),duration:v.duration})),easing:'easeInOutSine'});
+  anime({targets:fore.rotation,keyframes:raw.map(v=>({x:clamp(v.x*.63-.18,-.98,.40),y:v.y*.12,z:clamp(v.z*.48,-.72,.72),duration:v.duration})),easing:'easeInOutCubic'});
+  anime({targets:off.rotation,keyframes:raw.map(v=>({x:-.18-Math.abs(v.x)*.10,y:-v.y*.08,z:clamp(-Math.sign(v.z||swingSide)*(.10+.065*Math.abs(v.z))*mirror,-.32,.32),duration:v.duration})),easing:'easeInOutSine'});
+  anime({targets:offFore.rotation,keyframes:raw.map(v=>({x:-.30-Math.abs(v.x)*.065,y:0,z:clamp(Math.sign(v.z||swingSide)*.07*mirror,-.18,.18),duration:v.duration})),easing:'easeInOutSine'});
 
-  // The free arm counterbalances instead of hanging or crossing through the chest.
-  anime({targets:off.rotation,keyframes:k.map(v=>({x:-.18-Math.abs(v.x)*.12,y:-v.y*.10,z:clamp(-Math.sign(v.z||swingSide)*(.10+.08*Math.abs(v.z))*mirror,-.36,.36),duration:v.duration})),easing:'easeInOutSine'});
-  anime({targets:offFore.rotation,keyframes:k.map(v=>({x:-.30-Math.abs(v.x)*.08,y:0,z:clamp(Math.sign(v.z||swingSide)*.08*mirror,-.22,.22),duration:v.duration})),easing:'easeInOutSine'});
+  const current=cinematicBladeRawFromCurrent(f,target),proxy={x:current.x,z:current.z,y:current.y};
+  f._cineBladeProxy=proxy;
+  anime({targets:proxy,keyframes:raw.map(v=>({x:v.x,z:v.z,y:v.y,duration:v.duration,easing:'easeInOutQuart'})),easing:'linear',update:()=>{
+    if(f.ragdoll?.active)return;
+    cinematicBladeAim(f,cinematicBladeTargetPoint(f,proxy,target),.52);
+  },complete:()=>{cinematicBladeAim(f,cinematicBladeTargetPoint(f,last,target),.72);}});
 
-  // Small weight shift through the hips/feet gives cinematic strikes a planted base.
-  const d1=Math.max(90,total*.32),d2=Math.max(120,total*.40),d3=Math.max(90,total-d1-d2);
-  const lead=swingSide*mirror;
-  anime({targets:f.body.position,keyframes:[{y:-.025*intensity,duration:d1},{y:-.055*intensity,duration:d2},{y:0,duration:d3}],easing:'easeInOutSine'});
-  anime({targets:f.leftLeg.rotation,keyframes:[{x:lead>0?.16:-.10,z:-lead*.025,duration:d1},{x:lead>0?.24:-.16,z:-lead*.035,duration:d2},{x:0,z:0,duration:d3}],easing:'easeInOutSine'});
-  anime({targets:f.rightLeg.rotation,keyframes:[{x:lead<0?.16:-.10,z:lead*.025,duration:d1},{x:lead<0?.24:-.16,z:lead*.035,duration:d2},{x:0,z:0,duration:d3}],easing:'easeInOutSine'});
-  anime({targets:f.head.rotation,keyframes:[{x:-.025,y:swingSide*.035,duration:d1},{x:.02,y:-swingSide*.025,duration:d2},{x:0,y:0,duration:d3}],easing:'easeInOutSine'});
+  const d1=Math.max(90,total*.32),d2=Math.max(120,total*.40),d3=Math.max(90,total-d1-d2),lead=swingSide*mirror;
+  anime({targets:f.body.position,keyframes:[{y:-.020*intensity,duration:d1},{y:-.050*intensity,duration:d2},{y:0,duration:d3}],easing:'easeInOutSine'});
+  anime({targets:f.leftLeg.rotation,keyframes:[{x:lead>0?.14:-.08,z:-lead*.020,duration:d1},{x:lead>0?.22:-.14,z:-lead*.030,duration:d2},{x:0,z:0,duration:d3}],easing:'easeInOutSine'});
+  anime({targets:f.rightLeg.rotation,keyframes:[{x:lead<0?.14:-.08,z:lead*.020,duration:d1},{x:lead<0?.22:-.14,z:lead*.030,duration:d2},{x:0,z:0,duration:d3}],easing:'easeInOutSine'});
+  anime({targets:f.head.rotation,keyframes:[{x:-.02,y:swingSide*.030,duration:d1},{x:.015,y:-swingSide*.020,duration:d2},{x:0,y:0,duration:d3}],easing:'easeInOutSine'});
 }
+
 function executionVictimRecoil(f,side=1,heavy=false){
   const total=heavy?720:470,impact=heavy?130:95,recover=total-impact;
   f.reactionUntil=performance.now()+total;
@@ -1809,7 +1842,7 @@ function beginAnakinAssaultExecution(){
   later(()=>{
     const flank=obiwan.root.position.clone().addScaledVector(right,.65).addScaledVector(to,-.72);resolveArena(flank,.54);anime({targets:anakin.root.position,x:flank.x,z:flank.z,duration:520,easing:'easeInOutCubic'});
     const focus=obiwan.root.position.clone().add(new THREE.Vector3(0,.9,0));cineShot(anakin.root.position.clone().addScaledVector(to,-3.2).addScaledVector(right,-1.4).add(new THREE.Vector3(0,2.35,0)),focus,560);
-    anime({targets:anakin.saberPivot.rotation,x:-1.18,z:.18,duration:420,easing:'easeOutQuad'});
+    const prepTarget=worldPoint(obiwan.markers.head,new THREE.Vector3()).add(new THREE.Vector3(0,.28,0));cinematicBladeAim(anakin,prepTarget,.78);
   },2560);
   // Beat 5 — rising reversal into a final overhead cleave, with two camera beats.
   later(()=>{
