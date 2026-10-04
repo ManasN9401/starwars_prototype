@@ -392,3 +392,20 @@
   .portrait-shell{grid-template-columns:52px minmax(0,1fr) 46px!important;gap:7px!important}
   .player-leap-slot{padding-left:5px}.player-leap-slot .ability-tile{width:42px}.player-leap-slot .ability-icon{width:40px;height:40px}.player-leap-slot svg{width:21px;height:21px}.player-leap-slot .ability-name{display:none}
 }
+
+/* v1.40 LAN multiplayer status */
+.lan-status{position:absolute;z-index:18;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid rgba(255,255,255,.14);background:rgba(8,10,13,.72);backdrop-filter:blur(10px);box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:9px;letter-spacing:.12em;pointer-events:none;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+.lan-status .lan-dot{width:7px;height:7px;border-radius:50%;background:#777;box-shadow:0 0 10px rgba(255,255,255,.15)}
+.lan-status b{font-size:10px;color:#f3f7f9}.lan-status em{font-style:normal;color:#a9b8c2}.lan-status small{color:#8fc7e8;font-size:8px}
+.lan-status[data-role="p1"] .lan-dot{background:#63d7ff;box-shadow:0 0 12px rgba(99,215,255,.65)}
+.lan-status[data-role="p2"] .lan-dot{background:#ff8c6b;box-shadow:0 0 12px rgba(255,140,107,.65)}
+.lan-status[data-role="spectator"] .lan-dot{background:#d6c779;box-shadow:0 0 12px rgba(214,199,121,.45)}
+.lan-lobby-card{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin:18px 0 8px;padding:14px 16px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.025)}
+.lan-lobby-card>span{display:grid;gap:4px}.lan-lobby-card>span:last-child{text-align:right}.lan-lobby-card b{font-size:10px;letter-spacing:.18em;color:#d9e8f0}.lan-lobby-card em{font-style:normal;font-size:12px;color:#88959e}.lan-lobby-card i{font-style:normal;color:#ff8a64;font-weight:900;letter-spacing:.16em}
+.lan-lobby-card .ready{color:#fff}
+#startBtn:disabled{opacity:.45;cursor:default;filter:saturate(.35)}
+body.net-p2 .player-panel{opacity:.72}
+body.net-p2 .boss-hud{filter:hue-rotate(170deg) saturate(.75)}
+body.net-p2 .ultimate-center,body.net-p2 .right-combat-hud{opacity:.58}
+body.net-p2 .telemetry-panel:after{content:"PLAYER 2 · OBI-WAN";display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:9px;letter-spacing:.18em;color:#ffb095}
+body.net-p1 .telemetry-panel:after{content:"PLAYER 1 · ANAKIN · PHYSICS HOST";display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:9px;letter-spacing:.18em;color:#8fdcff}

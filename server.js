@@ -1,0 +1,87 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+
+const PORT = Number(process.env.PORT || 8080);
+const ROOT = path.join(__dirname, 'public');
+const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+const MIME = {
+  '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
+  '.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg',
+  '.svg':'image/svg+xml','.ico':'image/x-icon','.wav':'audio/wav','.mp3':'audio/mpeg'
+};
+
+function safePath(urlPath){
+  const clean = decodeURIComponent((urlPath || '/').split('?')[0]);
+  const rel = clean === '/' ? 'index.html' : clean.replace(/^\/+/, '');
+  const file = path.normalize(path.join(ROOT, rel));
+  return file.startsWith(ROOT) ? file : null;
+}
+
+const server = http.createServer((req,res)=>{
+  const file = safePath(req.url);
+  if(!file){res.writeHead(403);return res.end('Forbidden');}
+  fs.stat(file,(err,st)=>{
+    if(err || !st.isFile()){res.writeHead(404);return res.end('Not found');}
+    res.writeHead(200,{'Content-Type':MIME[path.extname(file).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store'});
+    fs.createReadStream(file).pipe(res);
+  });
+});
+
+let nextId=1;
+const peers=new Map(); // socket -> {socket,id,role,buffer}
+function activeRole(role){for(const p of peers.values())if(!p.socket.destroyed&&p.role===role)return p;return null;}
+function players(){return {p1:activeRole('p1'),p2:activeRole('p2')};}
+function frame(payload,opcode=1){
+  const data=Buffer.from(payload);const n=data.length;
+  if(n<126){const h=Buffer.alloc(2);h[0]=0x80|opcode;h[1]=n;return Buffer.concat([h,data]);}
+  if(n<65536){const h=Buffer.alloc(4);h[0]=0x80|opcode;h[1]=126;h.writeUInt16BE(n,2);return Buffer.concat([h,data]);}
+  const h=Buffer.alloc(10);h[0]=0x80|opcode;h[1]=127;h.writeBigUInt64BE(BigInt(n),2);return Buffer.concat([h,data]);
+}
+function send(p,obj){if(!p||p.socket.destroyed)return;try{p.socket.write(frame(JSON.stringify(obj)));}catch{}}
+function broadcast(obj,predicate=()=>true){for(const p of peers.values())if(predicate(p))send(p,obj);}
+function lobby(){const {p1,p2}=players();broadcast({type:'lobby',p1:!!p1,p2:!!p2,p1Id:p1?.id||null,p2Id:p2?.id||null});}
+function removePeer(p){if(!p||!peers.has(p.socket))return;peers.delete(p.socket);if(p.role==='p1')broadcast({type:'host_left'});lobby();}
+function handleMessage(p,text){
+  let msg;try{msg=JSON.parse(text);}catch{return;}if(!msg||typeof msg.type!=='string')return;
+  if(p.role==='p2'&&msg.type==='input')broadcast({type:'remote_input',input:msg.input||{},seq:msg.seq||0},q=>q.role==='p1');
+  else if(p.role==='p1'&&msg.type==='snapshot')broadcast({type:'snapshot',snapshot:msg.snapshot},q=>q.role==='p2'||q.role==='spectator');
+  else if(p.role==='p1'&&msg.type==='match')broadcast({type:'match',action:msg.action||''},q=>q.role!=='p1');
+  else if(msg.type==='ping')send(p,{type:'pong',t:msg.t});
+}
+function parseFrames(p,chunk){
+  p.buffer=Buffer.concat([p.buffer,chunk]);
+  while(p.buffer.length>=2){
+    const b0=p.buffer[0],b1=p.buffer[1],opcode=b0&0x0f,masked=!!(b1&0x80);let len=b1&0x7f,off=2;
+    if(len===126){if(p.buffer.length<4)return;len=p.buffer.readUInt16BE(2);off=4;}
+    else if(len===127){if(p.buffer.length<10)return;const big=p.buffer.readBigUInt64BE(2);if(big>BigInt(Number.MAX_SAFE_INTEGER)){p.socket.destroy();return;}len=Number(big);off=10;}
+    const maskLen=masked?4:0;if(p.buffer.length<off+maskLen+len)return;
+    let payload=p.buffer.subarray(off+maskLen,off+maskLen+len);
+    if(masked){const mask=p.buffer.subarray(off,off+4),out=Buffer.alloc(len);for(let i=0;i<len;i++)out[i]=payload[i]^mask[i&3];payload=out;}
+    p.buffer=p.buffer.subarray(off+maskLen+len);
+    if(opcode===0x8){p.socket.end(frame('',0x8));removePeer(p);return;}
+    if(opcode===0x9){try{p.socket.write(frame(payload,0xA));}catch{};continue;}
+    if(opcode===0x1)handleMessage(p,payload.toString('utf8'));
+  }
+}
+
+server.on('upgrade',(req,socket)=>{
+  if((req.url||'').split('?')[0]!=='/ws'){socket.destroy();return;}
+  const key=req.headers['sec-websocket-key'];if(!key){socket.destroy();return;}
+  const accept=crypto.createHash('sha1').update(key+GUID).digest('base64');
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+accept+'\r\n\r\n');
+  const {p1,p2}=players();const role=!p1?'p1':(!p2?'p2':'spectator');const p={socket,id:nextId++,role,buffer:Buffer.alloc(0)};peers.set(socket,p);
+  send(p,{type:'hello',id:p.id,role});lobby();
+  socket.on('data',chunk=>parseFrames(p,chunk));socket.on('end',()=>removePeer(p));socket.on('close',()=>removePeer(p));socket.on('error',()=>removePeer(p));
+});
+
+server.on('error',err=>{if(err.code==='EADDRINUSE'){console.error(`\nPort ${PORT} is already in use. Close the other server or start with a different PORT.\n`);process.exit(1);}throw err;});
+
+server.listen(PORT,'0.0.0.0',()=>{
+  const ips=[];for(const group of Object.values(os.networkInterfaces()))for(const n of group||[])if(n.family==='IPv4'&&!n.internal)ips.push(n.address);
+  console.log('\nDuel of Mustafar v1.40 — LAN WebSocket Test');
+  console.log(`Host browser: http://localhost:${PORT}`);for(const ip of ips)console.log(`LAN join URL: http://${ip}:${PORT}`);
+  console.log('\nFirst browser = Player 1 / Anakin / physics host');console.log('Second browser = Player 2 / Obi-Wan');console.log('Additional browsers = spectators');console.log('\nPress Ctrl+C to stop.\n');
+});

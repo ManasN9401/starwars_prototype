@@ -20,6 +20,13 @@
   <main id="gameRoot">
     <div id="app" aria-label="3D duel arena"></div>
 
+    <div id="lanStatus" class="lan-status" data-role="offline">
+      <span class="lan-dot"></span>
+      <b id="lanRole">CONNECTING</b>
+      <em id="lanPeers">LAN</em>
+      <small id="lanPing">-- ms</small>
+    </div>
+
     <section id="hud" class="hud" aria-live="polite">
       <!-- Preserved top-right enemy panel for future team-battle HUD layouts. Hidden in the current duel layout. -->
       <div class="fighter enemy enemy-panel team-battle-panel">
@@ -178,9 +185,14 @@
 
     <div id="intro" class="intro visible">
       <div class="intro-card">
-        <div class="intro-kicker">HIGH-FIDELITY PROCEDURAL WEBGL COMBAT DEMO</div>
+        <div class="intro-kicker">LAN MULTIPLAYER · ACTIVE-RAGDOLL TEST</div>
         <h2>Anakin vs Obi-Wan</h2>
-        <p>A standalone lock-on lightsaber duel with direct freeform mouse-controlled saber motion, physical blade clashes, parries, guard breaks, dodges, entity collision, injuries, dismemberment, Force abilities and cinematic executions.</p>
+        <p id="introDescription">Two-player LAN test. The first browser becomes Anakin and runs the authoritative physics simulation; the second browser becomes Obi-Wan and sends its controls over WebSocket.</p>
+        <div class="lan-lobby-card">
+          <span><b>PLAYER 1</b><em id="lobbyP1">Waiting…</em></span>
+          <i>VS</i>
+          <span><b>PLAYER 2</b><em id="lobbyP2">Waiting…</em></span>
+        </div>
         <div class="control-grid">
           <div><kbd>WASD</kbd><span>Move / circle</span></div>
           <div><kbd>MOUSE</kbd><span>Aim the saber continuously</span></div>
@@ -192,10 +204,10 @@
           <div><kbd>V</kbd><span>Vader at full Dark Side</span></div>
         </div>
         <div class="intro-actions">
-          <button id="startBtn">BEGIN DUEL</button>
+          <button id="startBtn">WAITING FOR LAN</button>
           <button id="qualityBtn" class="secondary">CINEMATIC QUALITY</button>
         </div>
-        <small>Unofficial fan-made technical demo. Procedural character models; no scanned actor likenesses or official game assets.</small>
+        <small id="lanHint">Open this page on two devices using the LAN URL printed by START_LAN_GAME. First browser = Anakin; second = Obi-Wan.</small>
       </div>
     </div>
 
