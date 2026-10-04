@@ -234,13 +234,13 @@ function makeFaceDetail(group,skin,hairMat,beard=false,opts={}){
   const noseTip=sphere(.058,skin,[0,2.112,.305],14);noseTip.scale.set(.9,.75,1.0);group.add(noseTip);
   for(const sx of [-1,1]){
     // Obi-Wan uses a much leaner cheek plane: higher cheekbones, less lateral volume.
-    const cheekR=beard?.072:(anakinStyle?.078:.095);
+    const cheekR=beard?.072:(anakinStyle?.064:.095);
     const cheek=sphere(cheekR,skin,[sx*(beard?.118:(anakinStyle?.112:.128)),beard?2.118:(anakinStyle?2.098:2.105),beard?.228:(anakinStyle?.220:.225)],18);
-    cheek.scale.set(beard?.88:(anakinStyle?.92:1.2),beard?.52:(anakinStyle?.54:.72),beard?.52:(anakinStyle?.56:.68));group.add(cheek);
+    cheek.scale.set(beard?.88:(anakinStyle?.78:1.2),beard?.52:(anakinStyle?.48:.72),beard?.52:(anakinStyle?.50:.68));group.add(cheek);
     const ear=sphere(beard?.064:(anakinStyle?.060:.068),skin,[sx*(beard?.278:(anakinStyle?.282:.292)),anakinStyle?2.178:2.175,-.005],16);ear.scale.set(.52,1.08,.70);group.add(ear);
   }
-  const jaw=sphere(beard?.184:(anakinStyle?.180:.205),skin,[0,beard?2.048:(anakinStyle?2.046:2.055),.018],22);
-  jaw.scale.set(beard?.91:(anakinStyle?.92:1.10),beard?.55:(anakinStyle?.42:.46),beard?.82:(anakinStyle?.80:.86));group.add(jaw);
+  const jaw=sphere(beard?.184:(anakinStyle?.168:.205),skin,[0,beard?2.048:(anakinStyle?2.046:2.055),.018],22);
+  jaw.scale.set(beard?.91:(anakinStyle?.86:1.10),beard?.55:(anakinStyle?.45:.46),beard?.82:(anakinStyle?.76:.86));group.add(jaw);
   // Longer, narrower chin prevents the lower face reading as round.
   const chin=sphere(beard?.076:(anakinStyle?.074:.082),skin,[0,beard?1.982:(anakinStyle?1.988:1.994),.248],16);chin.scale.set(beard?.82:(anakinStyle?.88:1.0),beard?.82:(anakinStyle?.72:.65),beard?.66:(anakinStyle?.68:.70));group.add(chin);
   const lipMat=skin.clone();lipMat.color.offsetHSL(-.01,.06,-.08);
@@ -274,7 +274,7 @@ function makeFighter(cfg){
   const root=new THREE.Group();world.add(root);
   const body=new THREE.Group();root.add(body);
   const anakinStyle=cfg.hairStyle==='anakin';
-  if(cfg.slimBody){ body.scale.x=0.97; }
+  if(cfg.slimBody){ body.scale.set(.91,1.018,.95); }
   const robe=matStandard(cfg.robe,.66,.025),robe2=matStandard(cfg.robe2,.72,.02),leather=matStandard(cfg.leather||0x493328,.62,.06),skin=matStandard(cfg.skin,.69,.0),hairMat=matStandard(cfg.hair,.80,.01),boot=matStandard(0x171413,.38,.24);
   const torsoRig=new THREE.Group();torsoRig.position.y=1.43;body.add(torsoRig);
   const torso=rbox(.80,.78,.43,.09,robe,[0,0,0]);torsoRig.add(torso);
@@ -310,9 +310,9 @@ function makeFighter(cfg){
   for(const sx of [-1,1])body.add(rbox(.18,.22,.11,.035,leather,[sx*.36,.95,.34],[0,sx*.18,0]));
   const neck=taperedLimb(.13,.15,.20,skin,[0,1.91,0],[0,0,0],18);body.add(neck);
   const neckBase=ellipsoid(.23,.10,.19,robe,[0,1.83,-.01],20);body.add(neckBase);
-  const head=sphere(.285,skin,[0,2.17,0],32);head.scale.set(cfg.beard?.94:(anakinStyle?.93:1),cfg.beard?1.015:(anakinStyle?1.00:.97),cfg.beard?.89:(anakinStyle?.88:.91));body.add(head);
+  const head=sphere(.285,skin,[0,2.17,0],32);head.scale.set(cfg.beard?.94:(anakinStyle?.88:1),cfg.beard?1.015:(anakinStyle?1.015:.97),cfg.beard?.89:(anakinStyle?.86:.91));body.add(head);
   const cranium=ellipsoid(cfg.beard?.245:(anakinStyle?.242:.255),cfg.beard?.232:(anakinStyle?.235:.225),cfg.beard?.238:(anakinStyle?.228:.245),skin,[0,anakinStyle?2.275:2.27,-.02],28);body.add(cranium);
-  const facePlane=ellipsoid(cfg.beard?.202:(anakinStyle?.205:.225),cfg.beard?.218:(anakinStyle?.212:.205),cfg.beard?.153:(anakinStyle?.150:.165),skin,[0,cfg.beard?2.125:(anakinStyle?2.122:2.13),.105],24);body.add(facePlane);
+  const facePlane=ellipsoid(cfg.beard?.202:(anakinStyle?.188:.225),cfg.beard?.218:(anakinStyle?.218:.205),cfg.beard?.153:(anakinStyle?.145:.165),skin,[0,cfg.beard?2.125:(anakinStyle?2.122:2.13),.105],24);body.add(facePlane);
   let hair;
   if(anakinStyle){
     // Full, layered crown with visible volume above and behind the skull. The forehead stays open,
@@ -929,17 +929,31 @@ function beginPlayerGuard(){
 function endPlayerGuard(){game.guard=false;game.parryWindowUntil=0;document.body.classList.remove('manual-guard');}
 function perfectParryRagdoll(parrier,victim,isPlayerParry=true){
   if(victim.ragdoll?.active)return;
-  const away=V3E.copy(victim.root.position).sub(parrier.root.position).setY(0);if(away.lengthSq()<.001)away.set(0,0,isPlayerParry?-1:1);away.normalize();
-  const power=isPlayerParry?3.75:4.15,up=isPlayerParry?2.25:2.45;
+  // One clean reaction only: straight away from the parrier, or nearly on-the-spot
+  // when the fighters are already chest-to-chest. No lateral blade-velocity impulse.
+  if(victim.physics)victim.physics.velocity.set(0,0,0);
+  const away=V3E.copy(victim.root.position).sub(parrier.root.position).setY(0);
+  const spacing=away.length();
+  if(spacing<.001){
+    const yaw=parrier.root.rotation.y;
+    away.set(Math.sin(yaw),0,Math.cos(yaw));
+  }else away.divideScalar(spacing);
+  const close=spacing<1.28;
+  const power=close?(isPlayerParry?.65:.72):(isPlayerParry?2.85:3.05);
+  const up=close?(isPlayerParry?1.62:1.72):(isPlayerParry?1.82:1.95);
   const color=isPlayerParry?0xcaf5ff:(game.enemySith?0xff4b59:0xe7f8ff);
-  forceShockwave(victim.root.position.clone().add(new THREE.Vector3(0,.85,0)),color,.72);
-  later(()=>beginRagdoll(victim,new THREE.Vector3(away.x*power,up,away.z*power),{recoverDelay:isPlayerParry?760:880,shake:.22,downY:-.70}),38);
+  forceShockwave(victim.root.position.clone().add(new THREE.Vector3(0,.82,0)),color,.64);
+  later(()=>beginRagdoll(victim,new THREE.Vector3(away.x*power,up,away.z*power),{recoverDelay:isPlayerParry?720:820,shake:.18,downY:-.70}),34);
 }
 
 function blockClash(point,playerParry=false,enemyParry=false){
   sparkBurst(point,0xeafaff,26,1.1);flashLight(point,0xdff7ff,15);sfx('clash',1.0);hitStop(playerParry||enemyParry?80:45,.18);
-  const sep=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0);if(sep.lengthSq()>.001){sep.normalize();applyHorizontalImpulse(anakin,sep,-18);applyHorizontalImpulse(obiwan,sep,18);const relative=V3F.copy(game.playerBladeVelocity).sub(game.enemyBladeVelocity),impact=Math.min(42,relative.length()*.42);applyHorizontalImpulse(anakin,sep,-impact);applyHorizontalImpulse(obiwan,sep,impact);}
-  if(!playerParry&&!enemyParry){const side=Math.sign(game.playerBladeVelocity.x-game.enemyBladeVelocity.x)||1;deflectWeapon(anakin,-side,.85);deflectWeapon(obiwan,side,.85);}
+  // Normal clashes exchange momentum. Perfect parries skip this so their ragdoll
+  // response remains a clean straight-back/on-the-spot reaction.
+  if(!playerParry&&!enemyParry){
+    const sep=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0);if(sep.lengthSq()>.001){sep.normalize();applyHorizontalImpulse(anakin,sep,-18);applyHorizontalImpulse(obiwan,sep,18);const relative=V3F.copy(game.playerBladeVelocity).sub(game.enemyBladeVelocity),impact=Math.min(42,relative.length()*.42);applyHorizontalImpulse(anakin,sep,-impact);applyHorizontalImpulse(obiwan,sep,impact);}
+    const side=Math.sign(game.playerBladeVelocity.x-game.enemyBladeVelocity.x)||1;deflectWeapon(anakin,-side,.85);deflectWeapon(obiwan,side,.85);
+  }
   if(playerParry){
     game.parryWindowUntil=0;game.parryCooldownUntil=Math.max(game.parryCooldownUntil,performance.now()+760);game.stamina=Math.max(0,game.stamina-4);
     game.enemyStamina=Math.max(0,game.enemyStamina-25);game.enemyMove=null;game.enemyActiveStart=game.enemyActiveEnd=0;cancelAnimations(obiwan);
