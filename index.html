@@ -67,12 +67,42 @@
       <em id="guardLabel">FREEFORM</em>
     </div>
 
-    <div class="abilities" id="abilities">
-      <div><kbd>Q</kbd><span id="qName">Force Push</span><b id="qCd">READY</b></div>
-      <div><kbd>E</kbd><span id="eName">Force Leap</span><b id="eCd">READY</b></div>
-      <div><kbd>X</kbd><span id="xName">Djem So Assault · Unblockable</span><b id="xCd">READY</b></div>
-      <div><kbd>F</kbd><span>Guard Break · Stagger</span><b>MELEE</b></div>
-      <div class="vader"><kbd>V</kbd><span id="vName">Become Vader</span><b id="vState">LOCKED</b></div>
+    <div class="abilities apex-abilities" id="abilities" aria-label="Combat abilities">
+      <div class="ability-tile" id="abilityF" data-ability="f" style="--cd:0">
+        <div class="ability-icon">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 19h7l4-4 7 1-3 4-5 2-2 6-4-2 1-5H7z"/><path d="M8 15l4-7 4 2-3 5z"/></svg>
+          <i class="cooldown-sweep"></i><span class="ability-key">F</span><b id="fCd" class="cooldown-text">READY</b>
+        </div>
+        <span class="ability-name">Guard Break</span>
+      </div>
+      <div class="ability-tile" id="abilityQ" data-ability="q" style="--cd:0">
+        <div class="ability-icon">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 16h9"/><path d="M11 11l5 5-5 5"/><path d="M18 9c5 1 8 4 9 7-1 4-4 7-9 8"/></svg>
+          <i class="cooldown-sweep"></i><span class="ability-key">Q</span><b id="qCd" class="cooldown-text">READY</b>
+        </div>
+        <span id="qName" class="ability-name">Force Push</span>
+      </div>
+      <div class="ability-tile" id="abilityE" data-ability="e" style="--cd:0">
+        <div class="ability-icon">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 24c5-1 9-6 10-13"/><path d="M12 12l5-5 4 6"/><path d="M18 24h8"/></svg>
+          <i class="cooldown-sweep"></i><span class="ability-key">E</span><b id="eCd" class="cooldown-text">READY</b>
+        </div>
+        <span id="eName" class="ability-name">Force Leap</span>
+      </div>
+      <div class="ability-tile tactical" id="abilityX" data-ability="x" style="--cd:0">
+        <div class="ability-icon">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7l18 18"/><path d="M25 7L7 25"/><circle cx="16" cy="16" r="10"/></svg>
+          <i class="cooldown-sweep"></i><span class="ability-key">X</span><b id="xCd" class="cooldown-text">READY</b>
+        </div>
+        <span id="xName" class="ability-name">Djem So Assault</span>
+      </div>
+      <div class="ability-tile vader" id="abilityV" data-ability="v" style="--cd:1">
+        <div class="ability-icon">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 26l1-12 6-7 6 7 1 12"/><path d="M12 15h8l-1 8h-6z"/><path d="M13 18h6"/></svg>
+          <i class="cooldown-sweep"></i><span class="ability-key">V</span><b id="vState" class="cooldown-text">LOCKED</b>
+        </div>
+        <span id="vName" class="ability-name">Become Vader</span>
+      </div>
     </div>
 
     <div id="combatReadout" class="combat-readout">

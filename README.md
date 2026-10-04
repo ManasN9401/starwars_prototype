@@ -326,3 +326,10 @@ If **Djem So Assault / Vader Onslaught (X)** delivers the killing blow, the duel
 ## v1.31 changes
 - Perfect-parry ragdolls travel farther straight backward with slightly less vertical lift.
 - Get-up recovery now uses a strong per-frame floor-contact constraint to prevent hovering above the arena.
+
+
+## v1.34 HUD redesign
+- In-game ability controls moved from the bottom-center strip to a compact bottom-right tile cluster.
+- Grey icon squares use radial cooldown sweeps and numeric cooldown readouts.
+- Q/E/X/F/V each have a dedicated symbol, key badge, ready/cooling/locked state, and Vader transformation charge display.
+- Existing center combat reticle and bottom-left freeform saber indicator are unchanged.

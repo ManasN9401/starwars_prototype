@@ -47,3 +47,44 @@
 .combat-crosshair[data-state="parry"] .reticle-arm,.combat-crosshair[data-state="parry"] .reticle-core{background:rgba(222,252,255,1);box-shadow:0 0 10px rgba(85,225,255,.62)}
 .manual-swing .combat-crosshair{opacity:.80}.manual-guard .combat-crosshair{opacity:.76}
 @media(max-width:760px){.guard-compass.freeform-compass{left:14px!important;bottom:16px!important;transform:scale(.88)!important;transform-origin:left bottom!important}.combat-readout{left:126px!important;bottom:20px!important}.combat-crosshair{top:53%;transform:translate(-50%,-50%) scale(.94)}.combat-crosshair[data-state="attack"],.combat-crosshair[data-state="parry"]{transform:translate(-50%,-50%) scale(1.02)}}
+
+
+/* v1.34 — bottom-right ability HUD, compact cooldown tiles */
+.abilities.apex-abilities{
+  position:absolute;z-index:7;left:auto!important;right:24px;bottom:24px;transform:none!important;
+  width:auto!important;display:flex;align-items:flex-end;justify-content:flex-end;gap:8px;padding:0!important;
+  overflow:visible!important;pointer-events:none;opacity:0;transition:opacity .28s ease;
+}
+.game-live .abilities.apex-abilities{opacity:1}
+.abilities.apex-abilities .ability-tile{
+  --cd:0;--tile-accent:rgba(210,218,225,.9);
+  min-width:0!important;width:66px!important;display:flex!important;flex-direction:column;align-items:center;gap:5px;
+  padding:0!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;
+  color:#e8ebed;opacity:.94;transition:opacity .15s,transform .15s,filter .15s;
+}
+.abilities.apex-abilities .ability-icon{
+  position:relative;width:58px;height:58px;border:1px solid rgba(255,255,255,.17);border-radius:4px;
+  overflow:hidden;background:linear-gradient(150deg,rgba(78,82,86,.82),rgba(31,34,38,.92));
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.42),0 3px 13px rgba(0,0,0,.38);
+}
+.abilities.apex-abilities .tactical .ability-icon{width:64px;height:64px;border-color:rgba(255,214,145,.26)}
+.abilities.apex-abilities .vader .ability-icon{border-color:rgba(255,75,88,.30);background:linear-gradient(150deg,rgba(75,46,48,.86),rgba(29,27,31,.94))}
+.abilities.apex-abilities svg{position:absolute;left:50%;top:50%;width:31px;height:31px;transform:translate(-50%,-50%);fill:none;stroke:var(--tile-accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.87;filter:drop-shadow(0 1px 2px rgba(0,0,0,.65))}
+.abilities.apex-abilities .vader svg{--tile-accent:rgba(255,118,125,.94)}
+.abilities.apex-abilities .cooldown-sweep{position:absolute;inset:-1px;display:block!important;margin:0!important;pointer-events:none;background:conic-gradient(from -90deg,rgba(5,7,9,.86) calc(var(--cd)*1turn),transparent 0);transition:background .08s linear}
+.abilities.apex-abilities .ability-icon:after{content:"";position:absolute;inset:0;border-top:1px solid rgba(255,255,255,.11);background:linear-gradient(180deg,rgba(255,255,255,.035),transparent 42%);pointer-events:none}
+.abilities.apex-abilities .ability-key{position:absolute;z-index:3;left:4px;top:4px;min-width:16px;height:16px;padding:0 3px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.25);border-radius:2px;background:rgba(5,6,7,.78);color:#fff;font:800 9px/1 ui-monospace,SFMono-Regular,Consolas,monospace;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.abilities.apex-abilities .cooldown-text{position:absolute;z-index:4;left:50%;bottom:5px;transform:translateX(-50%);width:auto;margin:0!important;color:#f2f3f4;font:800 9px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.04em;text-shadow:0 1px 5px #000;white-space:nowrap}
+.abilities.apex-abilities .ability-name{display:block;max-width:72px;min-height:20px;text-align:center;color:rgba(231,235,238,.76);font-size:7px!important;line-height:1.2;letter-spacing:.08em!important;text-transform:uppercase;white-space:normal}
+.abilities.apex-abilities .ability-tile.ready .ability-icon{border-color:rgba(207,225,235,.38);box-shadow:inset 0 0 0 1px rgba(0,0,0,.38),0 0 13px rgba(175,215,235,.08),0 3px 13px rgba(0,0,0,.38)}
+.abilities.apex-abilities .ability-tile.ready .cooldown-text{color:#dff6ff}
+.abilities.apex-abilities .ability-tile.cooling{opacity:.70;filter:saturate(.72)}
+.abilities.apex-abilities .ability-tile.locked{opacity:.46;filter:grayscale(.65)}
+.abilities.apex-abilities .ability-tile.active{transform:translateY(-3px);filter:saturate(1.22)}
+.abilities.apex-abilities .ability-tile.active .ability-icon{border-color:rgba(255,92,105,.72);box-shadow:0 0 18px rgba(255,55,72,.22),inset 0 0 12px rgba(255,60,70,.09)}
+.execution .abilities.apex-abilities{opacity:.06!important}
+@media(max-width:760px){
+  .abilities.apex-abilities{right:10px;bottom:10px;gap:5px;transform:scale(.86)!important;transform-origin:right bottom!important}
+  .abilities.apex-abilities .ability-tile{width:58px!important}.abilities.apex-abilities .ability-icon{width:52px;height:52px}.abilities.apex-abilities .tactical .ability-icon{width:57px;height:57px}
+  .abilities.apex-abilities .ability-name{display:none}
+}
