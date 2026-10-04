@@ -413,8 +413,9 @@ function makeFighter(cfg){
   fighter.state={hands:{leftHand:true,rightHand:true},limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},saberHand:'right',attackDisabled:false,guardDisabled:false,limp:0};
   fighter.limbHp={leftArm:28,rightArm:32,leftLeg:34,rightLeg:34};fighter.reactionUntil=0;
   fighter.motion={stride:0,breath:0};
-  fighter.physics={velocity:new THREE.Vector3(),mass:cfg.mass||82,baseMass:cfg.mass||82,radius:.53,balance:1,groundDrag:8.5,accel:15,maxSpeed:2.55};
-  fighter.ragdoll={active:false,phase:'none',pivot:null,velocity:new THREE.Vector3(),angular:new THREE.Vector3(),jointVels:[],downJointTargets:[],side:1,bounces:0,recoverAt:0,recoverDelay:1900,downY:-.72,impactSpeed:0,strictLine:false,lineDir:new THREE.Vector3(),settleYaw:0,bounceElasticity:.18,limbDrag:.975,getupStart:0,getupDuration:0,getupVariant:0};
+  fighter.physics={velocity:new THREE.Vector3(),mass:cfg.mass||82,baseMass:cfg.mass||82,radius:.53,balance:1,groundDrag:7.2,accel:15,maxSpeed:2.55};
+  fighter.tabs={tiltX:0,tiltZ:0,velX:0,velZ:0,kickX:0,kickZ:0,wobbleSeed:Math.random()*20,impact:0,lastFall:0,limbKick:0,jointOffsets:new Map()};
+  fighter.ragdoll={active:false,phase:'none',pivot:null,velocity:new THREE.Vector3(),angular:new THREE.Vector3(),jointVels:[],downJointTargets:[],side:1,bounces:0,recoverAt:0,recoverDelay:1350,downY:-.72,impactSpeed:0,strictLine:false,lineDir:new THREE.Vector3(),settleYaw:0,bounceElasticity:.18,limbDrag:.975,getupStart:0,getupDuration:0,getupVariant:0};
   return fighter;
 }
 const anakin=makeFighter({name:'Anakin',mass:84,robe:0x3b3029,robe2:0x1f1b19,leather:0x4b3024,hair:0x4a3022,skin:0xc89878,saber:0x42bfff,hairStyle:'anakin',slimBody:true});
@@ -491,7 +492,7 @@ function restoreRagdollRig(f){
   const r=f.ragdoll;if(r.pivot){f.root.add(f.body);f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);r.pivot.parent?.remove(r.pivot);r.pivot=null;}
   f.root.position.y=0;f.root.rotation.x=0;f.root.rotation.z=0;
   for(const n of [f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg]){if(n)n.rotation.set(0,0,0);}
-  r.active=false;r.phase='none';r.velocity.set(0,0,0);r.angular.set(0,0,0);r.jointVels=[];r.downJointTargets=[];r.bounces=0;r.strictLine=false;r.backFall=false;r.lineDir.set(0,0,0);r.settleYaw=0;r.getupStart=0;r.getupDuration=0;r.getupPose0=null;if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=.72;}
+  r.active=false;r.phase='none';r.velocity.set(0,0,0);r.angular.set(0,0,0);r.jointVels=[];r.downJointTargets=[];r.bounces=0;r.strictLine=false;r.backFall=false;r.lineDir.set(0,0,0);r.settleYaw=0;r.getupStart=0;r.getupDuration=0;r.getupPose0=null;if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=.62;}if(f.tabs){f.tabs.tiltX=f.tabs.tiltZ=f.tabs.velX=f.tabs.velZ=f.tabs.kickX=f.tabs.kickZ=0;f.tabs.impact=0;f.tabs.jointOffsets?.clear?.();}
 }
 function forceEndRagdoll(f){if(f.ragdoll?.active||f.ragdoll?.pivot){anime.remove(f.ragdoll?.pivot?.rotation);anime.remove(f.root.position);restoreRagdollRig(f);}}
 function beginRagdoll(f,impulse,opts={}){
@@ -521,7 +522,7 @@ function beginRagdoll(f,impulse,opts={}){
     const hs=Math.hypot(r.velocity.x,r.velocity.z);if(hs>.05){const yaw=(Math.random()-.5)*.16,cs=Math.cos(yaw),sn=Math.sin(yaw),x=r.velocity.x,z=r.velocity.z;r.velocity.x=(x*cs-z*sn);r.velocity.z=(x*sn+z*cs);}
     r.velocity.y*=.88+Math.random()*.24;
   }
-  r.recoverDelay=(opts.recoverDelay??1900)+(opts.allowExecution?0:(Math.random()-.5)*120);r.downY=opts.downY??-.72;r.impactSpeed=0;
+  r.recoverDelay=(opts.recoverDelay??1150)+(opts.allowExecution?0:(Math.random()-.5)*160);r.downY=opts.downY??-.72;r.impactSpeed=0;
   const joints=[f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg].filter(Boolean);
   r.jointVels=joints.map((node,i)=>({node,vx:(Math.random()-.5)*(i<4?7.0:5.0),vy:(Math.random()-.5)*(i<4?4.2:2.8),vz:(Math.random()-.5)*(i<4?7.2:4.8)}));
   r.downJointTargets=[];
@@ -690,7 +691,15 @@ function applyZoneDamage(f,part,amount,point){if(part==='leftHand'||part==='righ
 function resetDamage(f){f.reactionUntil=0;f.state={hands:{leftHand:true,rightHand:true},limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},saberHand:'right',attackDisabled:false,guardDisabled:false,limp:0};f.limbHp={leftArm:28,rightArm:32,leftLeg:34,rightLeg:34};f.leftArm.visible=f.rightArm.visible=f.leftForearm.visible=f.rightForearm.visible=f.leftHand.visible=f.rightHand.visible=f.leftLeg.visible=f.rightLeg.visible=true;if(f.saberPivot.parent!==f.rightForearm){f.saberPivot.parent?.remove(f.saberPivot);f.rightForearm.add(f.saberPivot);}f.saberPivot.position.set(0,-.39,.055);f.saberPivot.visible=true;}
 
 function resolveArena(pos,r=.52){const d=Math.hypot(pos.x,pos.z),max=ARENA_RADIUS-r;if(d>max){pos.x*=max/d;pos.z*=max/d;}for(const c of arenaColliders){const dx=pos.x-c.x,dz=pos.z-c.z,dist=Math.hypot(dx,dz),need=r+c.r;if(dist<need&&dist>.0001){const k=(need-dist)/dist;pos.x+=dx*k;pos.z+=dz*k;}}}
-function applyPhysicsImpulse(f,impulse){if(!f?.physics||f.ragdoll?.active)return;f.physics.velocity.addScaledVector(impulse,1/Math.max(1,f.physics.mass));}
+function tabsTorque(f,dir,power=1){
+  if(!f?.tabs||f.ragdoll?.active)return;const n=V3D.copy(dir).setY(0);if(n.lengthSq()<.0001)return;n.normalize();
+  // local forward/right determine which way the active ragdoll tips.
+  const yaw=f.root.rotation.y,fx=Math.sin(yaw),fz=Math.cos(yaw),rx=fz,rz=-fx;
+  const forward=n.x*fx+n.z*fz,right=n.x*rx+n.z*rz;
+  f.tabs.velX+=forward*power*.018;f.tabs.velZ-=right*power*.022;f.tabs.kickX+=forward*power*.0028;f.tabs.kickZ-=right*power*.0032;
+  f.tabs.impact=Math.min(2.5,f.tabs.impact+power*.007);f.tabs.limbKick=Math.min(1.8,f.tabs.limbKick+power*.006);
+}
+function applyPhysicsImpulse(f,impulse){if(!f?.physics||f.ragdoll?.active)return;f.physics.velocity.addScaledVector(impulse,1/Math.max(1,f.physics.mass));tabsTorque(f,impulse,impulse.length());}
 function applyHorizontalImpulse(f,dir,power){const n=V3E.copy(dir).setY(0);if(n.lengthSq()<.0001)return;n.normalize();applyPhysicsImpulse(f,n.multiplyScalar(power));}
 function constrainFighterPhysics(f){
   const beforeX=f.root.position.x,beforeZ=f.root.position.z;resolveArena(f.root.position,f.physics?.radius||.53);
@@ -703,13 +712,70 @@ function resolveFighterSeparation(){
   const nx=dx/d,nz=dz/d,penetration=need-d,invA=1/anakin.physics.mass,invB=1/obiwan.physics.mass,invSum=invA+invB;
   const corr=Math.max(0,penetration-.01)*.86;pa.x-=nx*corr*(invA/invSum);pa.z-=nz*corr*(invA/invSum);pb.x+=nx*corr*(invB/invSum);pb.z+=nz*corr*(invB/invSum);
   const rvx=obiwan.physics.velocity.x-anakin.physics.velocity.x,rvz=obiwan.physics.velocity.z-anakin.physics.velocity.z,closing=rvx*nx+rvz*nz;
-  if(closing<0){const restitution=.12,j=-(1+restitution)*closing/invSum;anakin.physics.velocity.x-=j*nx*invA;anakin.physics.velocity.z-=j*nz*invA;obiwan.physics.velocity.x+=j*nx*invB;obiwan.physics.velocity.z+=j*nz*invB;}
+  if(closing<0){const restitution=.18,j=-(1+restitution)*closing/invSum;anakin.physics.velocity.x-=j*nx*invA;anakin.physics.velocity.z-=j*nz*invA;obiwan.physics.velocity.x+=j*nx*invB;obiwan.physics.velocity.z+=j*nz*invB;
+    const shove=Math.min(72,Math.abs(closing)*38+penetration*80);tabsTorque(anakin,new THREE.Vector3(-nx,0,-nz),shove);tabsTorque(obiwan,new THREE.Vector3(nx,0,nz),shove);anakin.physics.balance=Math.max(0,anakin.physics.balance-shove*.0022);obiwan.physics.balance=Math.max(0,obiwan.physics.balance-shove*.0022);
+  }
   constrainFighterPhysics(anakin);constrainFighterPhysics(obiwan);
 }
 function physicalHitImpulse(victim,attacker,amount,bladeVel=null,scale=1){
   if(victim.ragdoll?.active||!victim.physics)return;const away=V3F.copy(victim.root.position).sub(attacker.root.position).setY(0);if(away.lengthSq()<.001)away.set(0,0,1);away.normalize();
   let power=(55+amount*4.8)*scale;if(bladeVel){const tang=V3E.copy(bladeVel).setY(0);if(tang.lengthSq()>.01){tang.normalize();away.lerp(tang,.22).normalize();power+=Math.min(55,bladeVel.length()*1.2);}}
-  applyHorizontalImpulse(victim,away,power);victim.physics.balance=Math.max(0,victim.physics.balance-amount*.018*scale);
+  applyHorizontalImpulse(victim,away,power);victim.physics.balance=Math.max(0,victim.physics.balance-amount*.030*scale);tabsTorque(victim,away,power*(.65+amount*.018));
+  if(victim.tabs)victim.tabs.limbKick=Math.min(2,victim.tabs.limbKick+amount*.035);
+}
+
+
+// ---------------------------------------------------------------------------
+// Experimental v1.39 active-ragdoll battle layer (TABS-style test)
+// ---------------------------------------------------------------------------
+function tabsBeginFall(f,now,reason='IMPACT'){
+  if(f.ragdoll?.active||game.execution||game.assaultActive)return false;
+  if(now-(f.tabs?.lastFall||0)<900)return false;
+  const t=f.tabs||{};t.lastFall=now;
+  const v=f.physics?.velocity||new THREE.Vector3();
+  const planar=new THREE.Vector3(v.x,0,v.z);if(planar.length()<.25){const foe=f===anakin?obiwan:anakin;planar.copy(f.root.position).sub(foe.root.position).setY(0).normalize().multiplyScalar(1.0);} 
+  const impulse=new THREE.Vector3(planar.x*1.15,.75+Math.random()*.45,planar.z*1.15);
+  beginRagdoll(f,impulse,{recoverDelay:850+Math.random()*500,shake:.10,downY:-.72});
+  if(f.ragdoll){f.ragdoll.angular.x+=(t.tiltX||0)*3.4;f.ragdoll.angular.z+=(t.tiltZ||0)*3.4;}
+  if(f===anakin)ui.comboText.textContent='KNOCKED DOWN';else ui.enemyState.textContent='OFF BALANCE';
+  return true;
+}
+function updateTabsPhysics(f,dt,now,isEnemy=false){
+  if(!f?.tabs||f.ragdoll?.active||game.execution||game.assaultActive||(f===anakin&&game.forceLeapActive))return;
+  const t=f.tabs,p=f.physics;const foe=isEnemy?anakin:obiwan;
+  const speed=Math.hypot(p.velocity.x,p.velocity.z),yaw=f.root.rotation.y;
+  const fx=Math.sin(yaw),fz=Math.cos(yaw),rx=fz,rz=-fx;
+  const forward=p.velocity.x*fx+p.velocity.z*fz,right=p.velocity.x*rx+p.velocity.z*rz;
+  const instability=(1-clamp(p.balance,0,1));
+  const wobble=Math.sin(now*.005+t.wobbleSeed)*(.018+instability*.095)+Math.sin(now*.011+t.wobbleSeed*2.1)*.012;
+  const targetX=clamp(-forward*.055+t.kickX+wobble,-.58,.58);
+  const targetZ=clamp(-right*.075+t.kickZ+Math.sin(now*.0067+t.wobbleSeed)*(.014+instability*.075),-.62,.62);
+  // critically damped-ish active balance springs; low balance = softer controller.
+  const stiffness=34*(.34+.66*p.balance),damping=8.2*(.45+.55*p.balance);
+  t.velX+=(targetX-t.tiltX)*stiffness*dt;t.velZ+=(targetZ-t.tiltZ)*stiffness*dt;
+  t.velX*=Math.exp(-damping*dt);t.velZ*=Math.exp(-damping*dt);
+  t.tiltX+=t.velX*dt;t.tiltZ+=t.velZ*dt;
+  t.kickX*=Math.exp(-5.4*dt);t.kickZ*=Math.exp(-5.4*dt);t.impact*=Math.exp(-2.8*dt);t.limbKick*=Math.exp(-4.0*dt);
+  f.root.rotation.x=t.tiltX;f.root.rotation.z=t.tiltZ;
+  // Keep the feet visually near the floor while the whole active ragdoll leans.
+  f.root.position.y=Math.max(0,Math.min(.13,(Math.abs(t.tiltX)+Math.abs(t.tiltZ))*.085));
+  // Loose-jointed secondary motion layered over attack/idle poses.
+  const loose=.035+.12*instability+.055*t.limbKick;const nodes=[f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg,f.head];
+  // Remove last frame's additive physics offsets before applying the new ones.
+  for(const n of nodes){const o=t.jointOffsets.get(n);if(o){n.rotation.y-=o.y;n.rotation.z-=o.z;}}
+  for(let i=0;i<nodes.length;i++){
+    const n=nodes[i];if(!n||n.visible===false)continue;const amp=loose*(i<4?1:i<6?.65:.45);
+    const oy=Math.sin(now*.010+i+t.wobbleSeed)*amp*.18,oz=Math.sin(now*.013+i*1.4+t.wobbleSeed)*amp*.16;
+    n.rotation.y+=oy;n.rotation.z+=oz;t.jointOffsets.set(n,{y:oy,z:oz});
+  }
+  // Running, abrupt hits and low balance can topple the active ragdoll naturally.
+  const tilt=Math.hypot(t.tiltX,t.tiltZ);const fallScore=tilt+instability*.52+Math.max(0,speed-2.5)*.09+t.impact*.10;
+  if(fallScore>.72||p.balance<.055){tabsBeginFall(f,now,'BALANCE');return;}
+  // Active balance slowly returns, but not instantly.
+  p.balance=Math.min(1,p.balance+dt*(speed>.5?.075:.13));
+}
+function tabsSaberRecoil(attacker,defender,power=1){
+  if(attacker?.tabs&&!attacker.ragdoll.active){const d=V3A.copy(attacker.root.position).sub(defender.root.position).setY(0);tabsTorque(attacker,d,18*power);attacker.physics.balance=Math.max(.05,attacker.physics.balance-.018*power);}
 }
 
 // ---------------------------------------------------------------------------
@@ -1114,7 +1180,7 @@ function perfectParryGuardBreak(parrier,victim,isPlayerParry=true){
 }
 
 function blockClash(point,playerParry=false,enemyParry=false){
-  sparkBurst(point,0xeafaff,26,1.1);flashLight(point,0xdff7ff,15);sfx('clash',1.0);hitStop(playerParry||enemyParry?80:45,.18);
+  sparkBurst(point,0xeafaff,26,1.1);flashLight(point,0xdff7ff,15);sfx('clash',1.0);hitStop(playerParry||enemyParry?80:45,.18);tabsSaberRecoil(anakin,obiwan,playerParry?1.0:1.35);tabsSaberRecoil(obiwan,anakin,enemyParry?1.0:1.35);
   // Normal clashes exchange momentum. Perfect parries skip this so their ragdoll
   // response remains a clean straight-back/on-the-spot reaction.
   if(!playerParry&&!enemyParry){
@@ -2006,11 +2072,11 @@ function updateHUD(now=performance.now()){
   const vaderReady=game.dark>=100||game.vader;ui.vState.textContent=game.vader?'ACTIVE':game.dark>=100?'READY':`${Math.round(game.dark)}%`;ui.abilityV?.style.setProperty('--cd',game.vader?'0':(1-game.dark/100).toFixed(3));ui.abilityV?.classList.toggle('locked',!vaderReady);ui.abilityV?.classList.toggle('ready',game.dark>=100&&!game.vader);ui.abilityV?.classList.toggle('active',game.vader);
   ui.comboText.textContent=game.assaultActive?(game.assaultOwner==='enemy'?(anakin.ragdoll.active?'KNOCKED DOWN':'OBI-WAN COMBO'):(obiwan.ragdoll.active?'FINISHER KNOCKDOWN':'UNBLOCKABLE ASSAULT')):(game.manualSaber.active?(game.manualSaber.hitChain>1?`COMBO ×${game.manualSaber.hitChain}`:((now<game.manualSaber.prepUntil||game.manualSaber.strokeDistance<.018)?'ATTACK PREP':(game.manualSaber.swingEnergy>1.35?'SLASH':'MOVE TO CUT'))):(game.guard?'GUARD':(game.comboCount>1?`CHAIN ×${game.comboCount}`:'READY')));updateGuardUI(now);
 }
-function resetFighterVisual(f,player=false){forceEndRagdoll(f);resetDamage(f);cancelAnimations(f);if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=1;f.physics.mass=f.physics.baseMass;}f.root.rotation.set(0,0,0);f.root.position.y=0;f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);f.torsoRig.rotation.set(0,0,0);f.leftArm.rotation.set(0,0,0);f.rightArm.rotation.set(0,0,0);f.leftForearm.rotation.set(0,0,0);f.rightForearm.rotation.set(0,0,0);f.leftLeg.rotation.set(0,0,0);f.rightLeg.rotation.set(0,0,0);f.vader.visible=false;f.sith.visible=false;f.hair.visible=true;f.torso.material=f.robe;f.skirt.material=f.robe2;setBladeColor(f.saber,player?0x42bfff:0x68c8ff);}
+function resetFighterVisual(f,player=false){forceEndRagdoll(f);resetDamage(f);cancelAnimations(f);if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=1;f.physics.mass=f.physics.baseMass;}if(f.tabs){Object.assign(f.tabs,{tiltX:0,tiltZ:0,velX:0,velZ:0,kickX:0,kickZ:0,impact:0,limbKick:0});f.tabs.jointOffsets?.clear?.();}f.root.rotation.set(0,0,0);f.root.position.y=0;f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);f.torsoRig.rotation.set(0,0,0);f.leftArm.rotation.set(0,0,0);f.rightArm.rotation.set(0,0,0);f.leftForearm.rotation.set(0,0,0);f.rightForearm.rotation.set(0,0,0);f.leftLeg.rotation.set(0,0,0);f.rightLeg.rotation.set(0,0,0);f.vader.visible=false;f.sith.visible=false;f.hair.visible=true;f.torso.material=f.robe;f.skirt.material=f.robe2;setBladeColor(f.saber,player?0x42bfff:0x68c8ff);}
 function resetDuel(){
   clearTimers();for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
   ui.endPanel.classList.remove('visible');document.body.classList.remove('vader-mode','enemy-sith','execution','manual-swing','manual-guard');resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,vader:false,enemySith:false,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,stamina:100,enemyStamina:100,force:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,enemySpecialCooldown:0,cineVariant:'',forceLeapActive:false,forceLeapEnds:0,forceLeapBackward:false,parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0,enemyGuardBrokenUntil:0,playerGuardBrokenUntil:0,enemyChokeUntil:0,enemyChokeRecoveryUntil:0});game.cooldowns={q:0,e:0,x:0};Object.assign(game.manualSaber,{active:false,pointerId:null,prevX:game.mouseX,prevY:game.mouseY,controlX:game.mouseX*.68,controlY:game.mouseY*.68,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0});
-  game.cineTarget.set(0,1.25,0);anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,game.playerBasePrev,game.playerTipPrev);saberSegment(obiwan,game.enemyBasePrev,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';if(ui.playerTag)ui.playerTag.textContent='CHOSEN ONE';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap · S+E Backleap';ui.xName.textContent='Djem So Assault · Unblockable';ui.vName.textContent='Become Vader';ui.moveName.textContent='SABER COMBAT';ui.roundLabel.textContent='LOCKED ON';updateHUD();
+  game.cineTarget.set(0,1.25,0);anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,game.playerBasePrev,game.playerTipPrev);saberSegment(obiwan,game.enemyBasePrev,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';if(ui.playerTag)ui.playerTag.textContent='CHOSEN ONE';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap · S+E Backleap';ui.xName.textContent='Djem So Assault · Unblockable';ui.vName.textContent='Become Vader';ui.moveName.textContent='ACTIVE RAGDOLL';ui.roundLabel.textContent='PHYSICS TEST';updateHUD();
 }
 function startGame(){ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;resetDuel();camera.position.set(5.7,2.85,7.0);toast('DUEL','#fff0df','ANAKIN vs OBI-WAN');}
 function togglePause(force){if(!game.active||game.execution||game.over)return;game.paused=force??!game.paused;ui.pausePanel.classList.toggle('visible',game.paused);if(game.paused){game.keys.clear();game.guard=false;stopManualSaber(false);document.body.classList.remove('manual-guard');} }
@@ -2115,7 +2181,7 @@ function updateGame(dt,now){if(!game.active||game.paused)return;
   if(game.forceLeapActive&&now>game.forceLeapEnds){cancelForceLeap(true);game.playerStaggerUntil=Math.max(game.playerStaggerUntil,now+90);}
   if(now<game.freezeUntil){syncSaberVisual(anakin);syncSaberVisual(obiwan);updateFX(dt*.15);updateCamera(dt*.15,now);return;}
   updateRagdoll(anakin,dt,now);updateRagdoll(obiwan,dt,now);
-  if(!game.execution){updateLocomotion(dt,now);updateEnemyAI(now);updateFighterStates(dt,now);manualBladePose(dt,now);updateSaberCombat(now,dt);}else{syncSaberVisual(anakin);syncSaberVisual(obiwan);enforceCinematicWeaponClearance(anakin);enforceCinematicWeaponClearance(obiwan);}
+  if(!game.execution){updateLocomotion(dt,now);updateEnemyAI(now);updateFighterStates(dt,now);manualBladePose(dt,now);updateSaberCombat(now,dt);updateTabsPhysics(anakin,dt,now,false);updateTabsPhysics(obiwan,dt,now,true);}else{syncSaberVisual(anakin);syncSaberVisual(obiwan);enforceCinematicWeaponClearance(anakin);enforceCinematicWeaponClearance(obiwan);}
   if(game.assaultActive){enforceCinematicWeaponClearance(anakin);enforceCinematicWeaponClearance(obiwan);}
   updateDebris(dt);updateFX(dt);updateCamera(dt,now);updateHUD(now);
 }
