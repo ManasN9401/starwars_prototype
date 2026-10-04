@@ -1509,16 +1509,34 @@ function frameCinePosition(pos,target,minDist=3.9){
 }
 function frameCineTarget(target){ return target.clone().setY(Math.max(.95,target.y)); }
 function cineShot(pos,target,duration=520,easing='easeInOutCubic'){
-  const t=frameCineTarget(target), p=frameCinePosition(pos,t,4.15);
-  game.cineTarget.copy(t);
-  anime.remove(camera.position); anime.remove(game.cineTarget);
-  anime({targets:camera.position,x:p.x,y:p.y,z:p.z,duration,easing});
-  anime({targets:game.cineTarget,x:t.x,y:t.y,z:t.z,duration,easing});
+  const t=frameCineTarget(target), end=frameCinePosition(pos,t,4.15);
+  const startPos=camera.position.clone(), startTarget=game.cineTarget.clone();
+  const delta=end.clone().sub(startPos), dist=Math.max(.001,delta.length());
+  const dir=delta.clone().normalize(), lateral=new THREE.Vector3(-dir.z,0,dir.x);
+  const control=startPos.clone().lerp(end,.50).addScaledVector(lateral,Math.min(.70,dist*.075));
+  control.y+=Math.min(1.15,.38+dist*.10);
+  const proxy={t:0}, startFov=camera.fov, endFov=clamp(43.5+dist*.22,43.5,48.5);
+  if(game._cineCamProxy)anime.remove(game._cineCamProxy);
+  game._cineCamProxy=proxy; anime.remove(camera.position); anime.remove(game.cineTarget);
+  game.cineTarget.copy(startTarget);
+  anime({targets:proxy,t:1,duration,easing,update:()=>{
+    const u=clamp(proxy.t,0,1),v=1-u;
+    camera.position.set(
+      v*v*startPos.x+2*v*u*control.x+u*u*end.x,
+      v*v*startPos.y+2*v*u*control.y+u*u*end.y,
+      v*v*startPos.z+2*v*u*control.z+u*u*end.z
+    );
+    const lookEase=u*u*(3-2*u);
+    game.cineTarget.lerpVectors(startTarget,t,lookEase);
+    camera.fov=lerp(startFov,endFov,lookEase);camera.updateProjectionMatrix();
+    camera.lookAt(game.cineTarget);
+  },complete:()=>{camera.position.copy(end);game.cineTarget.copy(t);camera.fov=endFov;camera.updateProjectionMatrix();camera.lookAt(game.cineTarget);}});
 }
 function cineCut(pos,target){
+  if(game._cineCamProxy)anime.remove(game._cineCamProxy);
   const t=frameCineTarget(target), p=frameCinePosition(pos,t,4.0);
   anime.remove(camera.position); anime.remove(game.cineTarget);
-  camera.position.copy(p); game.cineTarget.copy(t); camera.lookAt(game.cineTarget);
+  camera.position.copy(p); game.cineTarget.copy(t);camera.fov=46;camera.updateProjectionMatrix();camera.lookAt(game.cineTarget);
 }
 function executionImpact(point,color=0xffe6cf,power=1.25,blood=10){
   sparkBurst(point,color,36,power); if(blood)bloodBurst(point,blood,power*.72); flashLight(point,color,26); sfx('clash',1.35); hitStop(88,.26);
@@ -1540,29 +1558,75 @@ function resetExecutionPose(f){
   f.leftForearm.rotation.set(0,0,0); f.rightForearm.rotation.set(0,0,0); f.leftLeg.rotation.set(0,0,0); f.rightLeg.rotation.set(0,0,0);
 }
 function animateExecutionWeapon(f,keyframes,total=850){
-  const arm=f.state.saberHand==='left'?f.leftArm:f.rightArm,fore=f.state.saberHand==='left'?f.leftForearm:f.rightForearm,p=f.saberPivot.rotation,mirror=f.state.saberHand==='left'?-1:1;
+  const arm=f.state.saberHand==='left'?f.leftArm:f.rightArm,
+        fore=f.state.saberHand==='left'?f.leftForearm:f.rightForearm,
+        off=f.state.saberHand==='left'?f.rightArm:f.leftArm,
+        offFore=f.state.saberHand==='left'?f.rightForearm:f.leftForearm,
+        p=f.saberPivot.rotation,mirror=f.state.saberHand==='left'?-1:1;
   const raw=keyframes||[
     {x:-.62,z:-.72*mirror,duration:total*.30},{x:.25,z:.55*mirror,duration:total*.28},{x:-.15,z:-.92*mirror,duration:total*.42}
   ];
   const k=raw.map(v=>({x:clamp(v.x??0,-1.12,.66),z:clamp(v.z??0,-1.02,1.02),y:clamp(v.y??0,-.55,.55),duration:v.duration}));
-  anime({targets:arm.rotation,keyframes:k.map(v=>({x:clamp(v.x*.72,-1.05,.55),y:v.y*.28,z:clamp(v.z*.66,-.84,.84),duration:v.duration})),easing:'easeInOutCubic'});
-  anime({targets:fore.rotation,keyframes:k.map(v=>({x:clamp(v.x*1.02,-1.16,.65),y:v.y*.20,z:clamp(v.z*.80,-.94,.94),duration:v.duration})),easing:'easeInOutCubic'});
+  const first=k[0],last=k[k.length-1],swingSide=Math.sign((last.z-first.z)*mirror)||1;
+  const intensity=clamp((Math.abs(last.x-first.x)+Math.abs(last.z-first.z))*.55,.45,1.35);
+  for(const node of [arm,fore,off,offFore])anime.remove(node.rotation);anime.remove(p);anime.remove(f.body.position);anime.remove(f.head.rotation);anime.remove(f.leftLeg.rotation);anime.remove(f.rightLeg.rotation);
+
+  // Shoulder leads, elbow follows, wrist carries the final blade path.  Keeping those
+  // amplitudes different prevents the whole arm behaving like one rigid lever.
+  anime({targets:arm.rotation,keyframes:k.map(v=>({x:clamp(v.x*.48-.08,-.78,.38),y:v.y*.22,z:clamp(v.z*.43,-.68,.68),duration:v.duration})),easing:'easeInOutSine'});
+  anime({targets:fore.rotation,keyframes:k.map(v=>({x:clamp(v.x*.72-.14,-1.02,.48),y:v.y*.16,z:clamp(v.z*.58,-.82,.82),duration:v.duration})),easing:'easeInOutCubic'});
   anime({targets:p,keyframes:k,easing:'easeInOutQuart'});
+
+  // The free arm counterbalances instead of hanging or crossing through the chest.
+  anime({targets:off.rotation,keyframes:k.map(v=>({x:-.18-Math.abs(v.x)*.12,y:-v.y*.10,z:clamp(-Math.sign(v.z||swingSide)*(.10+.08*Math.abs(v.z))*mirror,-.36,.36),duration:v.duration})),easing:'easeInOutSine'});
+  anime({targets:offFore.rotation,keyframes:k.map(v=>({x:-.30-Math.abs(v.x)*.08,y:0,z:clamp(Math.sign(v.z||swingSide)*.08*mirror,-.22,.22),duration:v.duration})),easing:'easeInOutSine'});
+
+  // Small weight shift through the hips/feet gives cinematic strikes a planted base.
+  const d1=Math.max(90,total*.32),d2=Math.max(120,total*.40),d3=Math.max(90,total-d1-d2);
+  const lead=swingSide*mirror;
+  anime({targets:f.body.position,keyframes:[{y:-.025*intensity,duration:d1},{y:-.055*intensity,duration:d2},{y:0,duration:d3}],easing:'easeInOutSine'});
+  anime({targets:f.leftLeg.rotation,keyframes:[{x:lead>0?.16:-.10,z:-lead*.025,duration:d1},{x:lead>0?.24:-.16,z:-lead*.035,duration:d2},{x:0,z:0,duration:d3}],easing:'easeInOutSine'});
+  anime({targets:f.rightLeg.rotation,keyframes:[{x:lead<0?.16:-.10,z:lead*.025,duration:d1},{x:lead<0?.24:-.16,z:lead*.035,duration:d2},{x:0,z:0,duration:d3}],easing:'easeInOutSine'});
+  anime({targets:f.head.rotation,keyframes:[{x:-.025,y:swingSide*.035,duration:d1},{x:.02,y:-swingSide*.025,duration:d2},{x:0,y:0,duration:d3}],easing:'easeInOutSine'});
 }
 function executionVictimRecoil(f,side=1,heavy=false){
-  f.reactionUntil=performance.now()+(heavy?760:460);
-  anime.remove(f.torsoRig.rotation); anime.remove(f.body.rotation);
-  anime({targets:f.torsoRig.rotation,keyframes:[{x:heavy?.38:.22,y:side*(heavy?.36:.20),z:side*(heavy?.22:.12),duration:95},{x:heavy?-.18:-.08,y:-side*.10,z:-side*.07,duration:170},{x:0,y:0,z:0,duration:heavy?340:220}],easing:'easeOutQuart'});
-  anime({targets:f.body.rotation,keyframes:[{z:side*(heavy?.15:.08),duration:130},{z:0,duration:heavy?340:230}],easing:'easeOutQuad'});
+  const total=heavy?720:470,impact=heavy?130:95,recover=total-impact;
+  f.reactionUntil=performance.now()+total;
+  for(const node of [f.torsoRig,f.body,f.head,f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg])anime.remove(node.rotation);
+  anime.remove(f.body.position);
+  anime({targets:f.torsoRig.rotation,keyframes:[
+    {x:heavy?.30:.17,y:side*(heavy?.28:.16),z:side*(heavy?.18:.10),duration:impact,easing:'easeOutQuart'},
+    {x:heavy?-.10:-.05,y:-side*.07,z:-side*.045,duration:recover*.44,easing:'easeOutCubic'},
+    {x:0,y:0,z:0,duration:recover*.56,easing:'easeInOutSine'}
+  ]});
+  anime({targets:f.body.rotation,keyframes:[{x:-.04,z:side*(heavy?.105:.055),duration:impact},{x:0,z:0,duration:recover}],easing:'easeOutCubic'});
+  anime({targets:f.body.position,keyframes:[{y:heavy?-.095:-.045,duration:impact},{y:0,duration:recover}],easing:'easeOutCubic'});
+  anime({targets:f.head.rotation,keyframes:[{x:heavy?.14:.08,y:-side*(heavy?.18:.10),z:side*.08,duration:impact},{x:0,y:0,z:0,duration:recover}],easing:'easeOutQuart'});
+  // Arms lag behind the torso at impact, then recover separately.
+  anime({targets:f.leftArm.rotation,keyframes:[{x:heavy?-.55:-.34,z:-side*(heavy?.42:.25),duration:impact+30},{x:-.12,z:0,duration:recover-30}],easing:'easeOutCubic'});
+  anime({targets:f.rightArm.rotation,keyframes:[{x:heavy?-.55:-.34,z:-side*(heavy?.42:.25),duration:impact+30},{x:-.12,z:0,duration:recover-30}],easing:'easeOutCubic'});
+  anime({targets:f.leftForearm.rotation,keyframes:[{x:heavy?-.72:-.46,z:-side*.16,duration:impact+45},{x:-.20,z:0,duration:recover-45}],easing:'easeOutCubic'});
+  anime({targets:f.rightForearm.rotation,keyframes:[{x:heavy?-.72:-.46,z:-side*.16,duration:impact+45},{x:-.20,z:0,duration:recover-45}],easing:'easeOutCubic'});
+  anime({targets:f.leftLeg.rotation,keyframes:[{x:heavy?.28:.14,z:-side*.03,duration:impact+35},{x:0,z:0,duration:recover-35}],easing:'easeOutQuad'});
+  anime({targets:f.rightLeg.rotation,keyframes:[{x:heavy?-.18:-.08,z:side*.03,duration:impact+35},{x:0,z:0,duration:recover-35}],easing:'easeOutQuad'});
 }
 function finishExecutionFall(victim,dir,win,delay=900){
-  victim.reactionUntil=performance.now()+2000;
-  const side=Math.sign(dir.x||.1);
-  anime({targets:victim.root.rotation,keyframes:[{x:.18,z:side*.10,duration:180},{x:1.28,z:side*.38,duration:620,easing:'easeInQuart'}],easing:'easeInQuad'});
-  anime({targets:victim.root.position,y:-.18,duration:760,easing:'easeInQuad'});
-  later(()=>{const mid=victim.root.position.clone().add(new THREE.Vector3(0,.72,0));const p=mid.clone().add(new THREE.Vector3(side*3.5,1.25,4.0));cineShot(p,mid,620,'easeInOutQuad');},260);
+  victim.reactionUntil=performance.now()+2200;
+  const away=dir.clone().setY(0);if(away.lengthSq()<.001)away.set(0,0,1);away.normalize();
+  // Brief authored collapse creates readable anticipation; physics handles the actual fall.
+  anime({targets:victim.torsoRig.rotation,keyframes:[{x:.22,duration:120},{x:.42,duration:180}],easing:'easeInQuad'});
+  anime({targets:victim.leftLeg.rotation,x:.24,duration:260,easing:'easeInQuad'});
+  anime({targets:victim.rightLeg.rotation,x:-.16,duration:260,easing:'easeInQuad'});
+  anime({targets:victim.leftArm.rotation,x:-.48,z:-.20,duration:260,easing:'easeOutQuad'});
+  anime({targets:victim.rightArm.rotation,x:-.48,z:.20,duration:260,easing:'easeOutQuad'});
+  later(()=>{
+    victim.root.position.y=0;
+    beginRagdoll(victim,new THREE.Vector3(away.x*1.65,1.15,away.z*1.65),{recoverDelay:99999,shake:.24,downY:-.82,allowExecution:true,strictLine:true,lineDir:away,backFall:true});
+  },230);
+  later(()=>{const mid=victim.root.position.clone().add(new THREE.Vector3(0,.72,0));const right=new THREE.Vector3(away.z,0,-away.x);const p=mid.clone().addScaledVector(right,3.8).addScaledVector(away,-2.0).add(new THREE.Vector3(0,2.35,0));cineShot(p,mid,680,'easeInOutCubic');},300);
   later(()=>showEnd(win),delay);
 }
+
 
 function beginAnakinExecution(){
   game.cineVariant='ANAKIN — CHOSEN ONE EXECUTION';
@@ -1599,7 +1663,7 @@ function beginAnakinExecution(){
   // Shot 3: spin into overhead finisher.
   later(()=>{
     const mid=anakin.root.position.clone().lerp(obiwan.root.position,.5);mid.y=1.35;cineShot(mid.clone().addScaledVector(right,-3.0).add(new THREE.Vector3(0,1.05,2.8)),mid,430);
-    anime({targets:anakin.body.rotation,keyframes:[{y:Math.PI*.95,duration:360},{y:Math.PI*1.82,duration:360},{y:0,duration:240}],easing:'easeInOutCubic'});
+    anime({targets:anakin.body.rotation,keyframes:[{y:Math.PI*.55,duration:280},{y:Math.PI*1.35,duration:380},{y:Math.PI*2,duration:300}],easing:'easeInOutSine',complete:()=>{anakin.body.rotation.y=0;faceTarget(anakin,obiwan,1);}});
     animateExecutionWeapon(anakin,[{x:-.42,z:.80,duration:330},{x:-1.28,z:-.15,duration:310},{x:.74,z:.08,duration:320}],960);
     anime({targets:anakin.torsoRig.rotation,keyframes:[{x:-.18,duration:420},{x:.34,duration:300},{x:.06,duration:240}],easing:'easeInOutQuart'});
   },1740);
@@ -1684,7 +1748,7 @@ function beginSithExecution(){
   // Aggressive two-cut chain.
   later(()=>{cineShot(mid.clone().addScaledVector(right,-2.6).add(new THREE.Vector3(0,.45,2.1)),mid,360);animateExecutionWeapon(obiwan,[{x:-.88,z:.92,duration:190},{x:.32,z:-.94,duration:300}],490);},720);
   later(()=>{const pt=worldPoint(anakin.markers.chest,new THREE.Vector3());executionImpact(pt,0xff9d8d,1.30,14);executionVictimRecoil(anakin,-1,false);},1070);
-  later(()=>{animateExecutionWeapon(obiwan,[{x:-.24,z:-1.02,duration:170},{x:.58,z:.88,duration:310}],480);anime({targets:obiwan.body.rotation,keyframes:[{y:Math.PI*.70,duration:260},{y:0,duration:220}],easing:'easeInOutCubic'});},1270);
+  later(()=>{animateExecutionWeapon(obiwan,[{x:-.24,z:-1.02,duration:170},{x:.58,z:.88,duration:310}],480);anime({targets:obiwan.torsoRig.rotation,keyframes:[{y:-.42,z:-.08,duration:220},{y:.34,z:.06,duration:260},{y:0,z:0,duration:140}],easing:'easeInOutCubic'});},1270);
   later(()=>{const pt=worldPoint(anakin.markers.pelvis,new THREE.Vector3()).add(new THREE.Vector3(0,.30,0));executionImpact(pt,0xff5b60,1.45,16);executionVictimRecoil(anakin,1,true);},1620);
   // Lift and slam finish.
   later(()=>{const target=anakin.root.position.clone().add(new THREE.Vector3(0,1.5,0));cineShot(target.clone().addScaledVector(right,2.9).add(new THREE.Vector3(0,.8,2.5)),target,420);anime({targets:anakin.root.position,y:.82,duration:390,easing:'easeOutCubic'});forceRing(target,0xff263e);},1840);

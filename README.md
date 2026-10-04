@@ -1,5 +1,15 @@
 # Duel of Mustafar Elite
 
+## v1.32 — Cinematic animation overhaul
+
+- Reworked cinematic saber choreography so the shoulder leads, elbow follows, and wrist/saber completes each strike instead of the whole arm rotating as one rigid unit.
+- Added automatic off-hand counterbalance and planted foot/weight-shift animation to cinematic attacks.
+- Victim reactions now coordinate head, torso, arms, forearms, legs and body compression rather than relying on a single torso snap.
+- Cinematic camera moves now use curved, elevated tracking paths with smoother focus and FOV transitions instead of linear point-to-point slides.
+- Replaced stiff final whole-body fall animations with an authored impact reaction that hands off into controlled ragdoll physics.
+- Retimed Anakin's spinning execution beat into one synchronized turn and removed an excessive Sith full-body rotation that could produce clipping.
+- Existing cinematic saber/body self-clearance remains active throughout executions and X fatalities.
+
 ## v1.31 — Backward parry falls + recovery rebuild
 
 - Ordinary Force/finisher ragdolls still vary naturally, but perfect-parry knockdowns now use a dedicated straight-back fall: no sideways roll, no lateral launch, and no random bounce redirection.
