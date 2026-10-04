@@ -1,3 +1,14 @@
+# Duel of Mustafar Elite
+
+## v1.24 — Hard Soresu repetition counter
+
+- Repeated left-right sawing now has an explicit reversal detector independent of the general gesture classifier.
+- Two or more meaningful lateral reversals establish a hard Soresu read.
+- Once the read is active, a repeated stroke that would hit Obi-Wan is intercepted before health damage is applied.
+- The interception physically poses Obi-Wan's saber into the incoming path, then triggers a perfect parry and short ragdoll knockback.
+- The same hard-read path also applies to strongly repeated vertical, diagonal, same-direction and looping patterns through the existing repetition detector.
+- A successful counter clears most of the accumulated read, so varied follow-up attacks remain viable.
+
 
 ## v1.22 — Predictive Soresu counter
 
