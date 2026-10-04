@@ -344,3 +344,12 @@ If **Djem So Assault / Vader Onslaught (X)** delivers the killing blow, the duel
 - Grey icon squares use radial cooldown sweeps and numeric cooldown readouts.
 - Q/E/X/F/V each have a dedicated symbol, key badge, ready/cooling/locked state, and Vader transformation charge display.
 - Existing center combat reticle and bottom-left freeform saber indicator are unchanged.
+
+## v1.37 changes
+- Obi-Wan remains kneeling through the final beats of Anakin's X execution until the ragdoll handoff.
+- Corrected both fighters' leg/boot vertical alignment so their soles sit on the Mustafar platform instead of clipping into it.
+- Recovery floor-lock now targets the actual platform top.
+- Anakin's HUD portrait now uses an online image served from StarWars.com's image CDN. Internet access is required for that portrait; the game itself already requires internet for the external JS modules.
+- Force Leap (E) moved into the bottom-left player status card next to Anakin's health information.
+- Bottom-right HUD no longer duplicates the Force Leap tile.
+

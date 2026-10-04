@@ -370,3 +370,25 @@
   .telemetry-panel{display:none!important}.player-panel{left:10px!important;bottom:10px!important;width:250px!important}.portrait-shell{grid-template-columns:52px 1fr!important}.portrait-frame{width:52px!important;height:52px!important}.portrait-meta strong span{font-size:20px!important}.player-panel .subbars{grid-template-columns:1fr 1fr!important}.player-panel .subbars label:nth-child(3){display:none}
   .right-combat-hud{right:10px!important;bottom:10px!important;transform:scale(.84)!important;transform-origin:right bottom!important}.ultimate-center{bottom:8px!important;transform:translateX(-50%) scale(.78)!important;transform-origin:center bottom!important}.guard-compass.freeform-compass{left:10px!important;bottom:116px!important;transform:scale(.68)!important;transform-origin:left bottom!important}
 }
+
+
+/* v1.37 — portrait, Force Leap slot, and corrected body grounding */
+.portrait-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 32%;display:block;filter:saturate(.92) contrast(1.08) brightness(.90)}
+.portrait-hex:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(102,174,219,.07),transparent 44%,rgba(3,7,10,.30));box-shadow:inset 0 0 18px rgba(0,0,0,.44)}
+.vader-mode .portrait-photo.portrait-anakin{display:none}
+.portrait-shell{grid-template-columns:66px minmax(0,1fr) 58px!important;gap:10px!important}
+.player-leap-slot{display:grid;place-items:center;align-self:stretch;border-left:1px solid rgba(255,255,255,.08);padding-left:8px}
+.player-leap-slot .ability-tile{--cd:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#eaf3f8;width:52px}
+.player-leap-slot .ability-icon{position:relative;width:50px;height:50px;border:1px solid rgba(160,207,234,.24);background:linear-gradient(155deg,rgba(57,72,84,.86),rgba(18,24,30,.94));overflow:hidden;clip-path:polygon(10% 0,100% 0,100% 80%,90% 100%,0 100%,0 20%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.36),0 8px 18px rgba(0,0,0,.32)}
+.player-leap-slot svg{position:absolute;left:50%;top:46%;width:26px;height:26px;transform:translate(-50%,-50%);fill:none;stroke:rgba(218,242,255,.96);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.player-leap-slot .cooldown-sweep{position:absolute;inset:-1px;display:block;background:conic-gradient(from -90deg,rgba(4,8,12,.88) calc(var(--cd)*1turn),transparent 0)}
+.player-leap-slot .ability-key{position:absolute;left:4px;top:4px;width:17px;height:17px;display:grid;place-items:center;background:rgba(5,8,11,.78);border:1px solid rgba(255,255,255,.24);color:#fff;font:800 8px/1 ui-monospace,SFMono-Regular,Consolas,monospace}
+.player-leap-slot .cooldown-text{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font:900 7px/1 ui-monospace,SFMono-Regular,Consolas,monospace;color:#fff;text-shadow:0 1px 5px #000}
+.player-leap-slot .ability-name{font-size:6px;letter-spacing:.10em;text-transform:uppercase;color:#b8d2e2;text-align:center;white-space:nowrap}
+.player-leap-slot .ability-tile.cooling{opacity:.68;filter:saturate(.72)}
+.player-leap-slot .ability-tile.ready .ability-icon{border-color:rgba(175,224,250,.48);box-shadow:0 0 12px rgba(90,190,245,.12),inset 0 0 0 1px rgba(0,0,0,.36),0 8px 18px rgba(0,0,0,.32)}
+.utility-ribbon{display:none!important}
+@media(max-width:860px){
+  .portrait-shell{grid-template-columns:52px minmax(0,1fr) 46px!important;gap:7px!important}
+  .player-leap-slot{padding-left:5px}.player-leap-slot .ability-tile{width:42px}.player-leap-slot .ability-icon{width:40px;height:40px}.player-leap-slot svg{width:21px;height:21px}.player-leap-slot .ability-name{display:none}
+}

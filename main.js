@@ -333,7 +333,7 @@ function makeFighter(cfg){
   }
   makeFaceDetail(body,skin,hairMat,cfg.beard,{style: anakinStyle ? 'anakin' : ''});
 
-  const leftLeg=new THREE.Group();leftLeg.position.set(.20,.60,0);body.add(leftLeg);
+  const leftLeg=new THREE.Group();leftLeg.position.set(.20,.90,0);body.add(leftLeg);
   leftLeg.add(ellipsoid(.155,.30,.17,robe2,[0,.04,0],20));
   leftLeg.add(taperedLimb(.135,.115,.48,robe2,[0,-.16,0],[0,0,0],18));
   const leftKnee=ellipsoid(.145,.115,.145,robe2,[0,-.40,.025],18);leftLeg.add(leftKnee);
@@ -341,7 +341,7 @@ function makeFighter(cfg){
   leftLeg.add(ellipsoid(.14,.20,.15,boot,[0,-.50,-.005],18));
   leftLeg.add(rbox(.24,.13,.46,.06,boot,[0,-.72,.13],[-.03,0,0]));
   leftLeg.add(rbox(.18,.08,.12,.02,leather,[0,-.18,.10],[0,0,.12]));leftLeg.add(rbox(.15,.18,.05,.015,leather,[0,-.50,.15]));
-  const rightLeg=new THREE.Group();rightLeg.position.set(-.20,.60,0);body.add(rightLeg);
+  const rightLeg=new THREE.Group();rightLeg.position.set(-.20,.90,0);body.add(rightLeg);
   rightLeg.add(ellipsoid(.155,.30,.17,robe2,[0,.04,0],20));
   rightLeg.add(taperedLimb(.135,.115,.48,robe2,[0,-.16,0],[0,0,0],18));
   const rightKnee=ellipsoid(.145,.115,.145,robe2,[0,-.40,.025],18);rightLeg.add(rightKnee);
@@ -545,7 +545,7 @@ function settleRagdoll(f,now){
 }
 
 const _groundLockBox=new THREE.Box3();
-function lockRecoveryToFloor(f,targetY=.006,strength=1){
+function lockRecoveryToFloor(f,targetY=.08,strength=1){
   _groundLockBox.makeEmpty();
   const parts=[f.torsoRig,f.skirtRig,f.leftLeg,f.rightLeg,f.head,f.leftArm,f.rightArm].filter(part=>part&&part.visible!==false);
   for(const part of parts){
@@ -568,7 +568,7 @@ function startGetUp(f,now){
   anime.remove(pivot.rotation);anime.remove(f.root.position);
   for(const n of [f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg])anime.remove(n.rotation);
   anime.remove(f.torsoRig.rotation);anime.remove(f.head.rotation);
-  lockRecoveryToFloor(f,.004,.95);
+  lockRecoveryToFloor(f,.08,.95);
   r.getupStart=now;r.getupDuration=r.backFall?1680:1580;
   // Snapshot the exact settled pose; the procedural recovery blends from this pose continuously,
   // avoiding the first-frame snap that made the old animation look mechanical.
@@ -600,9 +600,9 @@ function updateGetUpPose(f,now){
   for(const k of Object.keys(nodes))poseLerp(nodes[k],a[k],b[k],lt);
   // A small vertical compression during the knee/crouch phase sells weight transfer.
   const crouch=Math.sin(Math.PI*clamp((t-.28)/.60,0,1));f.body.position.y=-.055*crouch;
-  lockRecoveryToFloor(f,.004,.92);
+  lockRecoveryToFloor(f,.08,.92);
   if(t>=1){
-    f.body.position.y=0;lockRecoveryToFloor(f,.004,1);restoreRagdollRig(f);const ts=performance.now();
+    f.body.position.y=0;lockRecoveryToFloor(f,.08,1);restoreRagdollRig(f);const ts=performance.now();
     const weaponArm=f.state.saberHand==='left'?f.leftArm:f.rightArm,weaponFore=f.state.saberHand==='left'?f.leftForearm:f.rightForearm;
     if(weaponArm&&weaponFore){weaponArm.rotation.x=-.18;weaponArm.rotation.z=(f.state.saberHand==='left'?-1:1)*.08;weaponFore.rotation.x=-.30;weaponFore.rotation.z=0;}
     if(f===anakin)game.playerStaggerUntil=ts+140;else{game.enemyStaggerUntil=ts+170;game.enemyBusyUntil=ts+360;}faceEachOther(ts);
@@ -1807,6 +1807,22 @@ function xVictimDropToKnee(f,side=1){
   anime({targets:f.torsoRig.rotation,keyframes:[{x:.10,z:side*.08,duration:120},{x:.31,z:side*.14,duration:340}],easing:'easeInQuad'});
 }
 
+function xVictimKneelingRecoil(f,side=1,heavy=true){
+  // Preserve the kneeling lower-body pose. Only the upper body recoils from the hit.
+  f.reactionUntil=performance.now()+(heavy?650:460);
+  anime.remove(f.body.position);anime.remove(f.leftLeg.rotation);anime.remove(f.rightLeg.rotation);
+  f.body.position.y=-.39;
+  f.leftLeg.rotation.x=side*.12+.72;f.leftLeg.rotation.y=0;f.leftLeg.rotation.z=0;
+  f.rightLeg.rotation.x=-.62;f.rightLeg.rotation.y=0;f.rightLeg.rotation.z=0;
+  anime.remove(f.torsoRig.rotation);anime.remove(f.head.rotation);anime.remove(f.leftArm.rotation);anime.remove(f.rightArm.rotation);anime.remove(f.leftForearm.rotation);anime.remove(f.rightForearm.rotation);
+  anime({targets:f.torsoRig.rotation,keyframes:[{x:.38,y:side*.16,z:side*.13,duration:120},{x:.31,y:0,z:side*.10,duration:260}],easing:'easeOutQuart'});
+  anime({targets:f.head.rotation,keyframes:[{x:.12,y:-side*.16,z:side*.07,duration:105},{x:.04,y:0,z:0,duration:255}],easing:'easeOutQuart'});
+  anime({targets:f.leftArm.rotation,keyframes:[{x:-.48,z:-side*.34,duration:120},{x:-.24,z:-side*.10,duration:260}],easing:'easeOutCubic'});
+  anime({targets:f.rightArm.rotation,keyframes:[{x:-.48,z:-side*.34,duration:120},{x:-.24,z:-side*.10,duration:260}],easing:'easeOutCubic'});
+  anime({targets:f.leftForearm.rotation,keyframes:[{x:-.68,z:-side*.12,duration:130},{x:-.28,z:0,duration:250}],easing:'easeOutCubic'});
+  anime({targets:f.rightForearm.rotation,keyframes:[{x:-.68,z:-side*.12,duration:130},{x:-.28,z:0,duration:250}],easing:'easeOutCubic'});
+}
+
 function beginAnakinAssaultExecution(){
   game.cineVariant='DJEM SO — FINAL JUDGEMENT';
   const to=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0);if(to.lengthSq()<.001)to.set(0,0,-1);to.normalize();
@@ -1851,13 +1867,16 @@ function beginAnakinAssaultExecution(){
     animateExecutionWeapon(anakin,[{x:-1.10,z:.18,duration:160},{x:.48,z:-.84,duration:300},{x:-1.30,z:.02,duration:260}],720);
   },3270);
   later(()=>{
-    const pt=worldPoint(obiwan.markers.chest,new THREE.Vector3());executionImpact(pt,0xffffff,1.55,14);executionVictimRecoil(obiwan,-1,true);
+    const pt=worldPoint(obiwan.markers.chest,new THREE.Vector3());executionImpact(pt,0xffffff,1.55,14);xVictimKneelingRecoil(obiwan,-1,true);
   },3630);
   later(()=>{
     const focus=obiwan.root.position.clone().add(new THREE.Vector3(0,1.05,0));cineShot(focus.clone().addScaledVector(to,-3.9).add(new THREE.Vector3(0,3.0,0)),focus,420);
     animateExecutionWeapon(anakin,[{x:-1.32,z:.02,duration:210},{x:.78,z:.04,duration:350}],560);
   },3990);
   later(()=>{
+    // He never rises from the kneel; the final hit transitions directly from kneeling into physics.
+    anime.remove(obiwan.body.position);anime.remove(obiwan.leftLeg.rotation);anime.remove(obiwan.rightLeg.rotation);
+    obiwan.body.position.y=-.39;obiwan.leftLeg.rotation.x=.60;obiwan.rightLeg.rotation.x=-.62;
     const pt=worldPoint(obiwan.markers.chest,new THREE.Vector3()).add(new THREE.Vector3(0,.14,0));executionImpact(pt,0xfff3da,1.9,20);forceShockwave(pt.clone(),0xe8f8ff,.72);
     const launch=new THREE.Vector3(to.x*4.0,2.2,to.z*4.0);obiwan.root.position.y=0;beginRagdoll(obiwan,launch,{recoverDelay:99999,shake:.35,downY:-.82,allowExecution:true});
   },4440);

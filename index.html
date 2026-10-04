@@ -39,17 +39,7 @@
         <div class="portrait-shell">
           <div class="portrait-frame">
             <div class="portrait-hex">
-              <svg class="portrait-svg portrait-anakin" viewBox="0 0 100 100" aria-hidden="true">
-                <defs><linearGradient id="skinA" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e2b18d"/><stop offset="1" stop-color="#b97c58"/></linearGradient></defs>
-                <path d="M23 35c4-13 16-20 28-20s23 7 27 21l-4 2c-5-8-13-13-23-13-11 0-19 6-24 14z" fill="#5d3a2a"/>
-                <path d="M31 33c5-6 12-9 20-9 7 0 14 3 18 8l-2 6c-5-5-11-8-18-8-6 0-12 2-16 6z" fill="#7c513a"/>
-                <path d="M31 43c0-13 8-24 19-24 12 0 20 11 20 24v11c0 14-8 24-20 24-11 0-19-10-19-24z" fill="url(#skinA)"/>
-                <path d="M40 48h7M55 48h7" stroke="#3d2416" stroke-width="2.4" stroke-linecap="round"/>
-                <circle cx="44" cy="49" r="1.5" fill="#0f0f12"/><circle cx="58" cy="49" r="1.5" fill="#0f0f12"/>
-                <path d="M50 51l-2 7 4 0" stroke="#9c6547" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                <path d="M44 63c4 3 8 3 12 0" stroke="#7c4230" stroke-width="2.3" stroke-linecap="round" fill="none"/>
-                <path d="M34 80c5-6 11-9 17-9 7 0 14 3 18 9" stroke="#2a2b31" stroke-width="7" stroke-linecap="round" opacity=".65"/>
-              </svg>
+              <img class="portrait-photo portrait-anakin" src="https://lumiere-a.akamaihd.net/v1/images/anakin-skywalker-main_23e5105b.jpeg?region=387%2C27%2C1350%2C760&amp;width=320" alt="Anakin Skywalker" referrerpolicy="no-referrer" />
               <svg class="portrait-svg portrait-vader" viewBox="0 0 100 100" aria-hidden="true">
                 <path d="M26 75l5-31 19-20 19 20 5 31" fill="#15171b" stroke="#4b5057" stroke-width="2"/>
                 <path d="M35 44c2-12 9-18 15-18s13 6 15 18" fill="#24272d" stroke="#666b74" stroke-width="2"/>
@@ -64,6 +54,15 @@
             <small id="playerTag">CHOSEN ONE</small>
             <b id="playerName">ANAKIN SKYWALKER</b>
             <strong><span id="playerHpText">100</span><em>HP</em></strong>
+          </div>
+          <div class="player-leap-slot">
+            <div class="ability-tile player-leap" id="abilityE" data-ability="e" style="--cd:0" aria-label="Force Leap">
+              <div class="ability-icon">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 24c5-1 9-6 10-13"/><path d="M12 12l5-5 4 6"/><path d="M18 24h8"/></svg>
+                <i class="cooldown-sweep"></i><span class="ability-key">E</span><b id="eCd" class="cooldown-text">READY</b>
+              </div>
+              <span id="eName" class="ability-name">Force Leap</span>
+            </div>
           </div>
         </div>
         <div class="bar hp player-main-bar"><i id="playerHpBar"></i></div>
@@ -116,17 +115,6 @@
     </div>
 
     <div class="right-combat-hud" aria-label="Abilities and weapon HUD">
-      <div class="utility-ribbon">
-        <span class="utility-label">MOBILITY</span>
-        <div class="ability-tile mobility" id="abilityE" data-ability="e" style="--cd:0">
-          <div class="ability-icon">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 24c5-1 9-6 10-13"/><path d="M12 12l5-5 4 6"/><path d="M18 24h8"/></svg>
-            <i class="cooldown-sweep"></i><span class="ability-key">E</span><b id="eCd" class="cooldown-text">READY</b>
-          </div>
-          <span id="eName" class="ability-name">Force Leap</span>
-        </div>
-      </div>
-
       <div class="combat-ribbon">
         <div class="abilities apex-abilities" id="abilities" aria-label="Combat abilities">
           <div class="ability-tile" id="abilityQ" data-ability="q" style="--cd:0">
