@@ -1,5 +1,14 @@
 # Duel of Mustafar Elite
 
+## v1.27 — Parry state + Guard Break opening
+
+- Perfect parry knockback now uses a strict straight-back trajectory away from the defender, with no lateral impulse or sideways collision redirection.
+- Parry knockback has stronger horizontal travel and less vertical lift so it reads as a clean backward launch.
+- Obi-Wan cannot guard or perfect-parry while ragdolled, downed, getting up, staggered, hit-reacting, or during a Guard Break opening.
+- Successful Guard Break creates an explicit OPENING state: Obi-Wan cannot attack, guard, dodge, counter-read, or perfect-parry for roughly one second.
+- Guard Break has a more pronounced full-body recoil animation and clearer ATTACK NOW / OPENING feedback.
+- Enemy Guard Break applies the same defensive lockout to Anakin.
+
 ## v1.24 — Hard Soresu repetition counter
 
 - Repeated left-right sawing now has an explicit reversal detector independent of the general gesture classifier.
