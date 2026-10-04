@@ -1,5 +1,14 @@
 # Duel of Mustafar Elite
 
+## v1.28 — Vader finisher + Force Choke stun rebuild
+
+- Rebuilt Darth Vader's normal execution with simpler, heavier choreography: controlled Force restraint, two clean one-handed saber cuts, matched victim reactions, and a final straight Force throw.
+- Rebuilt Vader's X special fatality to remove walk-through/spin-heavy poses and replace them with a stable choke hold, controlled pull, two deliberate cuts, overhead finisher, and clean Force throw.
+- Reduced extreme shoulder/wrist/saber angles during Vader cinematics to work better with the existing self-clearance system.
+- Force Choke is now a true stun state: Obi-Wan cannot attack, guard, perfect-parry, counter-read, or start AI actions during the hold or short recovery.
+- Force Choke now animates Vader's free hand, keeps the saber arm clear, lifts Obi-Wan, brings both arms toward the throat, bends the legs, then drops him into a brief vulnerable recovery window.
+- HUD now reports FORCE CHOKE during the hold and STUNNED during recovery.
+
 ## v1.27 — Parry state + Guard Break opening
 
 - Perfect parry knockback now uses a strict straight-back trajectory away from the defender, with no lateral impulse or sideways collision redirection.
