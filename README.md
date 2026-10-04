@@ -265,3 +265,12 @@ Obi-Wan now has a narrower, longer facial silhouette with reduced cheek volume, 
 
 ## v1.25
 Perfect-parry knockback now launches the victim directly backward away from the defender with zero lateral impulse.
+
+## v1.26 — X special-kill fatalities
+
+If **Djem So Assault / Vader Onslaught (X)** delivers the killing blow, the duel now branches into a dedicated special execution instead of the ordinary fatality.
+
+- **Anakin — Djem So: Final Judgement**: saber bind, Force break, low cross-cut, kneeling setup, repositioning camera move, rising reversal, overhead finisher, short terminal ragdoll and high crane-out shot.
+- **Vader — Onslaught: Dark Verdict**: Force suspension, pull into a heavy cut, backhand turn, second Force hold, one-handed overhead finisher, straight Force throw and wide final hero shot.
+- The X-kill branch cancels the remaining normal assault timers immediately, so the execution begins cleanly from the lethal hit rather than overlapping the normal combo.
+- Existing self-clearance, saber-state synchronization, cinematic camera framing and execution ragdoll safeguards remain active throughout these sequences.
