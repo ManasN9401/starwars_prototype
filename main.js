@@ -963,21 +963,20 @@ function beginPlayerGuard(){
 function endPlayerGuard(){game.guard=false;game.parryWindowUntil=0;document.body.classList.remove('manual-guard');}
 function perfectParryRagdoll(parrier,victim,isPlayerParry=true){
   if(victim.ragdoll?.active)return;
-  // One clean reaction only: straight away from the parrier, or nearly on-the-spot
-  // when the fighters are already chest-to-chest. No lateral blade-velocity impulse.
+  // Perfect parries now use ONE clean impulse: directly away from the defender.
+  // No side component, no inherited blade velocity, and no close-range sideways collapse.
   if(victim.physics)victim.physics.velocity.set(0,0,0);
-  const away=V3E.copy(victim.root.position).sub(parrier.root.position).setY(0);
-  const spacing=away.length();
-  if(spacing<.001){
+  const backward=V3E.copy(victim.root.position).sub(parrier.root.position).setY(0);
+  if(backward.lengthSq()<.0001){
     const yaw=parrier.root.rotation.y;
-    away.set(Math.sin(yaw),0,Math.cos(yaw));
-  }else away.divideScalar(spacing);
-  const close=spacing<1.28;
-  const power=close?(isPlayerParry?.65:.72):(isPlayerParry?2.85:3.05);
-  const up=close?(isPlayerParry?1.62:1.72):(isPlayerParry?1.82:1.95);
+    backward.set(Math.sin(yaw),0,Math.cos(yaw));
+  }
+  backward.normalize();
+  const power=isPlayerParry?2.75:2.95;
+  const up=isPlayerParry?1.58:1.66;
   const color=isPlayerParry?0xcaf5ff:(game.enemySith?0xff4b59:0xe7f8ff);
   forceShockwave(victim.root.position.clone().add(new THREE.Vector3(0,.82,0)),color,.64);
-  later(()=>beginRagdoll(victim,new THREE.Vector3(away.x*power,up,away.z*power),{recoverDelay:isPlayerParry?720:820,shake:.18,downY:-.70}),34);
+  later(()=>beginRagdoll(victim,new THREE.Vector3(backward.x*power,up,backward.z*power),{recoverDelay:isPlayerParry?720:820,shake:.18,downY:-.70}),34);
 }
 
 function blockClash(point,playerParry=false,enemyParry=false){

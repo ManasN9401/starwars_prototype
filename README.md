@@ -261,3 +261,7 @@ Obi-Wan now has a narrower, longer facial silhouette with reduced cheek volume, 
 - Neutral, wind-up, slash, recovery, guard and perfect-parry states now change the same reticle's spacing, thickness, brightness and scale.
 - Attack/recovery readiness is represented by the reticle itself rather than separate icons or labels.
 - The circular freeform saber-position display remains in the bottom-left corner.
+
+
+## v1.25
+Perfect-parry knockback now launches the victim directly backward away from the defender with zero lateral impulse.
