@@ -1,5 +1,15 @@
 # Duel of Mustafar Elite
 
+## v1.29 — Ragdoll variety + smoother recovery
+
+- Ragdolls now randomize tumble axes, limb looseness, bounce elasticity, landing roll, settle orientation and grounded limb pose so repeated Force/finisher knockdowns do not look identical.
+- Strict straight-back perfect-parry knockback still preserves its clean travel direction while allowing more natural body roll and limb motion.
+- Force and combo ragdolls receive subtle non-direction-breaking variation in launch height and body spin.
+- Ground impacts can produce different bounce strengths and occasional secondary bounces instead of one fixed impact response.
+- Replaced the old three-step get-up with a longer four-stage recovery: brace on one arm, roll onto the hip/elbow, bring the knees under the body, plant a foot, stand, then regain combat stance.
+- Arms, forearms, torso, head and both legs now participate in the recovery instead of the whole body simply rotating upright.
+- Floor locking remains active throughout the entire get-up to prevent hovering and reduce foot sliding.
+
 ## v1.28 — Vader finisher + Force Choke stun rebuild
 
 - Rebuilt Darth Vader's normal execution with simpler, heavier choreography: controlled Force restraint, two clean one-handed saber cuts, matched victim reactions, and a final straight Force throw.

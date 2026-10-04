@@ -414,7 +414,7 @@ function makeFighter(cfg){
   fighter.limbHp={leftArm:28,rightArm:32,leftLeg:34,rightLeg:34};fighter.reactionUntil=0;
   fighter.motion={stride:0,breath:0};
   fighter.physics={velocity:new THREE.Vector3(),mass:cfg.mass||82,baseMass:cfg.mass||82,radius:.53,balance:1,groundDrag:8.5,accel:15,maxSpeed:2.55};
-  fighter.ragdoll={active:false,phase:'none',pivot:null,velocity:new THREE.Vector3(),angular:new THREE.Vector3(),jointVels:[],side:1,bounces:0,recoverAt:0,recoverDelay:1900,downY:-.72,impactSpeed:0,strictLine:false,lineDir:new THREE.Vector3()};
+  fighter.ragdoll={active:false,phase:'none',pivot:null,velocity:new THREE.Vector3(),angular:new THREE.Vector3(),jointVels:[],downJointTargets:[],side:1,bounces:0,recoverAt:0,recoverDelay:1900,downY:-.72,impactSpeed:0,strictLine:false,lineDir:new THREE.Vector3(),settleYaw:0,bounceElasticity:.18,limbDrag:.975,getupStart:0,getupDuration:0,getupVariant:0};
   return fighter;
 }
 const anakin=makeFighter({name:'Anakin',mass:84,robe:0x3b3029,robe2:0x1f1b19,leather:0x4b3024,hair:0x4a3022,skin:0xc89878,saber:0x42bfff,hairStyle:'anakin',slimBody:true});
@@ -491,7 +491,7 @@ function restoreRagdollRig(f){
   const r=f.ragdoll;if(r.pivot){f.root.add(f.body);f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);r.pivot.parent?.remove(r.pivot);r.pivot=null;}
   f.root.position.y=0;f.root.rotation.x=0;f.root.rotation.z=0;
   for(const n of [f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg]){if(n)n.rotation.set(0,0,0);}
-  r.active=false;r.phase='none';r.velocity.set(0,0,0);r.angular.set(0,0,0);r.jointVels=[];r.bounces=0;r.strictLine=false;r.lineDir.set(0,0,0);if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=.72;}
+  r.active=false;r.phase='none';r.velocity.set(0,0,0);r.angular.set(0,0,0);r.jointVels=[];r.downJointTargets=[];r.bounces=0;r.strictLine=false;r.lineDir.set(0,0,0);r.settleYaw=0;r.getupStart=0;r.getupDuration=0;if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=.72;}
 }
 function forceEndRagdoll(f){if(f.ragdoll?.active||f.ragdoll?.pivot){anime.remove(f.ragdoll?.pivot?.rotation);anime.remove(f.root.position);restoreRagdollRig(f);}}
 function beginRagdoll(f,impulse,opts={}){
@@ -502,20 +502,37 @@ function beginRagdoll(f,impulse,opts={}){
   const pivot=ensureRagdollPivot(f);
   if(!r.active){pivot.rotation.set(0,0,0);r.side=Math.random()<.5?-1:1;r.bounces=0;}
   r.active=true;r.phase='air';r.velocity.copy(impulse);r.strictLine=!!opts.strictLine;
+  r.bounceElasticity=.13+Math.random()*.13;
+  r.limbDrag=.963+Math.random()*.020;
+  r.settleYaw=(Math.random()-.5)*.34;
+  r.getupVariant=Math.random()<.5?0:1;
   if(r.strictLine){
     r.lineDir.copy(opts.lineDir||impulse).setY(0);if(r.lineDir.lengthSq()<.0001)r.lineDir.set(0,0,1);r.lineDir.normalize();
     const horizontal=Math.max(0,new THREE.Vector2(r.velocity.x,r.velocity.z).length());r.velocity.x=r.lineDir.x*horizontal;r.velocity.z=r.lineDir.z*horizontal;
-    // Clean backward tumble: no yaw/lateral spin that makes a straight parry look sideways.
-    r.angular.set(r.side*(1.25+Math.random()*.35),0,0);
-  }else{r.lineDir.set(0,0,0);r.angular.set((Math.random()-.5)*3.2,(Math.random()-.5)*2.8,r.side*(2.8+Math.random()*2.3));}
-  r.recoverDelay=opts.recoverDelay??1900;r.downY=opts.downY??-.72;r.impactSpeed=0;
+    // Keep the parry trajectory straight, but let the body itself tumble differently each time.
+    r.angular.set(r.side*(1.05+Math.random()*1.00),(Math.random()-.5)*.20,(Math.random()-.5)*.42);
+  }else{
+    r.lineDir.set(0,0,0);
+    const spinScale=.72+Math.random()*.72;
+    r.angular.set((Math.random()-.5)*4.2*spinScale,(Math.random()-.5)*3.5*spinScale,r.side*(2.2+Math.random()*3.4));
+    // Tiny launch variation makes repeated Force impacts feel organic without changing intent.
+    const hs=Math.hypot(r.velocity.x,r.velocity.z);if(hs>.05){const yaw=(Math.random()-.5)*.16,cs=Math.cos(yaw),sn=Math.sin(yaw),x=r.velocity.x,z=r.velocity.z;r.velocity.x=(x*cs-z*sn);r.velocity.z=(x*sn+z*cs);}
+    r.velocity.y*=.88+Math.random()*.24;
+  }
+  r.recoverDelay=(opts.recoverDelay??1900)+(opts.allowExecution?0:(Math.random()-.5)*120);r.downY=opts.downY??-.72;r.impactSpeed=0;
   const joints=[f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg].filter(Boolean);
-  r.jointVels=joints.map(node=>({node,vx:(Math.random()-.5)*5.5,vy:(Math.random()-.5)*3.2,vz:(Math.random()-.5)*5.5}));
+  r.jointVels=joints.map((node,i)=>({node,vx:(Math.random()-.5)*(i<4?7.0:5.0),vy:(Math.random()-.5)*(i<4?4.2:2.8),vz:(Math.random()-.5)*(i<4?7.2:4.8)}));
+  r.downJointTargets=[];
   f.root.position.y=Math.max(f.root.position.y,.04);game.cameraShake=Math.max(game.cameraShake,opts.shake??.16);
 }
 function settleRagdoll(f,now){
-  const r=f.ragdoll;r.phase='down';r.velocity.set(0,0,0);r.recoverAt=now+r.recoverDelay;r.impactSpeed=Math.max(r.impactSpeed,0);r.targetX=(Math.random()-.5)*.22;r.targetZ=r.side*(1.34+Math.random()*.18);
-  sparkBurst(f.root.position.clone().setY(.08),0xd37b4a,12,.42);game.cameraShake=Math.max(game.cameraShake,.18);sfx('break',.55);
+  const r=f.ragdoll;r.phase='down';r.velocity.set(0,0,0);r.recoverAt=now+r.recoverDelay;r.impactSpeed=Math.max(r.impactSpeed,0);
+  // Settle into one of several believable side/back-biased poses instead of the same fall every time.
+  r.targetX=(Math.random()-.5)*.38;
+  r.targetZ=r.side*(1.16+Math.random()*.36);
+  r.settleYaw+=(Math.random()-.5)*.22;
+  r.downJointTargets=r.jointVels.map((j,i)=>({node:j.node,x:clamp((Math.random()-.5)*(i<4?1.35:.82),-1.0,1.0),y:clamp((Math.random()-.5)*.52,-.42,.42),z:clamp((Math.random()-.5)*(i<4?1.20:.62),-.95,.95)}));
+  sparkBurst(f.root.position.clone().setY(.08),0xd37b4a,12,.42);game.cameraShake=Math.max(game.cameraShake,.15+Math.min(.10,r.impactSpeed*.012));sfx('break',.55);
 }
 
 const _groundLockBox=new THREE.Box3();
@@ -534,17 +551,39 @@ function lockRecoveryToFloor(f,targetY=.015){
 }
 function startGetUp(f,now){
   const r=f.ragdoll;if(!r.active||r.phase==='getup')return;r.phase='getup';const pivot=r.pivot;if(!pivot){restoreRagdollRig(f);return;}
-  const side=r.side,weaponArm=f.state.saberHand==='left'?f.leftArm:f.rightArm,offArm=f.state.saberHand==='left'?f.rightArm:f.leftArm;
+  const side=r.side;
+  const weaponArm=f.state.saberHand==='left'?f.leftArm:f.rightArm,weaponFore=f.state.saberHand==='left'?f.leftForearm:f.rightForearm;
+  const supportArm=side>0?f.rightArm:f.leftArm,supportFore=side>0?f.rightForearm:f.leftForearm;
+  const freeArm=supportArm===f.leftArm?f.rightArm:f.leftArm,freeFore=supportFore===f.leftForearm?f.rightForearm:f.leftForearm;
+  const leadLeg=side>0?f.rightLeg:f.leftLeg,trailLeg=leadLeg===f.leftLeg?f.rightLeg:f.leftLeg;
   anime.remove(pivot.rotation);anime.remove(f.root.position);
+  for(const n of [f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg,f.torsoRig.rotation,f.head.rotation])anime.remove(n?.rotation||n);
   lockRecoveryToFloor(f,.012);
-  anime({targets:weaponArm.rotation,keyframes:[{x:-1.05,z:.35*side,duration:260},{x:-.58,z:.18*side,duration:280},{x:-.24,z:.10*side,duration:300}],easing:'easeInOutQuad'});
-  anime({targets:offArm.rotation,keyframes:[{x:-1.25,z:-.45*side,duration:260},{x:-.72,z:-.18*side,duration:280},{x:-.12,z:-.08*side,duration:300}],easing:'easeInOutQuad'});
-  const tl=anime.timeline({easing:'easeInOutCubic',complete:()=>{restoreRagdollRig(f);const t=performance.now();if(f===anakin)game.playerStaggerUntil=t+260;else{game.enemyStaggerUntil=t+300;game.enemyBusyUntil=t+520;}faceEachOther(t);}});
-  // Keep the root physically floor-locked. Only the ragdoll pivot changes pose;
-  // updateRagdoll() continuously corrects the root height to the mesh's lowest body point.
-  tl.add({targets:pivot.rotation,x:.28,z:side*.86,y:0,duration:250});
-  tl.add({targets:pivot.rotation,x:-.22,z:side*.34,duration:300});
-  tl.add({targets:pivot.rotation,x:0,z:0,y:0,duration:330});
+  r.getupStart=now;r.getupDuration=1480;
+
+  // Stage 1: collect the limbs and plant a hand instead of snapping the whole body upright.
+  anime({targets:supportArm.rotation,keyframes:[{x:-.30,y:side*.12,z:-side*.88,duration:280},{x:-.88,y:side*.10,z:-side*.56,duration:330},{x:-.48,y:0,z:-side*.22,duration:390},{x:-.16,y:0,z:0,duration:360}],easing:'easeInOutSine'});
+  anime({targets:supportFore.rotation,keyframes:[{x:-.20,z:-side*.48,duration:280},{x:-1.02,z:-side*.22,duration:330},{x:-.54,z:-side*.10,duration:390},{x:-.22,z:0,duration:360}],easing:'easeInOutSine'});
+  anime({targets:freeArm.rotation,keyframes:[{x:-.58,z:side*.42,duration:280},{x:-.38,z:side*.30,duration:330},{x:-.70,z:side*.18,duration:390},{x:-.12,z:side*.06,duration:360}],easing:'easeInOutSine'});
+  anime({targets:freeFore.rotation,keyframes:[{x:-.42,z:side*.20,duration:280},{x:-.60,z:side*.12,duration:330},{x:-.48,z:side*.08,duration:390},{x:-.18,z:0,duration:360}],easing:'easeInOutSine'});
+
+  // Legs visibly fold under the body, then one foot plants and drives the rise.
+  anime({targets:leadLeg.rotation,keyframes:[{x:.34,z:-side*.08,duration:280},{x:.92,z:-side*.12,duration:330},{x:.48,z:-side*.06,duration:390},{x:0,z:0,duration:360}],easing:'easeInOutCubic'});
+  anime({targets:trailLeg.rotation,keyframes:[{x:-.22,z:side*.06,duration:280},{x:.40,z:side*.10,duration:330},{x:.18,z:side*.04,duration:390},{x:0,z:0,duration:360}],easing:'easeInOutCubic'});
+  anime({targets:f.torsoRig.rotation,keyframes:[{x:.10,y:-side*.08,z:-side*.18,duration:280},{x:-.30,y:side*.10,z:-side*.10,duration:330},{x:-.18,y:side*.05,z:-side*.03,duration:390},{x:0,y:0,z:0,duration:360}],easing:'easeInOutCubic'});
+  anime({targets:f.head.rotation,keyframes:[{x:.16,y:side*.06,z:-side*.08,duration:280},{x:-.12,y:-side*.08,z:side*.04,duration:330},{x:-.06,y:0,z:0,duration:390},{x:0,y:0,z:0,duration:360}],easing:'easeInOutSine'});
+
+  // The body rolls to an elbow, rises to a knee, then stands. Keeping four smaller phases
+  // makes the recovery read as weight-bearing rather than a rotating mannequin.
+  const tl=anime.timeline({easing:'easeInOutCubic',complete:()=>{
+    // Blend the saber arm toward a guarded neutral pose before returning control.
+    if(weaponArm&&weaponFore){weaponArm.rotation.x=-.18;weaponArm.rotation.z=(f.state.saberHand==='left'?-1:1)*.08;weaponFore.rotation.x=-.30;weaponFore.rotation.z=0;}
+    restoreRagdollRig(f);const t=performance.now();if(f===anakin)game.playerStaggerUntil=t+180;else{game.enemyStaggerUntil=t+220;game.enemyBusyUntil=t+420;}faceEachOther(t);
+  }});
+  tl.add({targets:pivot.rotation,x:.18,z:side*.96,y:r.settleYaw*.55,duration:280,easing:'easeOutSine'});
+  tl.add({targets:pivot.rotation,x:-.26,z:side*.56,y:r.settleYaw*.28,duration:330,easing:'easeInOutCubic'});
+  tl.add({targets:pivot.rotation,x:-.38,z:side*.16,y:0,duration:390,easing:'easeInOutCubic'});
+  tl.add({targets:pivot.rotation,x:0,z:0,y:0,duration:360,easing:'easeOutCubic'});
 }
 function updateRagdoll(f,dt,now){
   const r=f.ragdoll;if(!r?.active)return false;const pivot=r.pivot;if(!pivot){restoreRagdollRig(f);return false;}
@@ -552,25 +591,34 @@ function updateRagdoll(f,dt,now){
     r.velocity.y-=9.4*dt;const beforeX=f.root.position.x,beforeZ=f.root.position.z;
     if(r.strictLine){
       const horizontal=Math.hypot(r.velocity.x,r.velocity.z);r.velocity.x=r.lineDir.x*horizontal;r.velocity.z=r.lineDir.z*horizontal;
-      const wantedX=beforeX+r.velocity.x*dt,wantedZ=beforeZ+r.velocity.z*dt;f.root.position.addScaledVector(r.velocity,dt);resolveArena(f.root.position,.56);
-      // If arena geometry blocks the clean backward path, stop horizontal travel instead
-      // of redirecting it sideways. The parry may shorten, but it never bends laterally.
+      f.root.position.addScaledVector(r.velocity,dt);resolveArena(f.root.position,.56);
+      // A strict parry stays on the straight launch axis, but its body roll remains randomized.
       const actualX=f.root.position.x-beforeX,actualZ=f.root.position.z-beforeZ,along=actualX*r.lineDir.x+actualZ*r.lineDir.z;
       const lateralX=actualX-r.lineDir.x*along,lateralZ=actualZ-r.lineDir.z*along;
       if(Math.hypot(lateralX,lateralZ)>.018||along<-.005){f.root.position.x=beforeX;f.root.position.z=beforeZ;r.velocity.x=0;r.velocity.z=0;}
       else{f.root.position.x=beforeX+r.lineDir.x*Math.max(0,along);f.root.position.z=beforeZ+r.lineDir.z*Math.max(0,along);}
     }else{
       f.root.position.addScaledVector(r.velocity,dt);resolveArena(f.root.position,.56);
-      if(Math.abs(f.root.position.x-beforeX-r.velocity.x*dt)>.02)r.velocity.x*=-.28;if(Math.abs(f.root.position.z-beforeZ-r.velocity.z*dt)>.02)r.velocity.z*=-.28;
+      if(Math.abs(f.root.position.x-beforeX-r.velocity.x*dt)>.02)r.velocity.x*=-.22-r.bounceElasticity*.25;
+      if(Math.abs(f.root.position.z-beforeZ-r.velocity.z*dt)>.02)r.velocity.z*=-.22-r.bounceElasticity*.25;
     }
-    pivot.rotation.x+=r.angular.x*dt;pivot.rotation.y+=r.angular.y*dt;pivot.rotation.z+=r.angular.z*dt;r.angular.multiplyScalar(Math.pow(.985,dt*60));
-    for(const j of r.jointVels){j.node.rotation.x=clamp(j.node.rotation.x+j.vx*dt,-1.65,1.65);j.node.rotation.y=clamp(j.node.rotation.y+j.vy*dt,-1.2,1.2);j.node.rotation.z=clamp(j.node.rotation.z+j.vz*dt,-1.65,1.65);j.vx*=Math.pow(.975,dt*60);j.vy*=Math.pow(.975,dt*60);j.vz*=Math.pow(.975,dt*60);}
-    if(f.root.position.y<=.02&&r.velocity.y<0){r.impactSpeed=-r.velocity.y;f.root.position.y=.02;if(r.impactSpeed>3.4&&r.bounces<1){r.velocity.y=r.impactSpeed*.18;r.velocity.x*=.66;r.velocity.z*=.66;r.angular.multiplyScalar(.58);r.bounces++;sparkBurst(f.root.position.clone().setY(.1),0xe28a52,8,.32);game.cameraShake=Math.max(game.cameraShake,.12);}else settleRagdoll(f,now);}
+    pivot.rotation.x+=r.angular.x*dt;pivot.rotation.y+=r.angular.y*dt;pivot.rotation.z+=r.angular.z*dt;r.angular.multiplyScalar(Math.pow(.982,dt*60));
+    for(const j of r.jointVels){j.node.rotation.x=clamp(j.node.rotation.x+j.vx*dt,-1.72,1.72);j.node.rotation.y=clamp(j.node.rotation.y+j.vy*dt,-1.25,1.25);j.node.rotation.z=clamp(j.node.rotation.z+j.vz*dt,-1.72,1.72);const drag=Math.pow(r.limbDrag,dt*60);j.vx*=drag;j.vy*=drag;j.vz*=drag;}
+    if(f.root.position.y<=.02&&r.velocity.y<0){
+      r.impactSpeed=-r.velocity.y;f.root.position.y=.02;
+      const canBounce=r.impactSpeed>(3.15+Math.random()*.70)&&r.bounces<(Math.random()<.22?2:1);
+      if(canBounce){
+        r.velocity.y=r.impactSpeed*r.bounceElasticity;r.velocity.x*=.58+Math.random()*.16;r.velocity.z*=.58+Math.random()*.16;
+        r.angular.x*=.42+Math.random()*.25;r.angular.y*=.42+Math.random()*.25;r.angular.z*=.42+Math.random()*.25;r.angular.x+=(Math.random()-.5)*.55;r.angular.z+=(Math.random()-.5)*.55;
+        r.bounces++;sparkBurst(f.root.position.clone().setY(.1),0xe28a52,7+Math.floor(Math.random()*5),.28+.08*Math.random());game.cameraShake=Math.max(game.cameraShake,.10+.04*Math.random());
+      }else settleRagdoll(f,now);
+    }
   }else if(r.phase==='down'){
-    f.root.position.y=lerp(f.root.position.y,r.downY,.12);pivot.rotation.x=lerp(pivot.rotation.x,r.targetX,.11);pivot.rotation.z=lerp(pivot.rotation.z,r.targetZ,.11);pivot.rotation.y*=.90;
-    for(const j of r.jointVels){j.node.rotation.x=lerp(j.node.rotation.x,clamp(j.node.rotation.x,-1.15,1.15),.06);j.node.rotation.z*=.985;}
+    f.root.position.y=lerp(f.root.position.y,r.downY,.10);pivot.rotation.x=lerp(pivot.rotation.x,r.targetX,.085);pivot.rotation.z=lerp(pivot.rotation.z,r.targetZ,.085);pivot.rotation.y=lerp(pivot.rotation.y,r.settleYaw,.075);
+    for(const t of r.downJointTargets){t.node.rotation.x=lerp(t.node.rotation.x,t.x,.055);t.node.rotation.y=lerp(t.node.rotation.y,t.y,.05);t.node.rotation.z=lerp(t.node.rotation.z,t.z,.055);}
     if(now>=r.recoverAt)startGetUp(f,now);
   }else if(r.phase==='getup'){
+    // Ground-lock every frame throughout all four recovery phases, eliminating hover and foot sliding.
     lockRecoveryToFloor(f,.012);
   }
   return true;
