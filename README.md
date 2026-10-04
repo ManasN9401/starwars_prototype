@@ -1,5 +1,13 @@
 # Duel of Mustafar Elite
 
+## v1.38 — Parry / Force Push rebalance
+
+- Perfect parries no longer ragdoll-launch the opponent. They now trigger a full Guard Break reaction and a short punish opening.
+- Player perfect parries break Obi-Wan's guard, disable his attack/guard/parry response during the opening, and display ATTACK NOW.
+- Obi-Wan/Sith perfect parries apply the same Guard Break concept to Anakin/Vader instead of launching them.
+- Force Push now inherits the former strong perfect-parry knockback: a clean straight-back ragdoll launch with low vertical lift and a backward fall.
+- Player Guard Break (F) cooldown increased to 7 seconds, with the HUD cooldown sweep updated to the full 7-second duration.
+
 ## v1.36 HUD rebuild
 
 - Obi-Wan now uses a wide top-centre boss-health bar with stamina, Fury and state readouts.
