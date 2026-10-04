@@ -31,6 +31,7 @@ const server = http.createServer((req,res)=>{
 });
 
 let nextId=1;
+let snapshotSeq=0;
 const peers=new Map(); // socket -> {socket,id,role,buffer}
 function activeRole(role){for(const p of peers.values())if(!p.socket.destroyed&&p.role===role)return p;return null;}
 function players(){return {p1:activeRole('p1'),p2:activeRole('p2')};}
@@ -47,7 +48,7 @@ function removePeer(p){if(!p||!peers.has(p.socket))return;peers.delete(p.socket)
 function handleMessage(p,text){
   let msg;try{msg=JSON.parse(text);}catch{return;}if(!msg||typeof msg.type!=='string')return;
   if(p.role==='p2'&&msg.type==='input')broadcast({type:'remote_input',input:msg.input||{},seq:msg.seq||0},q=>q.role==='p1');
-  else if(p.role==='p1'&&msg.type==='snapshot')broadcast({type:'snapshot',snapshot:msg.snapshot},q=>q.role==='p2'||q.role==='spectator');
+  else if(p.role==='p1'&&msg.type==='snapshot'){snapshotSeq++;broadcast({type:'snapshot',seq:snapshotSeq,snapshot:msg.snapshot},q=>q.role==='p2'||q.role==='spectator');}
   else if(p.role==='p1'&&msg.type==='match')broadcast({type:'match',action:msg.action||''},q=>q.role!=='p1');
   else if(msg.type==='ping')send(p,{type:'pong',t:msg.t});
 }
@@ -68,20 +69,52 @@ function parseFrames(p,chunk){
 }
 
 server.on('upgrade',(req,socket)=>{
-  if((req.url||'').split('?')[0]!=='/ws'){socket.destroy();return;}
+  const parsed=new URL(req.url||'/ws','http://lan.local');
+  if(parsed.pathname!=='/ws'){socket.destroy();return;}
   const key=req.headers['sec-websocket-key'];if(!key){socket.destroy();return;}
   const accept=crypto.createHash('sha1').update(key+GUID).digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+accept+'\r\n\r\n');
-  const {p1,p2}=players();const role=!p1?'p1':(!p2?'p2':'spectator');const p={socket,id:nextId++,role,buffer:Buffer.alloc(0)};peers.set(socket,p);
-  send(p,{type:'hello',id:p.id,role});lobby();
+  const requested=(parsed.searchParams.get('role')||'').toLowerCase();
+  const {p1,p2}=players();
+  let role='spectator';
+  if((requested==='p1'||requested==='host')&&!p1)role='p1';
+  else if((requested==='p2'||requested==='player2')&&!p2)role='p2';
+  else if(!requested)role=!p1?'p1':(!p2?'p2':'spectator');
+  const p={socket,id:nextId++,role,buffer:Buffer.alloc(0)};peers.set(socket,p);
+  send(p,{type:'hello',id:p.id,role,requested:requested||'auto'});lobby();
   socket.on('data',chunk=>parseFrames(p,chunk));socket.on('end',()=>removePeer(p));socket.on('close',()=>removePeer(p));socket.on('error',()=>removePeer(p));
 });
 
 server.on('error',err=>{if(err.code==='EADDRINUSE'){console.error(`\nPort ${PORT} is already in use. Close the other server or start with a different PORT.\n`);process.exit(1);}throw err;});
 
+function privateIPv4(a){
+  const p=a.split('.').map(Number);
+  return p[0]===10||p[0]===127||(p[0]===172&&p[1]>=16&&p[1]<=31)||(p[0]===192&&p[1]===168);
+}
+function scoreInterface(name,address){
+  let score=0;const n=name.toLowerCase();
+  if(privateIPv4(address))score+=30;
+  if(address.startsWith('192.168.'))score+=12;
+  if(address.startsWith('10.'))score+=8;
+  if(/wi-?fi|wireless|ethernet|local area connection|en0|eth0/i.test(name))score+=35;
+  if(/virtualbox|vmware|hyper-v|vethernet|wsl|docker|loopback|npcap|tailscale|hamachi|vpn/i.test(n))score-=100;
+  if(address.startsWith('192.168.56.'))score-=80; // VirtualBox default host-only subnet
+  return score;
+}
 server.listen(PORT,'0.0.0.0',()=>{
-  const ips=[];for(const group of Object.values(os.networkInterfaces()))for(const n of group||[])if(n.family==='IPv4'&&!n.internal)ips.push(n.address);
-  console.log('\nDuel of Mustafar v1.40 — LAN WebSocket Test');
-  console.log(`Host browser: http://localhost:${PORT}`);for(const ip of ips)console.log(`LAN join URL: http://${ip}:${PORT}`);
-  console.log('\nFirst browser = Player 1 / Anakin / physics host');console.log('Second browser = Player 2 / Obi-Wan');console.log('Additional browsers = spectators');console.log('\nPress Ctrl+C to stop.\n');
+  const nets=[];
+  for(const [name,group] of Object.entries(os.networkInterfaces()))for(const n of group||[])if(n.family==='IPv4'&&!n.internal)nets.push({name,address:n.address,score:scoreInterface(name,n.address)});
+  nets.sort((a,b)=>b.score-a.score);
+  const preferred=nets.find(n=>n.score>0)||nets[0];
+  console.log('\nDuel of Mustafar v1.41 — LAN WebSocket Sync Fix');
+  console.log(`HOST / Player 1: http://localhost:${PORT}/?role=p1`);
+  if(preferred)console.log(`PLAYER 2 (preferred): http://${preferred.address}:${PORT}/?role=p2`);
+  if(nets.length){
+    console.log('\nDetected adapters:');
+    for(const n of nets)console.log(`  ${n===preferred?'*':' '} ${n.name}: ${n.address}${n.score<0?'  [virtual / avoid for LAN]':''}`);
+  }
+  console.log('\nUse the preferred Player 2 URL on the second PC.');
+  console.log('192.168.56.1 is usually VirtualBox Host-Only and should normally be avoided.');
+  console.log('Additional browsers may use ?role=spectator.\n');
+  console.log('Press Ctrl+C to stop.\n');
 });

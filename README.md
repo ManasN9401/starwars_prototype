@@ -1,15 +1,17 @@
-# Duel of Mustafar Elite v1.40 — LAN WebSocket Test
+# Duel of Mustafar Elite v1.41 — LAN Sync Fix
 
-Experimental two-player LAN branch built from the v1.39 active-ragdoll/TABS-style physics test.
+Experimental two-player LAN branch built from the v1.39 active-ragdoll/TABS-style physics test, with the v1.41 networking fixes.
 
 ## What this build does
 
 - No public game hosting is required.
 - One PC runs a tiny local Node.js HTTP + WebSocket server.
-- The **first browser** connected becomes **Player 1 — Anakin** and owns the authoritative combat/physics simulation.
-- The **second browser** becomes **Player 2 — Obi-Wan** and sends controls to Player 1 over the LAN.
+- Player roles are now explicit: the host URL uses `?role=p1` and the second-player URL uses `?role=p2`. This removes the connection-order race.
+- **Player 1 — Anakin** owns the authoritative combat/physics simulation.
+- **Player 2 — Obi-Wan** sends controls to Player 1 over the LAN.
 - Additional browsers join as spectators.
-- The host broadcasts fighter pose/physics snapshots about 25 times per second; remote clients interpolate them for display.
+- The host broadcasts sequenced fighter pose/physics snapshots about 25 times per second; remote clients buffer and interpolate them for display.
+- The top-center LAN indicator shows the live snapshot rate. If it says `STALE`, Player 2 is not receiving authoritative movement updates.
 - Rag-dolls are therefore solved only by the host instead of two browsers independently producing different falls.
 
 ## Start on Windows
@@ -18,10 +20,12 @@ Experimental two-player LAN branch built from the v1.39 active-ragdoll/TABS-styl
 2. Extract this folder.
 3. Double-click `START_LAN_GAME.bat`.
 4. If Windows Firewall asks, allow Node.js on **Private networks**.
-5. On the host PC, open the printed `http://localhost:8080` address.
-6. On the second PC, open the printed LAN address, for example `http://192.168.1.42:8080`.
-7. The first browser will show **P1 · ANAKIN** and the second **P2 · OBI-WAN**.
-8. Once both players are connected, Player 1 presses **START LAN DUEL**.
+5. On the host PC, open the printed **HOST / Player 1** address, normally `http://localhost:8080/?role=p1`.
+6. On the second PC, open the printed **PLAYER 2 (preferred)** address, for example `http://192.168.1.42:8080/?role=p2`.
+7. Do **not** automatically choose `192.168.56.1`; that is commonly the VirtualBox Host-Only adapter on Windows and is usually not your real LAN address.
+8. The host should show **P1 · ANAKIN** and the second browser **P2 · OBI-WAN**.
+9. Once both players are connected, Player 1 presses **START LAN DUEL**.
+10. During play, Player 2 should show roughly **20–30 snap/s** in the LAN indicator. If it drops to `0 snap/s · STALE`, the authoritative state stream is not reaching that browser.
 
 Do not open `public/index.html` directly. The multiplayer build must be opened through the LAN server.
 
@@ -77,7 +81,7 @@ Local Node WebSocket server
 Player 2 browser (Obi-Wan)
 ```
 
-The Node server does not calculate the game physics itself. It owns the LAN session and relays messages. Player 1's browser is the simulation authority. This is intentional for the prototype because the existing Three.js combat/rag-doll implementation is already browser-side.
+The Node server does not calculate the game physics itself. It owns the LAN session and relays messages. Player 1's browser is the simulation authority. Snapshot packets are sequence-numbered, and Player 2 keeps a short interpolation buffer so normal LAN jitter does not make movement appear frozen or jumpy.
 
 ## Current test limitations
 
@@ -88,6 +92,7 @@ This is a networking prototype rather than the new main branch.
 - There is no internet matchmaking, NAT traversal, account system or anti-cheat layer.
 - The current Three.js/Anime.js imports and the Anakin HUD portrait still use web URLs, so the game itself is LAN-hosted but those assets currently expect an internet connection. They can be vendored locally later for a completely offline LAN package.
 - If Player 1 closes the host browser, the current match ends. Refresh/reconnect to establish a new host.
+- If Windows has VirtualBox, VMware, Hyper-V, WSL, Docker, VPN or similar adapters, the server now marks likely virtual adapters and prints a preferred LAN address first.
 
 ## Port
 

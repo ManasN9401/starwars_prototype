@@ -1,8 +1,8 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.40.0",
+  "version": "1.41.0",
   "private": true,
-  "description": "Dependency-free LAN WebSocket test for Duel of Mustafar",
+  "description": "Dependency-free LAN WebSocket sync-fix test for Duel of Mustafar",
   "type": "commonjs",
   "scripts": {"start": "node server.js"}
 }

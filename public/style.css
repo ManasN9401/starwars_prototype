@@ -409,3 +409,8 @@ body.net-p2 .boss-hud{filter:hue-rotate(170deg) saturate(.75)}
 body.net-p2 .ultimate-center,body.net-p2 .right-combat-hud{opacity:.58}
 body.net-p2 .telemetry-panel:after{content:"PLAYER 2 · OBI-WAN";display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:9px;letter-spacing:.18em;color:#ffb095}
 body.net-p1 .telemetry-panel:after{content:"PLAYER 1 · ANAKIN · PHYSICS HOST";display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:9px;letter-spacing:.18em;color:#8fdcff}
+
+/* v1.41 LAN diagnostics */
+.lan-status.stale{border-color:rgba(255,111,91,.58);box-shadow:0 0 0 1px rgba(255,84,64,.10),0 8px 28px rgba(0,0,0,.28)}
+.lan-status.stale .lan-dot{background:#ff6655!important;box-shadow:0 0 12px rgba(255,86,70,.72)!important}
+#lanSnap{padding-left:7px;border-left:1px solid rgba(255,255,255,.12)}
