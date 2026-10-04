@@ -1,5 +1,16 @@
 # Duel of Mustafar Elite
 
+## v1.36 HUD rebuild
+
+- Obi-Wan now uses a wide top-centre boss-health bar with stamina, Fury and state readouts.
+- The previous top-right enemy status panel remains in the HTML as a hidden `team-battle-panel`; it was intentionally preserved for future multi-enemy/team-battle HUD layouts.
+- Player portrait/health/stamina/Force/Dark Side are consolidated bottom-left.
+- Telemetry is compact and top-left with the old title/subtitle removed.
+- Vader transformation is the centred Ultimate tile.
+- Q/F/X are grouped immediately left of the weapon readout; Force Leap is a smaller mobility tile above the combat ribbon.
+- Bottom-right sizing and spacing were rebuilt to avoid the overlap/cropping seen in v1.35.
+
+
 ## v1.33 — Saber choreography + Force Push recovery
 
 - Reduced Force Push ground recovery from ~2.2 seconds to ~1.1 seconds after the ragdoll settles.
