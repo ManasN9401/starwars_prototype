@@ -1,8 +1,8 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.42.0",
+  "version": "1.43.0",
   "private": true,
-  "description": "Two-player LAN WebSocket duel with full freeform saber parity for Obi-Wan",
+  "description": "Two-player LAN WebSocket duel with predictive Player 2 smoothing and authoritative ragdoll physics",
   "type": "commonjs",
   "scripts": {"start": "node server.js"}
 }

@@ -1,18 +1,19 @@
-# Duel of Mustafar Elite v1.42 — Full Two-Player Saber Control
+# Duel of Mustafar Elite v1.43 — Predictive LAN Smoothing
 
-Experimental two-player LAN branch. Player 1 remains the authoritative physics host, but Player 2 / Obi-Wan now uses the same continuous freeform saber-control model as Anakin rather than simplified authored left/right attacks.
+Experimental two-player LAN branch. Player 1 remains the authoritative physics host. v1.43 focuses on making the Player 2 experience feel smooth at render FPS even though authoritative physics state arrives at a lower network rate.
 
-## Major v1.42 changes
+## Major v1.43 changes
 
-- Fixed Player 2's normal saber-hit path. Obi-Wan's lateral cuts now use swept blade collision against Anakin instead of the older authored directional-hit window.
-- Player 2 now has true **LMB + mouse freeform saber control**, including one-cut/one-hit reset logic, blade-speed damage, gesture energy, stamina drain and limb-cut quality.
-- Player 2 uses **RMB or Space** for physical mouse-positioned guard and timed perfect parries.
-- Obi-Wan has his own Form III / Soresu body language while using the same control scheme: tighter elbow, guarded centreline and compact off-hand movement.
-- Player 2 now has a real Force resource separate from stamina.
-- Player 2 HUD is local-player aware: Obi-Wan/Darth Kenobi appears in the bottom-left card, while Anakin/Vader becomes the boss bar at the top.
-- Player 2 cooldowns now display Obi-Wan's actual remote cooldowns rather than Anakin's cooldown state.
-- Darth Kenobi transformation is manual on `V` at full Fury in multiplayer; it is no longer automatically triggered merely because Fury reached 100.
-- Obi-Wan / Darth Kenobi ability labels and animations are unique to him.
+- Added **client-side movement prediction for Player 2 / Obi-Wan**. Obi-Wan responds to WASD immediately at the local render rate, then smoothly reconciles toward the authoritative host state.
+- Added **local render-rate saber prediction** for Player 2. Mouse-driven blade and guard poses no longer wait for the next network snapshot to look responsive.
+- Remote opponents still use authoritative interpolation, but the interpolation delay now adapts to measured snapshot interval and jitter instead of using a fixed 70 ms buffer.
+- Snapshot target increased from roughly 25 Hz to roughly **30 Hz** when host rendering/network capacity allows.
+- Enabled TCP `NoDelay` on WebSocket connections so small LAN state packets are not unnecessarily batched by the TCP stack.
+- The host skips a snapshot if its WebSocket send queue is already backed up, preventing growing latency under transient load.
+- LAN diagnostics now report **render FPS separately from state/s**. `state/s` is network state frequency, not frame rate.
+- The LAN status panel was moved away from the boss bar.
+- The boss bar now explicitly says **OPPONENT · PLAYER 2** for Anakin and **OPPONENT · PLAYER 1** for Obi-Wan, matching whose health it actually shows.
+- Authoritative ragdolls, cinematics and major knockbacks automatically disable local movement prediction so both machines still agree on physics outcomes.
 
 ## Start on Windows
 
@@ -24,7 +25,7 @@ Experimental two-player LAN branch. Player 1 remains the authoritative physics h
 6. The second computer opens the printed **PLAYER 2 (preferred)** URL ending in `?role=p2`.
 7. Avoid `192.168.56.x` unless it genuinely is your physical LAN; this range is commonly a VirtualBox Host-Only adapter.
 8. Player 1 presses **START LAN DUEL** once both players are connected.
-9. Player 2 should normally see about **20–30 snap/s** in the LAN indicator.
+9. Player 2 should normally see about **25–30 state/s** on a healthy LAN. The adjacent **fps** number is the actual browser render rate.
 
 ## Player 1 — Anakin / Vader
 
@@ -63,9 +64,9 @@ Obi-Wan's freeform blade uses the same swept collision principle as Anakin's, bu
 
 ## Network model
 
-Player 1's browser is still authoritative for movement, saber collision, damage, dismemberment and ragdoll physics. Player 2 sends raw controls (mouse, LMB/RMB, keyboard and abilities) over the WebSocket. The host applies those controls to Obi-Wan and broadcasts sequenced body snapshots back at roughly 25 Hz. Remote browsers interpolate the snapshots for smooth display.
+Player 1's browser remains authoritative for movement, saber collision, damage, dismemberment and ragdoll physics. Player 2 sends raw controls over WebSocket. The host applies those controls and broadcasts sequenced state snapshots at a target of roughly 30 Hz.
 
-This avoids trying to run two independent ragdoll simulations that would diverge.
+For ordinary movement, Player 2 predicts Obi-Wan locally and reconciles gradually to the host. Obi-Wan's local saber/guard pose is also rendered immediately from local mouse input. Anakin is rendered from a buffered, adaptive interpolation stream. Ragdolls, cinematics and large physics events fall back to host-authoritative rendering. This avoids trying to run two independent ragdoll simulations that would diverge while keeping normal controls responsive.
 
 ## Current limitations
 
@@ -77,3 +78,13 @@ This avoids trying to run two independent ragdoll simulations that would diverge
 ## Security
 
 The server binds to the local network and has no authentication. Use it only on a trusted private LAN. Do not port-forward it directly to the public internet.
+
+## Reading the LAN diagnostics
+
+The top-left LAN strip now separates rendering from networking:
+
+- `fps` — the browser's actual render frame rate. Aim for roughly 50–60+ for a very smooth view.
+- `state/s` — authoritative host snapshots received per second. This is **not** FPS. Roughly 25–30 is ideal; the adaptive interpolation/prediction layer is designed to remain smooth even if this occasionally falls into the low 20s.
+- `ms` — round-trip WebSocket ping.
+
+If `fps` is low but `state/s` is healthy, use **Performance Quality** because the bottleneck is rendering. If `fps` is high but `state/s` repeatedly falls below about 15, the bottleneck is the host simulation/network path.

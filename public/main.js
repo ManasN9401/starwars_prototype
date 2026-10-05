@@ -785,12 +785,12 @@ const ui={
   intro:document.getElementById('intro'),startBtn:document.getElementById('startBtn'),qualityBtn:document.getElementById('qualityBtn'),
   playerName:document.getElementById('playerName'),playerTag:document.getElementById('playerTag'),playerHpText:document.getElementById('playerHpText'),playerHpBar:document.getElementById('playerHpBar'),playerStaminaLabel:document.getElementById('playerStaminaLabel'),playerForceLabel:document.getElementById('playerForceLabel'),playerDarkLabel:document.getElementById('playerDarkLabel'),staminaText:document.getElementById('staminaText'),staminaBar:document.getElementById('staminaBar'),forceText:document.getElementById('forceText'),forceBar:document.getElementById('forceBar'),darkText:document.getElementById('darkText'),darkBar:document.getElementById('darkBar'),
   enemyName:document.getElementById('enemyName'),enemyHpText:document.getElementById('enemyHpText'),enemyHpBar:document.getElementById('enemyHpBar'),enemyStaminaText:document.getElementById('enemyStaminaText'),enemyStaminaBar:document.getElementById('enemyStaminaBar'),enemyRageText:document.getElementById('enemyRageText'),enemyRageBar:document.getElementById('enemyRageBar'),enemyState:document.getElementById('enemyState'),
-  bossHud:document.getElementById('bossHud'),bossName:document.getElementById('bossName'),bossStyle:document.getElementById('bossStyle'),bossState:document.getElementById('bossState'),bossHpText:document.getElementById('bossHpText'),bossHpBar:document.getElementById('bossHpBar'),bossStaminaBar:document.getElementById('bossStaminaBar'),bossRageBar:document.getElementById('bossRageBar'),bossResource1Label:document.getElementById('bossResource1Label'),bossResource2Label:document.getElementById('bossResource2Label'),
+  bossHud:document.getElementById('bossHud'),bossOpponentLabel:document.getElementById('bossOpponentLabel'),bossName:document.getElementById('bossName'),bossStyle:document.getElementById('bossStyle'),bossState:document.getElementById('bossState'),bossHpText:document.getElementById('bossHpText'),bossHpBar:document.getElementById('bossHpBar'),bossStaminaBar:document.getElementById('bossStaminaBar'),bossRageBar:document.getElementById('bossRageBar'),bossResource1Label:document.getElementById('bossResource1Label'),bossResource2Label:document.getElementById('bossResource2Label'),
   moveName:document.getElementById('moveName'),comboText:document.getElementById('comboText'),roundLabel:document.getElementById('roundLabel'),
   guardCompass:document.getElementById('guardCompass'),guardLabel:document.getElementById('guardLabel'),attackDir:document.getElementById('attackDir'),guardDir:document.getElementById('guardDir'),combatCrosshair:document.getElementById('combatCrosshair'),
   qName:document.getElementById('qName'),eName:document.getElementById('eName'),xName:document.getElementById('xName'),qCd:document.getElementById('qCd'),eCd:document.getElementById('eCd'),xCd:document.getElementById('xCd'),fCd:document.getElementById('fCd'),vName:document.getElementById('vName'),vState:document.getElementById('vState'),abilityQ:document.getElementById('abilityQ'),abilityE:document.getElementById('abilityE'),abilityX:document.getElementById('abilityX'),abilityF:document.getElementById('abilityF'),abilityV:document.getElementById('abilityV'),
   toast:document.getElementById('toast'),damage:document.getElementById('damageFlash'),darkFlash:document.getElementById('darkFlash'),endPanel:document.getElementById('endPanel'),endTitle:document.getElementById('endTitle'),endText:document.getElementById('endText'),endKicker:document.getElementById('endKicker'),rematchBtn:document.getElementById('rematchBtn'),pauseBtn:document.getElementById('pauseBtn'),pausePanel:document.getElementById('pausePanel'),resumeBtn:document.getElementById('resumeBtn'),restartBtn:document.getElementById('restartBtn'),
-  lanStatus:document.getElementById('lanStatus'),lanRole:document.getElementById('lanRole'),lanPeers:document.getElementById('lanPeers'),lanPing:document.getElementById('lanPing'),lanSnap:document.getElementById('lanSnap'),lobbyP1:document.getElementById('lobbyP1'),lobbyP2:document.getElementById('lobbyP2'),lanHint:document.getElementById('lanHint'),introDescription:document.getElementById('introDescription')
+  lanStatus:document.getElementById('lanStatus'),lanRole:document.getElementById('lanRole'),lanPeers:document.getElementById('lanPeers'),lanPing:document.getElementById('lanPing'),lanSnap:document.getElementById('lanSnap'),lanFps:document.getElementById('lanFps'),lobbyP1:document.getElementById('lobbyP1'),lobbyP2:document.getElementById('lobbyP2'),lanHint:document.getElementById('lanHint'),introDescription:document.getElementById('introDescription')
 };
 
 const game={
@@ -814,7 +814,11 @@ const net={
   ws:null,role:'offline',requestedRole:'auto',id:null,connected:false,peerConnected:false,seq:0,lastInputSend:0,lastSnapshotSend:0,
   ping:0,pingSent:0,targetSnapshot:null,lastSnapshotAt:0,cinematic:false,visualVader:null,visualSith:null,
   snapshots:[],lastSnapshotSeq:0,snapshotHz:0,snapshotCount:0,snapshotWindowStart:performance.now(),clockOffset:null,stale:false,
+  snapshotInterval:40,snapshotJitter:0,lastSnapshotRecv:0,renderDelay:95,
+  renderFps:0,frameCount:0,frameWindowStart:performance.now(),
   local:{mx:0,my:0,lmb:false,rmb:false,keys:new Set()},
+  p2Prediction:{initialized:false,px:0,py:0,pz:0,vx:0,vz:0},
+  p2Saber:{prevX:0,prevY:0,controlX:0,controlY:0,vx:0,vy:0,pointerSpeed:0,lastSample:0},
   remote:{mx:0,my:0,lmb:false,rmb:false,keys:new Set(),lastRmb:false,lastGuard:false,lastLmb:false},
   remoteCooldowns:{q:0,e:0,f:0,dodge:0,parry:0}
 };
@@ -828,10 +832,11 @@ function setLANStatus(){
   ui.lanStatus.dataset.role=net.role;
   document.body.classList.toggle('net-p1',net.role==='p1');
   document.body.classList.toggle('net-p2',net.role==='p2');
-  ui.lanRole.textContent=net.role==='p1'?'P1 · ANAKIN':net.role==='p2'?'P2 · OBI-WAN':net.role==='spectator'?'SPECTATOR':'CONNECTING';
+  ui.lanRole.textContent=net.role==='p1'?'YOU · P1 · ANAKIN':net.role==='p2'?'YOU · P2 · OBI-WAN':net.role==='spectator'?'SPECTATOR':'CONNECTING';
   ui.lanPeers.textContent=net.connected?(net.peerConnected?'2 PLAYERS':'WAITING'):'OFFLINE';
   ui.lanPing.textContent=net.ping?`${Math.round(net.ping)} ms`:'-- ms';
-  if(ui.lanSnap)ui.lanSnap.textContent=netRemoteClient()?`${Math.round(net.snapshotHz)} snap/s${net.stale?' · STALE':''}`:'HOST';
+  if(ui.lanSnap)ui.lanSnap.textContent=netRemoteClient()?`${Math.round(net.snapshotHz)} state/s${net.stale?' · STALE':''}`:'HOST';
+  if(ui.lanFps)ui.lanFps.textContent=`${Math.round(net.renderFps)} fps`;
   ui.lanStatus.classList.toggle('stale',!!net.stale);
   if(ui.lobbyP1){ui.lobbyP1.textContent=net.connected?'Anakin connected':'Waiting…';ui.lobbyP1.classList.toggle('ready',net.connected);}
   if(ui.lobbyP2){ui.lobbyP2.textContent=net.peerConnected?'Obi-Wan connected':'Waiting…';ui.lobbyP2.classList.toggle('ready',net.peerConnected);}
@@ -859,7 +864,7 @@ function connectLAN(){
   if(!['p1','p2','spectator'].includes(requested))requested='spectator';net.requestedRole=requested;
   try{net.ws=new WebSocket(`${proto}://${location.host}/ws?role=${encodeURIComponent(requested)}`);}catch{return;}
   net.ws.addEventListener('open',()=>{net.connected=true;setLANStatus();net.pingSent=performance.now();netSend({type:'ping',t:net.pingSent});});
-  net.ws.addEventListener('close',()=>{net.connected=false;net.peerConnected=false;net.snapshots.length=0;net.stale=true;setLANStatus();toast('LAN DISCONNECTED','#ff8c7a','RESTART SERVER / REFRESH');});
+  net.ws.addEventListener('close',()=>{net.connected=false;net.peerConnected=false;net.snapshots.length=0;resetP2Prediction();net.stale=true;setLANStatus();toast('LAN DISCONNECTED','#ff8c7a','RESTART SERVER / REFRESH');});
   net.ws.addEventListener('message',ev=>{
     let msg;try{msg=JSON.parse(ev.data);}catch{return;}
     if(msg.type==='hello'){net.role=msg.role;net.id=msg.id;if(net.role!==net.requestedRole&&net.requestedRole!=='spectator')toast('LAN ROLE BUSY','#ffb07a',`${net.requestedRole.toUpperCase()} ALREADY CONNECTED · SPECTATING`);setLANStatus();}
@@ -915,13 +920,15 @@ function startRemoteGame(){
   ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;ui.pauseBtn.style.display='none';
   if(net.role==='p2'){ui.moveName.textContent='OBI-WAN CONTROL';ui.roundLabel.textContent='LAN PLAYER 2';toast('PLAYER 2','#ffd0bd','OBI-WAN KENOBI');}
 }
-function resetRemoteGame(){net.snapshots.length=0;net.targetSnapshot=null;net.lastSnapshotAt=0;game.over=false;game.execution=false;ui.endPanel.classList.remove('visible');if(net.role==='p2')toast('DUEL RESET','#d9f4ff','WAIT FOR HOST STATE');}
+function resetRemoteGame(){net.snapshots.length=0;net.targetSnapshot=null;net.lastSnapshotAt=0;net.lastSnapshotSeq=0;resetP2Prediction();game.over=false;game.execution=false;ui.endPanel.classList.remove('visible');if(net.role==='p2')toast('DUEL RESET','#d9f4ff','WAIT FOR HOST STATE');}
 function receiveNetworkSnapshot(msg){
   const snap=msg?.snapshot;if(!snap)return;const recv=performance.now(),seq=Number(msg.seq||0);
   if(seq&&seq<=net.lastSnapshotSeq)return;if(seq)net.lastSnapshotSeq=seq;
   net.targetSnapshot=snap;net.lastSnapshotAt=recv;net.stale=false;
+  if(net.lastSnapshotRecv){const gap=recv-net.lastSnapshotRecv;net.snapshotInterval=lerp(net.snapshotInterval,gap,.12);net.snapshotJitter=lerp(net.snapshotJitter,Math.abs(gap-net.snapshotInterval),.10);}net.lastSnapshotRecv=recv;
+  net.renderDelay=clamp(Math.max(82,net.snapshotInterval*2.35+net.snapshotJitter*2.2),82,150);
   const hostT=Number(snap.t);if(Number.isFinite(hostT)){const off=recv-hostT;net.clockOffset=net.clockOffset==null?off:lerp(net.clockOffset,off,.08);}
-  net.snapshots.push({seq,recv,s:snap});if(net.snapshots.length>12)net.snapshots.splice(0,net.snapshots.length-12);
+  net.snapshots.push({seq,recv,s:snap});if(net.snapshots.length>16)net.snapshots.splice(0,net.snapshots.length-16);
   net.snapshotCount++;const elapsed=recv-net.snapshotWindowStart;if(elapsed>=500){net.snapshotHz=net.snapshotCount*1000/elapsed;net.snapshotCount=0;net.snapshotWindowStart=recv;setLANStatus();}
 }
 function captureTransform(o){return [o.position.x,o.position.y,o.position.z,o.quaternion.x,o.quaternion.y,o.quaternion.z,o.quaternion.w];}
@@ -932,7 +939,7 @@ function captureFighter(f){
 function makeSnapshot(now){
   return {t:now,a:captureFighter(anakin),o:captureFighter(obiwan),cam:{p:[camera.position.x,camera.position.y,camera.position.z],t:[game.cineTarget.x,game.cineTarget.y,game.cineTarget.z],f:camera.fov},g:{playerHp:game.playerHp,playerMax:game.playerMax,enemyHp:game.enemyHp,enemyMax:game.enemyMax,stamina:game.stamina,enemyStamina:game.enemyStamina,force:game.force,enemyForce:game.enemyForce,dark:game.dark,enemyRage:game.enemyRage,vader:game.vader,enemySith:game.enemySith,guard:game.guard,enemyGuard:game.enemyGuard,over:game.over,execution:game.execution,assaultActive:game.assaultActive,enemyState:ui.enemyState?.textContent||'',q:Math.max(0,game.cooldowns.q-now),e:Math.max(0,game.cooldowns.e-now),x:Math.max(0,game.cooldowns.x-now),f:Math.max(0,game.guardBreakCooldown-now),rq:Math.max(0,net.remoteCooldowns.q-now),re:Math.max(0,net.remoteCooldowns.e-now),rx:Math.max(0,game.enemySpecialCooldown-now),rf:Math.max(0,net.remoteCooldowns.f-now),rd:Math.max(0,net.remoteCooldowns.dodge-now),rp:Math.max(0,net.remoteCooldowns.parry-now)}};
 }
-function sendSnapshot(now){if(!netHost()||!net.peerConnected||now-net.lastSnapshotSend<40)return;net.lastSnapshotSend=now;netSend({type:'snapshot',snapshot:makeSnapshot(now)});}
+function sendSnapshot(now){if(!netHost()||!net.peerConnected||now-net.lastSnapshotSend<33)return;if(net.ws?.bufferedAmount>131072)return;net.lastSnapshotSend=now;netSend({type:'snapshot',snapshot:makeSnapshot(now)});}
 function applyTransform(o,a,k=1,b=null){
   if(!a)return;
   if(b){
@@ -942,9 +949,9 @@ function applyTransform(o,a,k=1,b=null){
     o.position.set(a[0],a[1],a[2]);o.quaternion.set(a[3],a[4],a[5],a[6]);
   }
 }
-function applyFighterSnapshot(f,a,b=null,k=1){
-  if(!a)return;const late=b||a;
-  for(const key of NET_NODES)applyTransform(f[key],a.n?.[key],k,late.n?.[key]);
+function applyFighterSnapshot(f,a,b=null,k=1,opts=null){
+  if(!a)return;const late=b||a,skipRoot=!!opts?.skipRoot;
+  for(const key of NET_NODES){if(skipRoot&&key==='root')continue;applyTransform(f[key],a.n?.[key],k,late.n?.[key]);}
   if(a.vel&&late.vel){f.physics.velocity.set(lerp(a.vel[0]||0,late.vel[0]||0,k),lerp(a.vel[1]||0,late.vel[1]||0,k),lerp(a.vel[2]||0,late.vel[2]||0,k));}
   else if(late.vel)f.physics.velocity.set(late.vel[0]||0,late.vel[1]||0,late.vel[2]||0);
   if(late.state?.saberHand&&late.state.saberHand!==f.state.saberHand)setSaberHand(f,late.state.saberHand,false);
@@ -952,6 +959,55 @@ function applyFighterSnapshot(f,a,b=null,k=1){
   if(typeof v.saber==='boolean')f.saberPivot.visible=v.saber;if(typeof v.hair==='boolean')f.hair.visible=v.hair;if(typeof v.vader==='boolean')f.vader.visible=v.vader;if(typeof v.sith==='boolean')f.sith.visible=v.sith;
   f.ragdoll.active=!!late.rag?.active;f.ragdoll.phase=late.rag?.phase||'';
 }
+
+function resetP2Prediction(){
+  const p=net.p2Prediction;p.initialized=false;p.vx=0;p.vz=0;
+}
+function updateP2Prediction(dt,now){
+  if(net.role!=='p2')return;
+  const latest=net.targetSnapshot,auth=latest?.o?.n?.root,p=net.p2Prediction;
+  const authoritativeRagdoll=!!latest?.o?.rag?.active;
+  const authoritativeCinematic=!!latest?.g?.execution||!!latest?.g?.assaultActive;
+  if(!auth||authoritativeRagdoll||authoritativeCinematic||game.over){resetP2Prediction();return;}
+  const ax=auth[0],ay=auth[1],az=auth[2];
+  if(!p.initialized){p.initialized=true;p.px=ax;p.py=ay;p.pz=az;p.vx=latest?.o?.vel?.[0]||0;p.vz=latest?.o?.vel?.[2]||0;}
+  const ex=ax-p.px,ez=az-p.pz,err=Math.hypot(ex,ez);
+  if(err>1.35){p.px=ax;p.py=ay;p.pz=az;p.vx=latest?.o?.vel?.[0]||0;p.vz=latest?.o?.vel?.[2]||0;}
+  else{
+    const moving=net.local.keys.has('KeyW')||net.local.keys.has('KeyS')||net.local.keys.has('KeyA')||net.local.keys.has('KeyD');
+    const reconcile=1-Math.exp(-dt*(moving?2.15:5.4));p.px=lerp(p.px,ax,reconcile);p.pz=lerp(p.pz,az,reconcile);p.py=lerp(p.py,ay,1-Math.exp(-dt*7));
+  }
+  let fx=anakin.root.position.x-p.px,fz=anakin.root.position.z-p.pz,fl=Math.hypot(fx,fz);if(fl<.001){fx=0;fz=-1;fl=1;}fx/=fl;fz/=fl;
+  const rx=-fz,rz=fx;let mx=0,mz=0;
+  if(net.local.keys.has('KeyW')){mx+=fx;mz+=fz;}if(net.local.keys.has('KeyS')){mx-=fx;mz-=fz;}if(net.local.keys.has('KeyD')){mx+=rx;mz+=rz;}if(net.local.keys.has('KeyA')){mx-=rx;mz-=rz;}
+  const moving=Math.hypot(mx,mz)>.001,attackSlow=net.local.lmb?.68:1,guardSlow=(net.local.rmb||net.local.keys.has('Space'))?.82:1,maxSpeed=obiwan.physics.maxSpeed*attackSlow*guardSlow;
+  if(moving){const ml=Math.hypot(mx,mz);mx/=ml;mz/=ml;p.vx+=mx*obiwan.physics.accel*dt;p.vz+=mz*obiwan.physics.accel*dt;const sp=Math.hypot(p.vx,p.vz);if(sp>maxSpeed){p.vx*=maxSpeed/sp;p.vz*=maxSpeed/sp;}}
+  else{const d=Math.exp(-obiwan.physics.groundDrag*dt);p.vx*=d;p.vz*=d;}
+  p.px+=p.vx*dt;p.pz+=p.vz*dt;
+  const pp=NET_P1.set(p.px,p.py,p.pz);resolveArena(pp,obiwan.physics.radius);p.px=pp.x;p.py=pp.y;p.pz=pp.z;
+  const dx=p.px-anakin.root.position.x,dz=p.pz-anakin.root.position.z,dist=Math.hypot(dx,dz),need=anakin.physics.radius+obiwan.physics.radius;
+  if(dist>0.001&&dist<need){const push=need-dist;p.px+=dx/dist*push;p.pz+=dz/dist*push;}
+  obiwan.root.position.set(p.px,p.py,p.pz);obiwan.physics.velocity.x=p.vx;obiwan.physics.velocity.z=p.vz;
+  faceTarget(obiwan,anakin,1-Math.exp(-dt*14));
+}
+function updateP2VisualPointer(mx,my,now=performance.now()){
+  const s=net.p2Saber,dt=Math.max(.008,(now-(s.lastSample||now))/1000),dx=mx-s.prevX,dy=my-s.prevY;s.vx=dx/dt;s.vy=dy/dt;s.pointerSpeed=Math.hypot(s.vx,s.vy);s.prevX=mx;s.prevY=my;s.lastSample=now;
+  if(net.local.lmb){const gain=1.85+clamp(s.pointerSpeed/16,0,.40);s.controlX=clamp(s.controlX+dx*gain,-1,1);s.controlY=clamp(s.controlY+dy*gain,-1,1);}else{s.controlX=lerp(s.controlX,mx,.42);s.controlY=lerp(s.controlY,my,.42);}
+}
+function p2VisualBladePose(dt,now){
+  if(net.role!=='p2'||game.execution||game.assaultActive||obiwan.ragdoll.active)return;
+  const attacking=net.local.lmb,guarding=net.local.rmb||net.local.keys.has('Space');if(!attacking&&!guarding)return;
+  faceTarget(obiwan,anakin,.96);
+  const s=net.p2Saber,chest=worldPoint(obiwan.markers.chest,new THREE.Vector3()),enemyChest=worldPoint(anakin.markers.chest,new THREE.Vector3());
+  const forward=enemyChest.clone().sub(chest).setY(0);if(forward.lengthSq()<.001)forward.set(0,0,1);forward.normalize();const right=new THREE.Vector3(forward.z,0,-forward.x),up=new THREE.Vector3(0,1,0);
+  const mx=attacking?s.controlX:net.local.mx,my=attacking?s.controlY:net.local.my,center=(attacking?enemyChest.clone().lerp(chest,.10).addScaledVector(forward,.03):chest.clone().lerp(enemyChest,.43).addScaledVector(up,.08));
+  const targetWorld=center.addScaledVector(right,mx*(attacking?.93:.78)).addScaledVector(up,-my*(attacking?.91:.76));
+  const parent=obiwan.saberPivot.parent;parent.updateWorldMatrix(true,false);const targetLocal=parent.worldToLocal(targetWorld.clone()),dir=targetLocal.sub(obiwan.saberPivot.position);
+  if(dir.lengthSq()>.0001){dir.normalize();const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0),dir),follow=1-Math.exp(-dt*(attacking?44:30));obiwan.saberPivot.quaternion.slerp(q,follow);}
+  const weaponArm=obiwan.state.saberHand==='left'?obiwan.leftArm:obiwan.rightArm,weaponFore=obiwan.state.saberHand==='left'?obiwan.leftForearm:obiwan.rightForearm,offArm=obiwan.state.saberHand==='left'?obiwan.rightArm:obiwan.leftArm,offFore=obiwan.state.saberHand==='left'?obiwan.rightForearm:obiwan.leftForearm,mirror=obiwan.state.saberHand==='left'?-1:1;
+  const fast=clamp(s.pointerSpeed/5,0,1),k=1-Math.exp(-dt*24);weaponArm.rotation.x=lerp(weaponArm.rotation.x,-.58+my*.44-fast*.05,k);weaponArm.rotation.z=lerp(weaponArm.rotation.z,-mx*.58*mirror,k);weaponArm.rotation.y=lerp(weaponArm.rotation.y,mx*.18*mirror,k);weaponFore.rotation.x=lerp(weaponFore.rotation.x,-.78+my*.34+fast*.10,k);weaponFore.rotation.z=lerp(weaponFore.rotation.z,-mx*.36*mirror,k);weaponFore.rotation.y=lerp(weaponFore.rotation.y,-mx*.11*mirror,k);offArm.rotation.x=lerp(offArm.rotation.x,-.28-fast*.10,k*.70);offArm.rotation.z=lerp(offArm.rotation.z,(mx*.15-.18)*mirror,k*.70);offFore.rotation.x=lerp(offFore.rotation.x,-.48-fast*.08,k*.70);obiwan.torsoRig.rotation.x=lerp(obiwan.torsoRig.rotation.x,-.035+my*.06-fast*.025,k*.45);obiwan.torsoRig.rotation.y=lerp(obiwan.torsoRig.rotation.y,-mx*.14,k*.45);obiwan.torsoRig.rotation.z=lerp(obiwan.torsoRig.rotation.z,mx*.065,k*.45);obiwan.head.rotation.y=lerp(obiwan.head.rotation.y,mx*.065,k*.34);syncSaberVisual(obiwan);
+}
+
 function applyRemoteVisualModes(){
   document.body.classList.toggle('vader-mode',!!game.vader);document.body.classList.toggle('enemy-sith',!!game.enemySith);
   if(net.visualVader!==game.vader){
@@ -966,21 +1022,31 @@ function applyRemoteVisualModes(){
   }
 }
 function snapshotPair(now){
-  const q=net.snapshots;if(!q.length)return null;if(q.length===1)return {a:q[0].s,b:q[0].s,k:1};
-  // Render roughly two network ticks behind the host. This trades ~70 ms for smooth, ordered motion.
-  const offset=net.clockOffset??(q.at(-1).recv-(q.at(-1).s.t||0)),renderHost=now-offset-70;
+  const q=net.snapshots;if(!q.length)return null;if(q.length===1)return {a:q[0].s,b:q[0].s,k:1,extrapolate:0};
+  // Keep enough buffered host history that packet jitter cannot make the remote fighter freeze at the newest sample.
+  const offset=net.clockOffset??(q.at(-1).recv-(q.at(-1).s.t||0)),renderHost=now-offset-net.renderDelay,latest=q.at(-1);
+  const latestT=Number(latest.s.t)||0;
+  if(renderHost>latestT){return {a:latest.s,b:latest.s,k:1,extrapolate:clamp((renderHost-latestT)/1000,0,.065)};}
   while(q.length>3&&Number(q[1].s.t)<=renderHost)q.shift();
   let lo=q[0],hi=q[1]||q[0];
   for(let i=1;i<q.length;i++){if(Number(q[i].s.t)>=renderHost){hi=q[i];lo=q[i-1]||q[i];break;}lo=q[i];hi=q[i];}
   const t0=Number(lo.s.t),t1=Number(hi.s.t),k=t1>t0?clamp((renderHost-t0)/(t1-t0),0,1):1;
-  return {a:lo.s,b:hi.s,k};
+  return {a:lo.s,b:hi.s,k,extrapolate:0};
 }
 function applyNetworkSnapshot(dt,now){
   if(net.lastSnapshotAt&&now-net.lastSnapshotAt>650){if(!net.stale){net.stale=true;setLANStatus();}}
-  const pair=snapshotPair(now);if(!pair)return;const s0=pair.a,s1=pair.b,k=pair.k;
-  applyFighterSnapshot(anakin,s0.a,s1.a,k);applyFighterSnapshot(obiwan,s0.o,s1.o,k);
-  const g=s1.g||{};for(const key of ['playerHp','playerMax','enemyHp','enemyMax','stamina','enemyStamina','force','enemyForce','dark','enemyRage'])if(Number.isFinite(g[key]))game[key]=g[key];
-  game.vader=!!g.vader;game.enemySith=!!g.enemySith;game.guard=!!g.guard;game.enemyGuard=!!g.enemyGuard;game.over=!!g.over;game.execution=!!g.execution;game.assaultActive=!!g.assaultActive;net.cinematic=game.execution||game.assaultActive;
+  const pair=snapshotPair(now);if(!pair)return;const s0=pair.a,s1=pair.b,k=pair.k,g=s1.g||{};
+  const cinematic=!!g.execution||!!g.assaultActive,localRagdoll=!!s1.o?.rag?.active;
+  const predictLocal=net.role==='p2'&&!cinematic&&!localRagdoll&&!g.over;
+  applyFighterSnapshot(anakin,s0.a,s1.a,k);
+  applyFighterSnapshot(obiwan,s0.o,s1.o,k,predictLocal?{skipRoot:true}:null);
+  if(pair.extrapolate>0){
+    anakin.root.position.addScaledVector(anakin.physics.velocity,pair.extrapolate);
+    if(net.role==='spectator')obiwan.root.position.addScaledVector(obiwan.physics.velocity,pair.extrapolate);
+  }
+  for(const key of ['playerHp','playerMax','enemyHp','enemyMax','stamina','enemyStamina','force','enemyForce','dark','enemyRage'])if(Number.isFinite(g[key]))game[key]=g[key];
+  game.vader=!!g.vader;game.enemySith=!!g.enemySith;game.guard=!!g.guard;game.enemyGuard=!!g.enemyGuard;game.over=!!g.over;game.execution=!!g.execution;game.assaultActive=!!g.assaultActive;net.cinematic=cinematic;
+  if(predictLocal)updateP2Prediction(dt,now);else if(net.role==='p2')resetP2Prediction();
   if(net.cinematic&&s0.cam&&s1.cam){
     camera.position.set(lerp(s0.cam.p[0],s1.cam.p[0],k),lerp(s0.cam.p[1],s1.cam.p[1],k),lerp(s0.cam.p[2],s1.cam.p[2],k));
     game.cineTarget.set(lerp(s0.cam.t[0],s1.cam.t[0],k),lerp(s0.cam.t[1],s1.cam.t[1],k),lerp(s0.cam.t[2],s1.cam.t[2],k));
@@ -2363,8 +2429,8 @@ function finishDuel(win){if(game.over)return;if(win)beginExecution();else beginE
 function updateGuardUI(now=performance.now()){
   for(const b of ui.guardCompass.querySelectorAll('button')){b.classList.toggle('active',false);b.classList.toggle('enemy',false);}
   if(net.role==='p2'){
-    const cx=net.local.mx,cy=net.local.my,dot=ui.guardCompass.querySelector('.freeform-ring i');if(dot){dot.style.left=`${50+cx*34}%`;dot.style.top=`${50+cy*34}%`;}
-    const guarding=net.local.rmb||net.local.keys.has('Space'),attacking=net.local.lmb,state=guarding?'guard':attacking?'attack':'idle';
+    const attacking=net.local.lmb,cx=attacking?net.p2Saber.controlX:net.local.mx,cy=attacking?net.p2Saber.controlY:net.local.my,dot=ui.guardCompass.querySelector('.freeform-ring i');if(dot){dot.style.left=`${50+cx*34}%`;dot.style.top=`${50+cy*34}%`;}
+    const guarding=net.local.rmb||net.local.keys.has('Space'),state=guarding?'guard':attacking?'attack':'idle';
     if(ui.combatCrosshair){ui.combatCrosshair.dataset.state=state;ui.combatCrosshair.style.setProperty('--reticle-progress',attacking?'1':guarding?'.85':'.5');}
     ui.guardLabel.textContent=attacking?'ATTACK':guarding?'GUARD / PARRY':'SABER POSITION';ui.attackDir.textContent=attacking?'FREEFORM':'FREEFORM';ui.guardDir.textContent=guarding?'BLADE CONTACT':'PHYSICAL';return;
   }
@@ -2381,6 +2447,7 @@ function updateHUD(now=performance.now()){
   const p2=net.role==='p2';
   // The bottom-left card is always the local human fighter.
   const localHp=p2?game.enemyHp:game.playerHp,localMax=p2?game.enemyMax:game.playerMax,localStamina=p2?game.enemyStamina:game.stamina,localForce=p2?game.enemyForce:game.force,localUltimate=p2?game.enemyRage:game.dark;
+  if(ui.bossOpponentLabel)ui.bossOpponentLabel.textContent=p2?'OPPONENT · PLAYER 1':'OPPONENT · PLAYER 2';
   ui.playerHpText.textContent=Math.ceil(localHp);ui.playerHpBar.style.width=`${100*localHp/localMax}%`;ui.staminaText.textContent=Math.round(localStamina);ui.staminaBar.style.width=`${localStamina}%`;ui.forceText.textContent=Math.round(localForce);ui.forceBar.style.width=`${localForce}%`;ui.darkText.textContent=Math.round(localUltimate);ui.darkBar.style.width=`${localUltimate}%`;
   if(ui.playerStaminaLabel)ui.playerStaminaLabel.textContent='STAMINA';if(ui.playerForceLabel)ui.playerForceLabel.textContent='FORCE';if(ui.playerDarkLabel)ui.playerDarkLabel.textContent=p2?'FURY':'DARK SIDE';
 
@@ -2419,15 +2486,15 @@ ui.startBtn.addEventListener('click',startGame);ui.qualityBtn.addEventListener('
 function tryPlayerAttack(){return false;}
 renderer.domElement.addEventListener('pointermove',e=>{
   if(net.role==='p2'){
-    const r=renderer.domElement.getBoundingClientRect();
-    net.local.mx=clamp(((e.clientX-r.left)/Math.max(1,r.width))*2-1,-1,1);net.local.my=clamp(((e.clientY-r.top)/Math.max(1,r.height))*2-1,-1,1);
-    const now=performance.now();if(now-net.lastInputSend>16){net.lastInputSend=now;sendP2Input();}return;
+    const r=renderer.domElement.getBoundingClientRect(),now=performance.now();
+    const mx=clamp(((e.clientX-r.left)/Math.max(1,r.width))*2-1,-1,1),my=clamp(((e.clientY-r.top)/Math.max(1,r.height))*2-1,-1,1);updateP2VisualPointer(mx,my,now);net.local.mx=mx;net.local.my=my;
+    if(now-net.lastInputSend>16){net.lastInputSend=now;sendP2Input();}return;
   }
   if(net.role==='spectator')return;updatePointerPosition(e);
 });
 renderer.domElement.addEventListener('pointerdown',e=>{
   if(net.role==='p2'){
-    ensureAudio();e.preventDefault();try{renderer.domElement.setPointerCapture(e.pointerId);}catch{}if(e.button===0){net.local.lmb=true;sendP2Input();}if(e.button===2){net.local.rmb=true;sendP2Input();}return;
+    ensureAudio();e.preventDefault();try{renderer.domElement.setPointerCapture(e.pointerId);}catch{}if(e.button===0){net.local.lmb=true;const s=net.p2Saber;s.controlX=net.local.mx*.68;s.controlY=net.local.my*.68;s.prevX=net.local.mx;s.prevY=net.local.my;s.lastSample=performance.now();sendP2Input();}if(e.button===2){net.local.rmb=true;sendP2Input();}return;
   }
   if(net.role==='spectator')return;updatePointerPosition(e);
   if(!game.active||game.paused||game.over||game.execution||game.assaultActive||anakin.ragdoll.active||game.forceLeapActive)return;
@@ -2541,7 +2608,11 @@ function updateFighterStates(dt,now){
   updateIdleRig(anakin,now,false);updateIdleRig(obiwan,now,true);syncSaberVisual(anakin);syncSaberVisual(obiwan);if(game.assaultActive){enforceCinematicWeaponClearance(anakin);enforceCinematicWeaponClearance(obiwan);}
 }
 function updateGame(dt,now){if(!game.active||game.paused)return;
-  if(netRemoteClient()){applyNetworkSnapshot(dt,now);updateFX(dt);if(!net.cinematic)updateCamera(dt,now);else updateCameraOcclusion(dt);updateHUD(now);return;}
+  if(netRemoteClient()){
+    applyNetworkSnapshot(dt,now);
+    if(net.role==='p2'&&!net.cinematic&&!obiwan.ragdoll.active){const guarding=net.local.rmb||net.local.keys.has('Space');if(!net.local.lmb&&!guarding)updateIdleRig(obiwan,now,true);p2VisualBladePose(dt,now);}
+    updateFX(dt);if(!net.cinematic)updateCamera(dt,now);else updateCameraOcclusion(dt);updateHUD(now);return;
+  }
   updateRemotePlayerControl(dt,now);
   if(game.forceLeapActive&&now>game.forceLeapEnds){cancelForceLeap(true);game.playerStaggerUntil=Math.max(game.playerStaggerUntil,now+90);}
   if(now<game.freezeUntil){syncSaberVisual(anakin);syncSaberVisual(obiwan);updateFX(dt*.15);updateCamera(dt*.15,now);return;}
@@ -2552,7 +2623,7 @@ function updateGame(dt,now){if(!game.active||game.paused)return;
 }
 
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.035,(now-last)/1000);last=now;updateAtmosphere(dt,now);if(game.active)updateGame(dt,now);else{updateFX(dt);updateCamera(dt,now);}updateTrails();composer.render();}
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.035,(now-last)/1000);last=now;net.frameCount++;const fpsElapsed=now-net.frameWindowStart;if(fpsElapsed>=500){net.renderFps=net.frameCount*1000/fpsElapsed;net.frameCount=0;net.frameWindowStart=now;setLANStatus();}updateAtmosphere(dt,now);if(game.active)updateGame(dt,now);else{updateFX(dt);updateCamera(dt,now);}updateTrails();composer.render();}
 requestAnimationFrame(frame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);ssao.setSize?.(innerWidth,innerHeight);});
 
