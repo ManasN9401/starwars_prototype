@@ -1,19 +1,15 @@
-# Duel of Mustafar Elite v1.43 — Predictive LAN Smoothing
+# Duel of Mustafar Elite v1.44 — Replication Consistency Fix
 
-Experimental two-player LAN branch. Player 1 remains the authoritative physics host. v1.43 focuses on making the Player 2 experience feel smooth at render FPS even though authoritative physics state arrives at a lower network rate.
+Experimental two-player LAN branch. Player 1 remains the authoritative physics host. v1.44 fixes three inconsistencies that were visible only on Player 2: intermittent facing lock, missing combat prompts, and incorrect remote ragdoll rendering.
 
-## Major v1.43 changes
+## Major v1.44 changes
 
-- Added **client-side movement prediction for Player 2 / Obi-Wan**. Obi-Wan responds to WASD immediately at the local render rate, then smoothly reconciles toward the authoritative host state.
-- Added **local render-rate saber prediction** for Player 2. Mouse-driven blade and guard poses no longer wait for the next network snapshot to look responsive.
-- Remote opponents still use authoritative interpolation, but the interpolation delay now adapts to measured snapshot interval and jitter instead of using a fixed 70 ms buffer.
-- Snapshot target increased from roughly 25 Hz to roughly **30 Hz** when host rendering/network capacity allows.
-- Enabled TCP `NoDelay` on WebSocket connections so small LAN state packets are not unnecessarily batched by the TCP stack.
-- The host skips a snapshot if its WebSocket send queue is already backed up, preventing growing latency under transient load.
-- LAN diagnostics now report **render FPS separately from state/s**. `state/s` is network state frequency, not frame rate.
-- The LAN status panel was moved away from the boss bar.
-- The boss bar now explicitly says **OPPONENT · PLAYER 2** for Anakin and **OPPONENT · PLAYER 1** for Obi-Wan, matching whose health it actually shows.
-- Authoritative ragdolls, cinematics and major knockbacks automatically disable local movement prediction so both machines still agree on physics outcomes.
+- **Player 2 lock-on facing is now render-frame driven.** Obi-Wan continuously rotates toward Anakin whenever he is upright and not in a cinematic/ragdoll, even if movement prediction temporarily pauses or reconciles.
+- Added a lightweight **replicated combat-event channel**. Host-side combat announcements/toasts are now forwarded to Player 2 and spectators. Obi-Wan-specific Force Push, Force Leap, dodge, Guard Break, Soresu/Sith Breaker and transformation announcements therefore appear on Player 2 as well.
+- Fixed the remote ragdoll hierarchy. The host creates a temporary ragdoll pivot and reparents the fighter body under it; v1.43 did not replicate that pivot. v1.44 transmits the ragdoll pivot transform and recreates the same temporary hierarchy on remote clients.
+- Remote clients no longer interpolate local transforms across the exact upright↔ragdoll hierarchy transition, preventing one-frame pose corruption.
+- Ragdoll fall, settle and get-up remain host-authoritative, but Player 2 now renders the same articulated pivot/body/limb pose instead of applying ragdoll-local coordinates to the upright hierarchy.
+- Existing Player 2 movement prediction, local freeform saber rendering, adaptive opponent interpolation, TCP `NoDelay`, ~30 Hz state target, and FPS/state diagnostics are preserved.
 
 ## Start on Windows
 

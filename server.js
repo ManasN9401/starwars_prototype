@@ -50,6 +50,7 @@ function handleMessage(p,text){
   if(p.role==='p2'&&msg.type==='input')broadcast({type:'remote_input',input:msg.input||{},seq:msg.seq||0},q=>q.role==='p1');
   else if(p.role==='p1'&&msg.type==='snapshot'){snapshotSeq++;broadcast({type:'snapshot',seq:snapshotSeq,snapshot:msg.snapshot},q=>(q.role==='p2'||q.role==='spectator')&&(q.socket.writableLength||0)<262144);}
   else if(p.role==='p1'&&msg.type==='match')broadcast({type:'match',action:msg.action||''},q=>q.role!=='p1');
+  else if(p.role==='p1'&&msg.type==='combat_event')broadcast({type:'combat_event',seq:msg.seq||0,event:msg.event||{}},q=>q.role!=='p1');
   else if(msg.type==='ping')send(p,{type:'pong',t:msg.t});
 }
 function parseFrames(p,chunk){
@@ -108,7 +109,7 @@ server.listen(PORT,'0.0.0.0',()=>{
   for(const [name,group] of Object.entries(os.networkInterfaces()))for(const n of group||[])if(n.family==='IPv4'&&!n.internal)nets.push({name,address:n.address,score:scoreInterface(name,n.address)});
   nets.sort((a,b)=>b.score-a.score);
   const preferred=nets.find(n=>n.score>0)||nets[0];
-  console.log('\nDuel of Mustafar v1.43 — Predictive LAN Smoothing');
+  console.log('\nDuel of Mustafar v1.44 — Replication Consistency Fix');
   console.log(`HOST / Player 1: http://localhost:${PORT}/?role=p1`);
   if(preferred)console.log(`PLAYER 2 (preferred): http://${preferred.address}:${PORT}/?role=p2`);
   if(nets.length){
