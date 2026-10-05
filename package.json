@@ -1,8 +1,8 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.41.0",
+  "version": "1.42.0",
   "private": true,
-  "description": "Dependency-free LAN WebSocket sync-fix test for Duel of Mustafar",
+  "description": "Two-player LAN WebSocket duel with full freeform saber parity for Obi-Wan",
   "type": "commonjs",
   "scripts": {"start": "node server.js"}
 }

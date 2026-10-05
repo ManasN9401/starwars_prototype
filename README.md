@@ -1,116 +1,79 @@
-# Duel of Mustafar Elite v1.41 — LAN Sync Fix
+# Duel of Mustafar Elite v1.42 — Full Two-Player Saber Control
 
-Experimental two-player LAN branch built from the v1.39 active-ragdoll/TABS-style physics test, with the v1.41 networking fixes.
+Experimental two-player LAN branch. Player 1 remains the authoritative physics host, but Player 2 / Obi-Wan now uses the same continuous freeform saber-control model as Anakin rather than simplified authored left/right attacks.
 
-## What this build does
+## Major v1.42 changes
 
-- No public game hosting is required.
-- One PC runs a tiny local Node.js HTTP + WebSocket server.
-- Player roles are now explicit: the host URL uses `?role=p1` and the second-player URL uses `?role=p2`. This removes the connection-order race.
-- **Player 1 — Anakin** owns the authoritative combat/physics simulation.
-- **Player 2 — Obi-Wan** sends controls to Player 1 over the LAN.
-- Additional browsers join as spectators.
-- The host broadcasts sequenced fighter pose/physics snapshots about 25 times per second; remote clients buffer and interpolate them for display.
-- The top-center LAN indicator shows the live snapshot rate. If it says `STALE`, Player 2 is not receiving authoritative movement updates.
-- Rag-dolls are therefore solved only by the host instead of two browsers independently producing different falls.
+- Fixed Player 2's normal saber-hit path. Obi-Wan's lateral cuts now use swept blade collision against Anakin instead of the older authored directional-hit window.
+- Player 2 now has true **LMB + mouse freeform saber control**, including one-cut/one-hit reset logic, blade-speed damage, gesture energy, stamina drain and limb-cut quality.
+- Player 2 uses **RMB or Space** for physical mouse-positioned guard and timed perfect parries.
+- Obi-Wan has his own Form III / Soresu body language while using the same control scheme: tighter elbow, guarded centreline and compact off-hand movement.
+- Player 2 now has a real Force resource separate from stamina.
+- Player 2 HUD is local-player aware: Obi-Wan/Darth Kenobi appears in the bottom-left card, while Anakin/Vader becomes the boss bar at the top.
+- Player 2 cooldowns now display Obi-Wan's actual remote cooldowns rather than Anakin's cooldown state.
+- Darth Kenobi transformation is manual on `V` at full Fury in multiplayer; it is no longer automatically triggered merely because Fury reached 100.
+- Obi-Wan / Darth Kenobi ability labels and animations are unique to him.
 
 ## Start on Windows
 
-1. Install a current **Node.js LTS** release if Node is not already installed.
+1. Install a current **Node.js LTS** release.
 2. Extract this folder.
 3. Double-click `START_LAN_GAME.bat`.
-4. If Windows Firewall asks, allow Node.js on **Private networks**.
-5. On the host PC, open the printed **HOST / Player 1** address, normally `http://localhost:8080/?role=p1`.
-6. On the second PC, open the printed **PLAYER 2 (preferred)** address, for example `http://192.168.1.42:8080/?role=p2`.
-7. Do **not** automatically choose `192.168.56.1`; that is commonly the VirtualBox Host-Only adapter on Windows and is usually not your real LAN address.
-8. The host should show **P1 · ANAKIN** and the second browser **P2 · OBI-WAN**.
-9. Once both players are connected, Player 1 presses **START LAN DUEL**.
-10. During play, Player 2 should show roughly **20–30 snap/s** in the LAN indicator. If it drops to `0 snap/s · STALE`, the authoritative state stream is not reaching that browser.
+4. Allow Node.js through Windows Firewall on **Private networks** if prompted.
+5. Host opens the printed Player 1 URL, normally `http://localhost:8080/?role=p1`.
+6. The second computer opens the printed **PLAYER 2 (preferred)** URL ending in `?role=p2`.
+7. Avoid `192.168.56.x` unless it genuinely is your physical LAN; this range is commonly a VirtualBox Host-Only adapter.
+8. Player 1 presses **START LAN DUEL** once both players are connected.
+9. Player 2 should normally see about **20–30 snap/s** in the LAN indicator.
 
-Do not open `public/index.html` directly. The multiplayer build must be opened through the LAN server.
+## Player 1 — Anakin / Vader
 
-## Start on macOS / Linux
-
-Run:
-
-```bash
-./START_LAN_GAME.sh
-```
-
-Then use the URLs printed in the terminal.
-
-## Player 1 — Anakin
-
-- `WASD` — move/circle
-- `LMB + drag` — freeform lightsaber control
-- `RMB` — guard / timed perfect parry
+- `WASD` — move / circle
+- `LMB + mouse` — continuous freeform lightsaber
+- `RMB` or `Space` — physical guard / timed perfect parry
 - `Shift` — dodge
-- `F` — guard break
+- `F` — Guard Break
 - `Q` — Force Push / Force Choke as Vader
 - `E` — Force Leap (`S + E` backleap)
 - `X` — Djem So Assault / Vader Onslaught
-- `V` — transform into Vader when Dark Side is full
+- `V` — become Vader at full Dark Side
 
-## Player 2 — Obi-Wan
+## Player 2 — Obi-Wan / Darth Kenobi
 
-For this first networking test, Obi-Wan uses the existing authored Soresu strikes instead of the full freeform saber controller. This keeps the initial test focused on latency, host-authoritative physics and rag-doll synchronization.
+The basic controls are now deliberately symmetrical with Player 1.
 
-- `WASD` — move/circle
-- `Mouse` — select attack line
-- `LMB` — execute the selected Soresu strike
-- `RMB` — guard; a fresh press opens the timed perfect-parry window
+- `WASD` — move / circle
+- `LMB + mouse` — continuous freeform Form III lightsaber control
+- `RMB` or `Space` — physical guard / timed perfect parry
 - `Shift` — dodge
-- `F` — guard break
+- `F` — Guard Break — 7 second cooldown
 - `Q` — Force Push
-- `E` — Force Leap (`S + E` retreats)
-- `X` — Soresu Breaker knockback combo
-- `V` — become Darth Kenobi when Fury is full
+- `E` — Force Leap (`S + E` backleap)
+- `X` — Soresu Breaker
+- `V` — become Darth Kenobi at full Fury
+
+After becoming Darth Kenobi:
+
+- `Q` — Sith Drain
+- `E` — Sith Leap
+- `X` — Sith Breaker
+- `F` — Guard Break
+
+Obi-Wan's freeform blade uses the same swept collision principle as Anakin's, but his body animation remains Soresu-specific rather than copying Anakin's Djem So posture.
 
 ## Network model
 
-```text
-Player 1 browser (Anakin)
-        │
-        │ authoritative simulation
-        │ movement / saber collision / damage / rag-dolls
-        ▼
-Local Node WebSocket server
-        ▲
-        │ Player 2 inputs
-        │
-Player 2 browser (Obi-Wan)
-```
+Player 1's browser is still authoritative for movement, saber collision, damage, dismemberment and ragdoll physics. Player 2 sends raw controls (mouse, LMB/RMB, keyboard and abilities) over the WebSocket. The host applies those controls to Obi-Wan and broadcasts sequenced body snapshots back at roughly 25 Hz. Remote browsers interpolate the snapshots for smooth display.
 
-The Node server does not calculate the game physics itself. It owns the LAN session and relays messages. Player 1's browser is the simulation authority. Snapshot packets are sequence-numbered, and Player 2 keeps a short interpolation buffer so normal LAN jitter does not make movement appear frozen or jumpy.
+This avoids trying to run two independent ragdoll simulations that would diverge.
 
-## Current test limitations
+## Current limitations
 
-This is a networking prototype rather than the new main branch.
-
-- Obi-Wan does not yet have the same continuous freeform saber controller as Anakin.
-- Core body transforms, health/state, limb visibility and cinematic camera state are synchronized; some short-lived local FX such as sparks, detached debris and audio events are not independently network-replayed yet.
-- There is no internet matchmaking, NAT traversal, account system or anti-cheat layer.
-- The current Three.js/Anime.js imports and the Anakin HUD portrait still use web URLs, so the game itself is LAN-hosted but those assets currently expect an internet connection. They can be vendored locally later for a completely offline LAN package.
-- If Player 1 closes the host browser, the current match ends. Refresh/reconnect to establish a new host.
-- If Windows has VirtualBox, VMware, Hyper-V, WSL, Docker, VPN or similar adapters, the server now marks likely virtual adapters and prints a preferred LAN address first.
-
-## Port
-
-The default port is `8080`. If it is already in use, start the server from a terminal with another port.
-
-Windows example:
-
-```bat
-set PORT=8090
-node server.js
-```
-
-macOS/Linux example:
-
-```bash
-PORT=8090 node server.js
-```
+- Short-lived effects such as every spark, detached debris particle and audio cue are not yet independently event-replayed on Player 2; the fighter bodies and game state are authoritative.
+- There is no internet matchmaking, NAT traversal or anti-cheat layer.
+- Three.js / Anime.js and the Anakin portrait still use online URLs, so the LAN server is local but those assets currently expect internet access.
+- The host browser must remain open because it owns the authoritative simulation.
 
 ## Security
 
-This test server intentionally binds to the local network (`0.0.0.0`) and has no authentication. Use it on a trusted private LAN. Do **not** port-forward it directly to the public internet.
+The server binds to the local network and has no authentication. Use it only on a trusted private LAN. Do not port-forward it directly to the public internet.

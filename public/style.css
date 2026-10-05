@@ -414,3 +414,24 @@ body.net-p1 .telemetry-panel:after{content:"PLAYER 1 · ANAKIN · PHYSICS HOST";
 .lan-status.stale{border-color:rgba(255,111,91,.58);box-shadow:0 0 0 1px rgba(255,84,64,.10),0 8px 28px rgba(0,0,0,.28)}
 .lan-status.stale .lan-dot{background:#ff6655!important;box-shadow:0 0 12px rgba(255,86,70,.72)!important}
 #lanSnap{padding-left:7px;border-left:1px solid rgba(255,255,255,.12)}
+
+/* v1.42 — full Player 2 Obi-Wan HUD parity */
+.portrait-obiwan{display:none}
+body.net-p2 .portrait-anakin,body.net-p2 .portrait-vader{display:none!important}
+body.net-p2 .portrait-obiwan{display:block!important}
+body.net-p2.enemy-sith .portrait-obiwan{filter:sepia(.15) saturate(1.45) contrast(1.15) drop-shadow(0 0 10px rgba(255,55,70,.20))}
+body.net-p2 .player-panel{opacity:1!important}
+body.net-p2 .ultimate-center,body.net-p2 .right-combat-hud{opacity:1!important}
+body.net-p2 .boss-hud{filter:none!important}
+body.net-p2 .player-panel{border-color:rgba(130,205,242,.22)}
+body.net-p2.enemy-sith .player-panel{border-color:rgba(255,82,96,.28)}
+.player-meters label>em{font-style:normal;font:inherit;color:inherit}
+body.net-p2.enemy-sith .weapon-icon{color:#ff4458!important;filter:drop-shadow(0 0 8px rgba(255,72,90,.28))!important}
+.ultimate-kenobi-icon{display:none}
+body.net-p2 .ultimate-vader-icon{display:none}
+body.net-p2 .ultimate-kenobi-icon{display:block}
+body.net-p2 .ultimate-center svg{stroke:rgba(140,215,255,.96)}
+body.net-p2.enemy-sith .ultimate-center svg{stroke:rgba(255,103,116,.98)}
+body.net-p2 .boss-health-track>i{background:linear-gradient(90deg,#6f1620,#d93243 52%,#ff6570 100%)!important;box-shadow:0 0 18px rgba(255,61,78,.30) inset!important}
+body.net-p2.vader-mode .boss-health-track>i{background:linear-gradient(90deg,#450810,#a80e25 52%,#ff3148 100%)!important}
+body.net-p2.enemy-sith .player .bar i{background:linear-gradient(90deg,#65121b,#ff3446 70%,#ff9a88)!important}

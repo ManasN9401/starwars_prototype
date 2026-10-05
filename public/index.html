@@ -48,6 +48,14 @@
           <div class="portrait-frame">
             <div class="portrait-hex">
               <img class="portrait-photo portrait-anakin" src="https://lumiere-a.akamaihd.net/v1/images/anakin-skywalker-main_23e5105b.jpeg?region=387%2C27%2C1350%2C760&amp;width=320" alt="Anakin Skywalker" referrerpolicy="no-referrer" />
+              <svg class="portrait-svg portrait-obiwan" viewBox="0 0 100 100" aria-hidden="true">
+                <defs><linearGradient id="skinO" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e0b08c"/><stop offset="1" stop-color="#b77a57"/></linearGradient></defs>
+                <path d="M27 34c4-13 14-20 24-20 12 0 21 7 24 21l-5 3c-4-8-11-13-20-13-8 0-15 4-20 12z" fill="#7c5438"/>
+                <path d="M31 42c0-12 8-22 19-22 12 0 20 10 20 22v12c0 12-8 22-20 22-11 0-19-10-19-22z" fill="url(#skinO)"/>
+                <path d="M38 48h8M55 48h8" stroke="#453022" stroke-width="2.4" stroke-linecap="round"/><circle cx="43" cy="49" r="1.4"/><circle cx="59" cy="49" r="1.4"/>
+                <path d="M49 51l-2 7 4 0" stroke="#996447" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M39 61c3 9 19 11 24 0-2 13-7 19-13 19-7 0-11-6-11-19z" fill="#8a5b3b" opacity=".92"/>
+                <path d="M43 63c5 2 10 2 15 0" stroke="#633c29" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M34 81c5-6 11-9 17-9 8 0 14 3 18 9" stroke="#d5c1a4" stroke-width="7" stroke-linecap="round" opacity=".72"/>
+              </svg>
               <svg class="portrait-svg portrait-vader" viewBox="0 0 100 100" aria-hidden="true">
                 <path d="M26 75l5-31 19-20 19 20 5 31" fill="#15171b" stroke="#4b5057" stroke-width="2"/>
                 <path d="M35 44c2-12 9-18 15-18s13 6 15 18" fill="#24272d" stroke="#666b74" stroke-width="2"/>
@@ -75,9 +83,9 @@
         </div>
         <div class="bar hp player-main-bar"><i id="playerHpBar"></i></div>
         <div class="subbars player-meters">
-          <label>STAMINA <span id="staminaText">100</span><div><i id="staminaBar"></i></div></label>
-          <label>FORCE <span id="forceText">100</span><div><i id="forceBar"></i></div></label>
-          <label>DARK SIDE <span id="darkText">0</span><div class="dark"><i id="darkBar"></i></div></label>
+          <label><em id="playerStaminaLabel">STAMINA</em> <span id="staminaText">100</span><div><i id="staminaBar"></i></div></label>
+          <label><em id="playerForceLabel">FORCE</em> <span id="forceText">100</span><div><i id="forceBar"></i></div></label>
+          <label><em id="playerDarkLabel">DARK SIDE</em> <span id="darkText">0</span><div class="dark"><i id="darkBar"></i></div></label>
         </div>
       </div>
     </section>
@@ -93,8 +101,8 @@
         <div class="boss-value"><span id="bossHpText">100</span><small>HP</small></div>
       </div>
       <div class="boss-secondary">
-        <div class="boss-mini stamina"><em>STAMINA</em><span><i id="bossStaminaBar"></i></span></div>
-        <div class="boss-mini fury"><em>FURY</em><span><i id="bossRageBar"></i></span></div>
+        <div class="boss-mini stamina"><em id="bossResource1Label">STAMINA</em><span><i id="bossStaminaBar"></i></span></div>
+        <div class="boss-mini fury"><em id="bossResource2Label">FURY</em><span><i id="bossRageBar"></i></span></div>
       </div>
     </div>
 
@@ -115,7 +123,8 @@
       <div class="ultimate-title">ULTIMATE</div>
       <div class="ability-tile ultimate vader" id="abilityV" data-ability="v" style="--cd:1">
         <div class="ability-icon">
-          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 26l1-12 6-7 6 7 1 12"/><path d="M12 15h8l-1 8h-6z"/><path d="M13 18h6"/></svg>
+          <svg class="ultimate-vader-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 26l1-12 6-7 6 7 1 12"/><path d="M12 15h8l-1 8h-6z"/><path d="M13 18h6"/></svg>
+          <svg class="ultimate-kenobi-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 26l2-12 6-8 6 8 2 12"/><path d="M11 15c2-2 8-2 10 0"/><path d="M12 19c2 4 6 4 8 0"/><path d="M9 9l14 14"/></svg>
           <i class="cooldown-sweep"></i><span class="ability-key">V</span><b id="vState" class="cooldown-text">LOCKED</b>
         </div>
         <span id="vName" class="ability-name">Become Vader</span>
