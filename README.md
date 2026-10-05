@@ -1,3 +1,44 @@
+# Duel of Mustafar Elite v1.46 — Controller + Smoothness Pass
+
+This build adds full browser Gamepad API support for both LAN players while preserving keyboard/mouse controls.
+
+## Controller mapping (standard/Xbox layout)
+
+- Left stick — movement / circling
+- Right stick — freeform saber / guard aiming
+- RT — attack
+- LT — guard / perfect parry
+- LB — dodge
+- RB or B — Force Push / character Q ability
+- A — Force Leap
+- X — Guard Break
+- Y — signature X ability (Djem So Assault / Soresu Breaker)
+- D-pad Up — transformation Ultimate (Vader / Darth Kenobi)
+- R3 — recenter saber
+- Menu/Start — host start / pause / rematch
+
+The gamepad is detected automatically. Keyboard and mouse remain active at the same time.
+
+## Smoothness changes
+
+- Player 2 input heartbeat is now frame-driven instead of a background timer.
+- Analog movement is predicted locally for Player 2 and replicated to the host.
+- HUD DOM updates are throttled to 30 Hz so rendering and combat stay at full frame rate.
+- Controller polling reuses state buffers to avoid per-frame input allocations.
+- Existing adaptive snapshot interpolation, local Player 2 prediction, TCP NoDelay and authoritative ragdoll replication are preserved.
+
+---
+
+# Duel of Mustafar Elite v1.45 — Menu / Post-Match Refresh
+
+This build adds:
+- a fully redesigned pre-match LAN menu UI
+- a redesigned victory / defeat screen
+- delayed remote victory/defeat presentation so Player 2 sees the fatality first and the result screen afterwards
+- host-only rematch CTA messaging on the end screen
+
+---
+
 # Duel of Mustafar Elite v1.44 — Replication Consistency Fix
 
 Experimental two-player LAN branch. Player 1 remains the authoritative physics host. v1.44 fixes three inconsistencies that were visible only on Player 2: intermittent facing lock, missing combat prompts, and incorrect remote ragdoll rendering.

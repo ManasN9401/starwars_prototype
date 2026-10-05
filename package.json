@@ -1,8 +1,10 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.44.0",
+  "version": "1.46.0",
   "private": true,
-  "description": "Two-player LAN WebSocket duel with replicated ragdoll hierarchy, combat events, and stable Player 2 lock-on",
+  "description": "Two-player LAN WebSocket duel with full Gamepad API support, analog movement, freeform saber control, prediction and replicated ragdolls.",
   "type": "commonjs",
-  "scripts": {"start": "node server.js"}
+  "scripts": {
+    "start": "node server.js"
+  }
 }

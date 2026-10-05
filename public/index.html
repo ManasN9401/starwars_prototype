@@ -196,39 +196,87 @@
     <div id="cinemaBars" class="cinema-bars"><i></i><b></b></div>
 
     <div id="intro" class="intro visible">
-      <div class="intro-card">
-        <div class="intro-kicker">LAN MULTIPLAYER · ACTIVE-RAGDOLL TEST</div>
-        <h2>Anakin vs Obi-Wan</h2>
-        <p id="introDescription">Two-player LAN test. The first browser becomes Anakin and runs the authoritative physics simulation; the second browser becomes Obi-Wan and sends its controls over WebSocket.</p>
-        <div class="lan-lobby-card">
-          <span><b>PLAYER 1</b><em id="lobbyP1">Waiting…</em></span>
-          <i>VS</i>
-          <span><b>PLAYER 2</b><em id="lobbyP2">Waiting…</em></span>
+      <div class="intro-card intro-shell">
+        <div class="intro-header-row">
+          <div>
+            <div class="intro-kicker">LAN MULTIPLAYER · CINEMATIC DUEL BUILD</div>
+            <h2>Duel of Mustafar Elite</h2>
+            <p id="introDescription">Two-player LAN duel. Player 1 becomes Anakin and runs the authoritative simulation; Player 2 becomes Obi-Wan and joins in real time over WebSocket.</p>
+          </div>
+          <div class="intro-mode-pill">ACTIVE RAGDOLL<br><span>WEBSOCKET / LAN</span></div>
         </div>
-        <div class="control-grid">
-          <div><kbd>WASD</kbd><span>Move / circle</span></div>
-          <div><kbd>MOUSE</kbd><span>Aim the saber continuously</span></div>
-          <div><kbd>LMB + DRAG</kbd><span>Mouse-driven saber slash</span></div>
-          <div><kbd>RMB + MOUSE</kbd><span>Guard / perfect parry</span></div>
-          <div><kbd>SHIFT</kbd><span>Dodge</span></div>
-          <div><kbd>F</kbd><span>Guard break</span></div>
-          <div><kbd>Q · E · X</kbd><span>Force / special moves</span></div>
-          <div><kbd>V</kbd><span>Vader at full Dark Side</span></div>
+
+        <div class="versus-hero">
+          <article class="hero-fighter hero-anakin">
+            <small>PLAYER 1 · HOST</small>
+            <h3>ANAKIN SKYWALKER</h3>
+            <p>Djem So pressure, Dark Side meter, Vader transformation and aggressive force play.</p>
+            <em id="lobbyP1">Waiting…</em>
+          </article>
+          <div class="hero-vs">VS</div>
+          <article class="hero-fighter hero-obiwan">
+            <small>PLAYER 2 · REMOTE</small>
+            <h3>OBI-WAN KENOBI</h3>
+            <p>Soresu stance, full freeform saber control, defensive timing and Sith Kenobi ultimate path.</p>
+            <em id="lobbyP2">Waiting…</em>
+          </article>
         </div>
-        <div class="intro-actions">
-          <button id="startBtn">WAITING FOR LAN</button>
-          <button id="qualityBtn" class="secondary">CINEMATIC QUALITY</button>
+
+        <div class="prelaunch-grid">
+          <section class="brief-panel">
+            <h4>Mission Brief</h4>
+            <ul class="brief-list">
+              <li>Fight on two devices over the same LAN.</li>
+              <li>Player 1 runs the physics and authoritative combat state.</li>
+              <li>Player 2 gets predicted local movement with synced impacts, ragdolls and cinematics.</li>
+              <li>Use the cinematic quality toggle if your machine has performance headroom.</li>
+            </ul>
+          </section>
+          <section class="brief-panel controls-panel">
+            <h4>Core Controls</h4>
+            <div class="control-grid">
+              <div><kbd>WASD</kbd><span>Move / strafe / circle</span></div>
+              <div><kbd>MOUSE</kbd><span>Drive the saber and guard angle</span></div>
+              <div><kbd>LMB</kbd><span>Freeform saber attack</span></div>
+              <div><kbd>RMB / SPACE</kbd><span>Guard / perfect parry</span></div>
+              <div><kbd>SHIFT</kbd><span>Dodge</span></div>
+              <div><kbd>F</kbd><span>Guard break</span></div>
+              <div><kbd>Q · E · X</kbd><span>Force / special abilities</span></div>
+              <div><kbd>V</kbd><span>Transformation ultimate</span></div>
+            </div>
+          </section>
         </div>
-        <small id="lanHint">Open this page on two devices using the LAN URL printed by START_LAN_GAME. First browser = Anakin; second = Obi-Wan.</small>
+
+        <div class="controller-strip" id="controllerStrip" data-connected="false">
+          <div class="controller-glyph" aria-hidden="true">🎮</div>
+          <div>
+            <b id="controllerTitle">CONTROLLER READY</b>
+            <span id="controllerStatus">Connect any standard gamepad — keyboard and mouse remain active.</span>
+          </div>
+          <div class="controller-map">LS MOVE · RS SABER · RT ATTACK · LT GUARD · LB DODGE · RB FORCE · A LEAP · X BREAK · Y SPECIAL · D-PAD ↑ ULTIMATE</div>
+        </div>
+
+        <div class="intro-footer-row">
+          <small id="lanHint">Open this page on two devices using the LAN URL printed by START_LAN_GAME. First browser = Anakin. Second browser = Obi-Wan.</small>
+          <div class="intro-actions">
+            <button id="startBtn">WAITING FOR LAN</button>
+            <button id="qualityBtn" class="secondary">CINEMATIC QUALITY</button>
+          </div>
+        </div>
       </div>
     </div>
 
     <div id="endPanel" class="end-panel">
-      <div>
-        <small id="endKicker">DUEL COMPLETE</small>
+      <div class="end-shell">
+        <div class="end-aura"></div>
+        <small id="endKicker" class="end-kicker">DUEL COMPLETE</small>
         <h2 id="endTitle">VICTORY</h2>
         <p id="endText">The duel is over.</p>
-        <button id="rematchBtn">REMATCH</button>
+        <div class="end-divider"></div>
+        <div class="end-actions">
+          <button id="rematchBtn">REMATCH</button>
+          <small id="endHint">Host can restart the duel for both players.</small>
+        </div>
       </div>
     </div>
 
