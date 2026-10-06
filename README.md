@@ -1,3 +1,5 @@
+# Duel of Mustafar Elite v1.51 — Player 2 Sync + Feedback
+
 # Duel of Mustafar Elite v1.50 — Attack Clashes + Guard Mitigation
 
 ## New in v1.50
@@ -172,3 +174,11 @@ If `fps` is low but `state/s` is healthy, use **Performance Quality** because th
 - Added stamina-based anti-saber-spam balancing: sustained freeform attacks drain stamina heavily, low stamina sharply reduces saber damage, and overextending at zero stamina triggers a guard-break-like punish window.
 - Added local low-stamina / overextended HUD cues on the player side.
 - Fixed Player 2 fatality HUD visibility by mirroring the execution HUD-hide state from the host snapshot.
+
+
+## v1.51 — Player 2 sync + feedback
+- Reworked Player 2 reconciliation so small authoritative position lag no longer fights held WASD input.
+- Raised the emergency correction threshold and capped moving correction speed to prevent gradual slowdown followed by teleporting.
+- Player 2's upright facing is now enforced after replicated pose application each render frame.
+- Added Player 2-only negative feedback for failed/out-of-range/recharging/low-resource specials.
+- Added a low-stamina bar that fades in directly beneath the local player's crosshair.
