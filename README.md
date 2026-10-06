@@ -1,3 +1,14 @@
+# Duel of Mustafar Elite v1.50 — Attack Clashes + Guard Mitigation
+
+## New in v1.50
+- Added explicit attack-vs-attack lightsaber clashes when both fighters make meaningful swings and the swept blades collide. These are neutral clashes, not parries.
+- Attack clashes produce sparks, hit-stop, saber recoil, separation impulse, stamina loss and a short contact reset so the same collision cannot immediately become body damage.
+- Holding guard now moderately reduces saber damage even when the physical blade fails to intercept the incoming strike.
+- Obi-Wan receives a slightly stronger passive guard reduction to reinforce Form III/Soresu identity; true physical blocks and perfect parries remain much stronger.
+- Failed guarded hits consume extra stamina; an exhausted guard can collapse into a short stagger.
+
+---
+
 # Duel of Mustafar Elite v1.49 — Soresu Balance + Cinematic Expansion
 
 ## Highlights

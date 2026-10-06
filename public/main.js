@@ -1543,6 +1543,45 @@ function perfectParryGuardBreak(parrier,victim,isPlayerParry=true){
   flashLight(p,isPlayerParry?0xcaf5ff:0xffa08d,14);sfx('break',1.05);hitStop(78,.16);
 }
 
+function attackBladeClash(point,relativeSpeed=3){
+  const now=performance.now(),energy=clamp((relativeSpeed-2.0)/7.0,0,1);
+  sparkBurst(point,0xf4fbff,30+Math.round(18*energy),1.0+energy*.42);flashLight(point,0xeaf8ff,16+energy*12);sfx('clash',1.05+energy*.18);hitStop(48+energy*34,.16+energy*.06);
+  // An attack-on-attack collision is a neutral blade clash, never a parry.
+  // Both strokes lose momentum and cannot immediately convert the same contact into body damage.
+  tabsSaberRecoil(anakin,obiwan,1.10+energy*.32);tabsSaberRecoil(obiwan,anakin,1.10+energy*.32);
+  const sep=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0);if(sep.lengthSq()<.001)sep.set(0,0,-1);sep.normalize();
+  const impulse=clamp(14+relativeSpeed*2.25,17,34);applyHorizontalImpulse(anakin,sep,-impulse);applyHorizontalImpulse(obiwan,sep,impulse);
+  const side=Math.sign(game.playerBladeVelocity.x-game.enemyBladeVelocity.x)||1;deflectWeapon(anakin,-side,.78+energy*.34);deflectWeapon(obiwan,side,.78+energy*.34);
+  game.playerHitLock=Math.max(game.playerHitLock,now+185);game.enemyHitLock=Math.max(game.enemyHitLock,now+185);
+  game.manualSaber.blockedUntil=Math.max(game.manualSaber.blockedUntil||0,now+125);game.enemyManualSaber.blockedUntil=Math.max(game.enemyManualSaber.blockedUntil||0,now+125);
+  if(game.manualSaber.active){game.manualSaber.hitReady=false;game.manualSaber.resetTravel=0;game.manualSaber.swingEnergy*=.48;}
+  if(game.enemyManualSaber.active){game.enemyManualSaber.hitReady=false;game.enemyManualSaber.resetTravel=0;game.enemyManualSaber.swingEnergy*=.48;}
+  const staminaCost=3.5+energy*2.5;game.stamina=Math.max(0,game.stamina-staminaCost);game.enemyStamina=Math.max(0,game.enemyStamina-staminaCost);
+  game.playerStaminaRegenDelayUntil=Math.max(game.playerStaminaRegenDelayUntil,now+430);game.enemyStaminaRegenDelayUntil=Math.max(game.enemyStaminaRegenDelayUntil,now+430);
+}
+
+function guardedSaberDamage(defenderIsEnemy,amount,zoneScale,now=performance.now()){
+  const guarding=defenderIsEnemy?(game.enemyGuard&&enemyCanDefend(now)):(game.guard&&playerCanDefend(now));
+  if(!guarding)return {amount,zoneScale,guarded:false,reduction:0};
+  let stamina=defenderIsEnemy?game.enemyStamina:game.stamina;
+  // Obi-Wan's Form III guard is intentionally a little more efficient; Vader is powerful
+  // but less efficient at passively absorbing a missed physical block.
+  let reduction=defenderIsEnemy?(game.enemySith?.35:.40):(game.vader?.28:.32);
+  const guardCost=clamp(2.8+amount*.19,3.2,8.0),resourceScale=clamp(stamina/Math.max(guardCost,1),.28,1);
+  reduction*=resourceScale;
+  const spent=Math.min(stamina,guardCost);
+  if(defenderIsEnemy){game.enemyStamina=Math.max(0,stamina-spent);game.enemyStaminaRegenDelayUntil=Math.max(game.enemyStaminaRegenDelayUntil,now+520);}
+  else{game.stamina=Math.max(0,stamina-spent);game.playerStaminaRegenDelayUntil=Math.max(game.playerStaminaRegenDelayUntil,now+520);}
+  // Health damage is reduced moderately. Limb/sever energy is reduced a little more so
+  // holding a guard is useful without becoming equivalent to a true blade interception.
+  amount*=1-reduction;zoneScale*=1-reduction*.82;
+  if((defenderIsEnemy?game.enemyStamina:game.stamina)<=0){
+    if(defenderIsEnemy){game.enemyGuard=false;game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+360);}
+    else{game.guard=false;game.parryWindowUntil=0;game.playerStaggerUntil=Math.max(game.playerStaggerUntil,now+360);}
+  }
+  return {amount,zoneScale,guarded:true,reduction};
+}
+
 function blockClash(point,playerParry=false,enemyParry=false){
   sparkBurst(point,0xeafaff,26,1.1);flashLight(point,0xdff7ff,15);sfx('clash',1.0);hitStop(playerParry||enemyParry?80:45,.18);tabsSaberRecoil(anakin,obiwan,playerParry?1.0:1.35);tabsSaberRecoil(obiwan,anakin,enemyParry?1.0:1.35);
   // Normal clashes exchange momentum. Perfect parries skip this so their ragdoll
@@ -1569,12 +1608,12 @@ function blockClash(point,playerParry=false,enemyParry=false){
 }
 
 function damageEnemy(amount,part,point,source='saber',zoneScale=1){
-  const now=performance.now();if(now<game.enemyInvuln||game.execution)return;game.enemyInvuln=now+190;if(netHost()&&net.peerConnected)stopRemoteManualSaber(true);game.enemyHp=Math.max(0,game.enemyHp-amount);game.dark=Math.min(100,game.dark+amount*1.35);game.enemyRage=Math.min(100,game.enemyRage+amount*(game.enemySith?.35:1.65));game.score+=amount*100*Math.max(1,game.comboCount);sparkBurst(point,game.vader?0xff6a55:0xaeeaff,12,1.05);const saberLike=source==='saber'||source==='assault';if(saberLike){applyZoneDamage(obiwan,part,amount*Math.max(1,zoneScale),point);if(!game.assaultActive)physicalHitImpulse(obiwan,anakin,amount,game.playerBladeVelocity,game.playerMove?.heavy?1.18:1);}hitReaction(obiwan,part,anakin.root.position,amount>14);if(amount>10&&!game.enemySith){game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+190);game.enemyMove=null;}sfx('hit',.85);hitStop(amount>14?78:55,amount>14?.22:.16);
+  const now=performance.now();if(now<game.enemyInvuln||game.execution)return;let guarded=false;if(source==='saber'){const g=guardedSaberDamage(true,amount,zoneScale,now);amount=g.amount;zoneScale=g.zoneScale;guarded=g.guarded;}game.enemyInvuln=now+190;if(netHost()&&net.peerConnected)stopRemoteManualSaber(true);game.enemyHp=Math.max(0,game.enemyHp-amount);game.dark=Math.min(100,game.dark+amount*1.35);game.enemyRage=Math.min(100,game.enemyRage+amount*(game.enemySith?.35:1.65));game.score+=amount*100*Math.max(1,game.comboCount);sparkBurst(point,guarded?0xd7f5ff:(game.vader?0xff6a55:0xaeeaff),guarded?18:12,guarded?.82:1.05);const saberLike=source==='saber'||source==='assault';if(saberLike){applyZoneDamage(obiwan,part,amount*Math.max(1,zoneScale),point);if(!game.assaultActive)physicalHitImpulse(obiwan,anakin,amount,game.playerBladeVelocity,(game.playerMove?.heavy?1.18:1)*(guarded?.72:1));}hitReaction(obiwan,part,anakin.root.position,amount>14);if(amount>10&&!game.enemySith){game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+190);game.enemyMove=null;}sfx(guarded?'clash':'hit',guarded?.62:.85);hitStop(guarded?38:(amount>14?78:55),guarded?.10:(amount>14?.22:.16));
   if(!(netHost()&&net.peerConnected)&&!game.enemySith&&(game.enemyRage>=100||game.enemyHp<=38)){game.enemyHp=Math.max(1,game.enemyHp);becomeSithObiWan();}
   else if(game.enemyHp<=0){if(source==='assault'&&game.assaultOwner==='player')beginXExecution();else beginExecution();}
 }
 function damagePlayer(amount,part,point,source='saber',zoneScale=1){
-  const now=performance.now();if(now<game.playerInvuln||game.execution)return;game.playerInvuln=now+250;stopManualSaber(true);game.playerHp=Math.max(0,game.playerHp-amount);game.dark=Math.min(100,game.dark+amount*.62);game.enemyRage=Math.min(100,game.enemyRage+amount*.48);game.comboHistory=[];game.comboCount=0;game.queuedDir=null;game.playerMove=null;game.playerStaggerUntil=Math.max(game.playerStaggerUntil,now+(game.vader?150:240));damageFlash();sparkBurst(point,0xff8b71,10,.9);if(source==='saber'){applyZoneDamage(anakin,part,amount*Math.max(1,zoneScale),point);physicalHitImpulse(anakin,obiwan,amount,game.enemyBladeVelocity,game.enemyMove?.heavy?1.18:1);}hitReaction(anakin,part,obiwan.root.position,amount>13);sfx('hit',.8);hitStop(amount>13?82:65,.22);if(game.playerHp<=0)beginEnemyExecution();
+  const now=performance.now();if(now<game.playerInvuln||game.execution)return;let guarded=false;if(source==='saber'){const g=guardedSaberDamage(false,amount,zoneScale,now);amount=g.amount;zoneScale=g.zoneScale;guarded=g.guarded;}game.playerInvuln=now+250;stopManualSaber(true);game.playerHp=Math.max(0,game.playerHp-amount);game.dark=Math.min(100,game.dark+amount*.62);game.enemyRage=Math.min(100,game.enemyRage+amount*.48);game.comboHistory=[];game.comboCount=0;game.queuedDir=null;game.playerMove=null;game.playerStaggerUntil=Math.max(game.playerStaggerUntil,now+(guarded?110:(game.vader?150:240)));if(!guarded)damageFlash();sparkBurst(point,guarded?0xe7f8ff:0xff8b71,guarded?17:10,guarded?.80:.9);if(source==='saber'){applyZoneDamage(anakin,part,amount*Math.max(1,zoneScale),point);physicalHitImpulse(anakin,obiwan,amount,game.enemyBladeVelocity,(game.enemyMove?.heavy?1.18:1)*(guarded?.72:1));}hitReaction(anakin,part,obiwan.root.position,amount>13);sfx(guarded?'clash':'hit',guarded?.60:.8);hitStop(guarded?38:(amount>13?82:65),guarded?.10:.22);if(game.playerHp<=0)beginEnemyExecution();
 }
 
 function localHumanForEnemyState(){return net.role==='p2';}
@@ -1643,6 +1682,12 @@ function updateSaberCombat(now,dt){
   const timedPlayerActive=now>=game.playerActiveStart&&now<=game.playerActiveEnd,timedEnemyActive=now>=game.enemyActiveStart&&now<=game.enemyActiveEnd&&!obiwan.ragdoll.active&&!obiwan.state.attackDisabled&&(remoteEnemyControlled?(now>=game.enemyStaggerUntil&&now>=game.enemyGuardBrokenUntil):enemyCanDefend(now));
   const playerActive=manualSwinging||timedPlayerActive,enemyActive=remoteManualSwinging||timedEnemyActive;const playerDef=game.guard&&playerCanDefend(now),enemyDef=game.enemyGuard&&enemyCanDefend(now);
   const trueClash=(playerActive||playerDef)&&(enemyActive||enemyDef)&&clash.distance<.090;
+  const relativeBladeSpeed=V3D.copy(game.playerBladeVelocity).sub(game.enemyBladeVelocity).length();
+  const decentPlayerSwing=playerActive&&game.bladeSpeed>1.55&&(manualSwinging?m.swingEnergy>.72:true);
+  const decentEnemySwing=enemyActive&&enemyBladeSpeed>1.55&&(remoteManualSwinging?rm.swingEnergy>.72:true);
+  // This is deliberately attack-vs-attack only. Guard/parry contact continues through
+  // the normal block/parry path below.
+  const attackAttackClash=decentPlayerSwing&&decentEnemySwing&&!playerDef&&!enemyDef&&relativeBladeSpeed>2.35&&clash.distance<.145;
   const repetitionThreat=clamp(m.repetitionScore/.95+m.spinSpam/2.8+(m.alternationStreak||0)*.12+(m.repeatStreak||0)*.07+m.fatigue*.24+game.enemySpamRead*.34,0,1);
   const hardPattern=now<=(m.hardRepeatUntil||0)||(m.lateralReversals||0)>=2||(m.alternationStreak||0)>=2.1||(m.repeatStreak||0)>=3||m.repetitionScore>1.45||m.spinSpam>1.45;
   // If a predictable freeform stroke would actually hit Obi-Wan, his next read becomes
@@ -1663,16 +1708,20 @@ function updateSaberCombat(now,dt){
   const enemyParryAssist=enemyReadWindow&&game.playerBladeVelocity.length()>.55&&clash.distance<predictiveCatch;
   const hardCounter=!remoteEnemyControlled&&enemyReadWindow&&hardPattern&&manualSwinging&&predictedManualHit?.hit&&game.playerBladeVelocity.length()>.42;
   if(hardCounter)poseEnemyPredictiveIntercept(predictedManualHit.point);
-  const clashEvent=trueClash||playerParryAssist||enemyParryAssist||hardCounter;
+  const clashEvent=attackAttackClash||trueClash||playerParryAssist||enemyParryAssist||hardCounter;
   if(clashEvent&&now>game.clashCooldown){
-    game.clashCooldown=now+110;
-    const pPerfect=playerParryAssist||(trueClash&&playerDef&&enemyActive&&now<=game.parryWindowUntil&&now>=game.guardStarted+10&&game.enemyBladeVelocity.length()>.75);
-    const eChance=clamp((game.enemySith?.34:.24)+repetitionThreat*(game.enemySith?.62:.72)+(now<=game.enemyParryReadyUntil?.18:0),0,.98);
-    const forcedRead=enemyReadWindow&&repetitionThreat>.72&&clash.distance<.52;
-    const ePerfect=remoteEnemyControlled?(enemyParryAssist||(trueClash&&enemyDef&&playerActive&&now<=game.enemyParryReadyUntil&&game.playerBladeVelocity.length()>.65)):(hardCounter||enemyParryAssist||forcedRead||(trueClash&&enemyDef&&playerActive&&game.playerBladeVelocity.length()>.80&&Math.random()<eChance));
-    const manualHeavy=manualSwinging&&(m.swingEnergy>5.8||game.bladeSpeed>7.0),remoteHeavy=remoteManualSwinging&&(rm.swingEnergy>5.8||enemyBladeSpeed>7.0),heavyLock=!ePerfect&&trueClash&&playerActive&&enemyActive&&(manualHeavy||remoteHeavy||game.playerMove?.heavy||game.enemyMove?.heavy)&&Math.random()<.36;
-    const impactPoint=hardCounter&&predictedManualHit?.hit?predictedManualHit.point:clash.point;
-    if(heavyLock)saberLock(impactPoint);else blockClash(impactPoint,pPerfect,ePerfect);
+    game.clashCooldown=now+(attackAttackClash?145:110);
+    if(attackAttackClash){
+      attackBladeClash(clash.point,relativeBladeSpeed);
+    }else{
+      const pPerfect=playerParryAssist||(trueClash&&playerDef&&enemyActive&&now<=game.parryWindowUntil&&now>=game.guardStarted+10&&game.enemyBladeVelocity.length()>.75);
+      const eChance=clamp((game.enemySith?.34:.24)+repetitionThreat*(game.enemySith?.62:.72)+(now<=game.enemyParryReadyUntil?.18:0),0,.98);
+      const forcedRead=enemyReadWindow&&repetitionThreat>.72&&clash.distance<.52;
+      const ePerfect=remoteEnemyControlled?(enemyParryAssist||(trueClash&&enemyDef&&playerActive&&now<=game.enemyParryReadyUntil&&game.playerBladeVelocity.length()>.65)):(hardCounter||enemyParryAssist||forcedRead||(trueClash&&enemyDef&&playerActive&&game.playerBladeVelocity.length()>.80&&Math.random()<eChance));
+      const manualHeavy=manualSwinging&&(m.swingEnergy>5.8||game.bladeSpeed>7.0),remoteHeavy=remoteManualSwinging&&(rm.swingEnergy>5.8||enemyBladeSpeed>7.0),heavyLock=!ePerfect&&trueClash&&playerActive&&enemyActive&&(manualHeavy||remoteHeavy||game.playerMove?.heavy||game.enemyMove?.heavy)&&Math.random()<.36;
+      const impactPoint=hardCounter&&predictedManualHit?.hit?predictedManualHit.point:clash.point;
+      if(heavyLock)saberLock(impactPoint);else blockClash(impactPoint,pPerfect,ePerfect);
+    }
   }
   if(playerActive&&now>game.playerHitLock&&!anakin.state.attackDisabled&&!clashEvent){
     const h=(manualSwinging&&predictedManualHit)?predictedManualHit:sweptBladeHit(game.playerBasePrev,game.playerTipPrev,pa,pb,obiwan);
