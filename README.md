@@ -1,3 +1,15 @@
+# Duel of Mustafar Elite v1.59 — Shared Freeform Saber Parity
+
+- Replaced Obi-Wan's separate Soresu freeform saber maths with the **same canonical freeform saber pose driver used by Anakin**.
+- Attack/guard target-plane scale, quaternion follow speed, arm/forearm motion, torso response and head tracking now use the same coefficients for both players.
+- Player 2 now transmits its local camera quaternion with input so the authoritative host reconstructs Obi-Wan's mouse-to-saber movement in the same camera-relative basis that Player 2 actually sees.
+- While Player 2 is actively attacking or guarding, stale replicated arm/torso/saber-pivot transforms are no longer applied over the locally predicted freeform pose. This removes the frame-by-frame "host pose vs local pose" tug-of-war that caused visible wobble and delayed-looking saber motion.
+- P2 visual swing-energy scaling now matches Anakin's input path.
+- Obi-Wan still keeps his unique idle stance, Soresu abilities, Darth Kenobi/Ascendant animations, HUD and transformation behaviour; only the underlying freeform saber-control path is shared.
+- Parry-window state is replicated to P2 so local guard presentation stays aligned with the host-authoritative parry pose.
+
+---
+
 # Duel of Mustafar Elite v1.58 — Obi-Wan Saber + LAN Sync
 
 - Fixed Obi-Wan's saber grip presentation. Freeform quaternion aiming could leave residual **Y-axis twist** in the saber pivot because idle/authored poses only recovered X/Z; the pivot now recovers all three axes and authored attacks begin from a clean saber basis.
