@@ -790,7 +790,7 @@ const ui={
   guardCompass:document.getElementById('guardCompass'),guardLabel:document.getElementById('guardLabel'),attackDir:document.getElementById('attackDir'),guardDir:document.getElementById('guardDir'),combatCrosshair:document.getElementById('combatCrosshair'),
   qName:document.getElementById('qName'),eName:document.getElementById('eName'),xName:document.getElementById('xName'),qCd:document.getElementById('qCd'),eCd:document.getElementById('eCd'),xCd:document.getElementById('xCd'),fCd:document.getElementById('fCd'),vName:document.getElementById('vName'),vState:document.getElementById('vState'),abilityQ:document.getElementById('abilityQ'),abilityE:document.getElementById('abilityE'),abilityX:document.getElementById('abilityX'),abilityF:document.getElementById('abilityF'),abilityV:document.getElementById('abilityV'),
   toast:document.getElementById('toast'),damage:document.getElementById('damageFlash'),darkFlash:document.getElementById('darkFlash'),endPanel:document.getElementById('endPanel'),endTitle:document.getElementById('endTitle'),endText:document.getElementById('endText'),endKicker:document.getElementById('endKicker'),endHint:document.getElementById('endHint'),rematchBtn:document.getElementById('rematchBtn'),pauseBtn:document.getElementById('pauseBtn'),pausePanel:document.getElementById('pausePanel'),resumeBtn:document.getElementById('resumeBtn'),restartBtn:document.getElementById('restartBtn'),
-  lanStatus:document.getElementById('lanStatus'),lanRole:document.getElementById('lanRole'),lanPeers:document.getElementById('lanPeers'),lanPing:document.getElementById('lanPing'),lanSnap:document.getElementById('lanSnap'),lanFps:document.getElementById('lanFps'),lobbyP1:document.getElementById('lobbyP1'),lobbyP2:document.getElementById('lobbyP2'),lanHint:document.getElementById('lanHint'),introDescription:document.getElementById('introDescription'),controllerStrip:document.getElementById('controllerStrip'),controllerTitle:document.getElementById('controllerTitle'),controllerStatus:document.getElementById('controllerStatus')
+  lanStatus:document.getElementById('lanStatus'),lanRole:document.getElementById('lanRole'),lanPeers:document.getElementById('lanPeers'),lanPing:document.getElementById('lanPing'),lanSnap:document.getElementById('lanSnap'),lanFps:document.getElementById('lanFps'),lobbyP1:document.getElementById('lobbyP1'),lobbyP2:document.getElementById('lobbyP2'),lanHint:document.getElementById('lanHint'),introDescription:document.getElementById('introDescription'),controllerStrip:document.getElementById('controllerStrip'),controllerTitle:document.getElementById('controllerTitle'),controllerStatus:document.getElementById('controllerStatus'),controllerPrompt:document.getElementById('controllerPrompt'),controllerMeta:document.getElementById('controllerMeta')
 };
 
 const game={
@@ -2509,21 +2509,48 @@ function tryPlayerAttack(){return false;}
 // v1.46 standard Gamepad API input. Keyboard + mouse remain active in parallel.
 // Standard mapping: A0 B1 X2 Y3 LB4 RB5 LT6 RT7 Back8 Start9 L3 10 R3 11 DPadUp12.
 // ---------------------------------------------------------------------------
-const PAD={index:null,name:'',connected:false,prev:Array(18).fill(false),cur:Array(18).fill(false),lastActivity:0,lastUi:0,aimX:0,aimY:0};
+const PAD={index:null,name:'',connected:false,activated:false,prev:Array(18).fill(false),cur:Array(18).fill(false),lastActivity:0,lastUi:0,aimX:0,aimY:0};
 const PAD_POINTER_ID=-946;
 function padAxis(v,d=.16){v=Number(v)||0;const a=Math.abs(v);if(a<=d)return 0;return Math.sign(v)*clamp((a-d)/(1-d),0,1);}
 function padPressed(gp,i,threshold=.45){const b=gp?.buttons?.[i];return !!b&&(b.pressed||Number(b.value||0)>threshold);}
+function rawGamepadActivity(gp){
+  if(!gp)return false;
+  for(let i=0;i<(gp.buttons?.length||0);i++){const b=gp.buttons[i];if(b&&(b.pressed||Number(b.value||0)>.22))return true;}
+  for(let i=0;i<(gp.axes?.length||0);i++)if(Math.abs(Number(gp.axes[i])||0)>.28)return true;
+  return false;
+}
 function getActiveGamepad(){
   if(!navigator.getGamepads)return null;const pads=navigator.getGamepads();
   if(PAD.index!==null&&pads[PAD.index]?.connected)return pads[PAD.index];
-  for(const gp of pads){if(gp?.connected){PAD.index=gp.index;return gp;}}
-  return null;
+  let fallback=null;
+  for(const gp of pads){
+    if(!gp?.connected)continue;
+    if(!fallback)fallback=gp;
+    if(rawGamepadActivity(gp)){PAD.index=gp.index;return gp;}
+  }
+  return fallback;
 }
 function updateControllerUI(gp){
-  if(!ui.controllerStrip)return;const connected=!!gp;
-  ui.controllerStrip.dataset.connected=connected?'true':'false';
-  if(connected){const label=(gp.id||'Standard Gamepad').replace(/\s*\([^)]*\)\s*/g,' ').trim();if(ui.controllerTitle)ui.controllerTitle.textContent='CONTROLLER CONNECTED';if(ui.controllerStatus)ui.controllerStatus.textContent=`${label} · active for ${net.role==='p2'?'Obi-Wan':net.role==='p1'?'Anakin':'spectator view'}`;}
-  else{if(ui.controllerTitle)ui.controllerTitle.textContent='CONTROLLER READY';if(ui.controllerStatus)ui.controllerStatus.textContent='Connect any standard gamepad — keyboard and mouse remain active.';}
+  if(!ui.controllerStrip)return;const connected=!!gp,active=connected&&PAD.activated;
+  ui.controllerStrip.dataset.connected=connected?'true':'false';ui.controllerStrip.dataset.active=active?'true':'false';
+  if(!connected){
+    if(ui.controllerTitle)ui.controllerTitle.textContent='CONTROLLER NOT DETECTED';
+    if(ui.controllerStatus)ui.controllerStatus.textContent='Connect a wired Xbox controller, then press any controller button while this page is focused.';
+    if(ui.controllerPrompt)ui.controllerPrompt.textContent='PRESS ANY CONTROLLER BUTTON';
+    if(ui.controllerMeta)ui.controllerMeta.textContent=navigator.getGamepads?'Gamepad API waiting…':'Gamepad API unavailable in this browser';
+    return;
+  }
+  const label=(gp.id||'Standard Gamepad').replace(/\s*\([^)]*\)\s*/g,' ').trim(),mapping=gp.mapping||'non-standard',meta=`${mapping} mapping · ${gp.buttons?.length||0} buttons · ${gp.axes?.length||0} axes · pad #${gp.index}`;
+  if(active){
+    if(ui.controllerTitle)ui.controllerTitle.textContent='CONTROLLER ACTIVE';
+    if(ui.controllerStatus)ui.controllerStatus.textContent=`${label} · controlling ${net.role==='p2'?'Obi-Wan':net.role==='p1'?'Anakin':'spectator view'}`;
+    if(ui.controllerPrompt)ui.controllerPrompt.textContent='INPUT ACTIVE';
+  }else{
+    if(ui.controllerTitle)ui.controllerTitle.textContent='CONTROLLER DETECTED';
+    if(ui.controllerStatus)ui.controllerStatus.textContent=`${label} · press any button or move a stick to activate it for this page.`;
+    if(ui.controllerPrompt)ui.controllerPrompt.textContent='PRESS ANY CONTROLLER BUTTON';
+  }
+  if(ui.controllerMeta)ui.controllerMeta.textContent=meta;
 }
 function recenterPadSaber(now=performance.now()){
   PAD.aimX=PAD.aimY=0;
@@ -2537,11 +2564,16 @@ function gamepadPrimaryAction(action){
 }
 function pollGamepad(now){
   const gp=getActiveGamepad();
-  if(!gp){if(PAD.connected){PAD.connected=false;PAD.index=null;PAD.name='';game.padMoveX=game.padMoveY=0;net.local.moveX=net.local.moveY=0;updateControllerUI(null);}return;}
-  if(!PAD.connected||PAD.name!==gp.id){PAD.connected=true;PAD.name=gp.id||'Gamepad';PAD.prev.fill(false);updateControllerUI(gp);}
+  if(!gp){if(PAD.connected){PAD.connected=false;PAD.activated=false;PAD.index=null;PAD.name='';game.padMoveX=game.padMoveY=0;net.local.moveX=net.local.moveY=0;updateControllerUI(null);}return;}
+  if(!PAD.connected||PAD.name!==gp.id){PAD.connected=true;PAD.name=gp.id||'Gamepad';PAD.prev.fill(false);PAD.cur.fill(false);updateControllerUI(gp);}
   const mx=padAxis(gp.axes?.[0]),my=-padAxis(gp.axes?.[1]),rx=padAxis(gp.axes?.[2]),ry=padAxis(gp.axes?.[3]);
   const buttons=PAD.prev,cur=PAD.cur;let anyButton=false;for(let i=0;i<18;i++){cur[i]=padPressed(gp,i,(i===6||i===7)?0.30:0.45);anyButton=anyButton||cur[i];}
-  const meaningful=Math.hypot(mx,my)>.05||Math.hypot(rx,ry)>.05||anyButton;if(meaningful)PAD.lastActivity=now;
+  const meaningful=Math.hypot(mx,my)>.05||Math.hypot(rx,ry)>.05||anyButton;
+  if(!PAD.activated){
+    if(!meaningful){if(now-PAD.lastUi>450){PAD.lastUi=now;updateControllerUI(gp);}return;}
+    PAD.activated=true;PAD.index=gp.index;PAD.lastActivity=now;for(let i=0;i<18;i++)buttons[i]=cur[i];updateControllerUI(gp);return;
+  }
+  if(meaningful)PAD.lastActivity=now;
   if(net.role==='p1'){
     game.padMoveX=mx;game.padMoveY=my;
     if(Math.hypot(rx,ry)>.025||cur[6]||cur[7]){PAD.aimX=rx;PAD.aimY=ry;updatePlayerPointerNormalized(PAD.aimX,PAD.aimY,now);}
@@ -2575,8 +2607,8 @@ function pollGamepad(now){
   }
   for(let i=0;i<18;i++)buttons[i]=cur[i];
 }
-addEventListener('gamepadconnected',e=>{PAD.index=e.gamepad.index;PAD.connected=true;PAD.name=e.gamepad.id||'Gamepad';PAD.prev.fill(false);PAD.cur.fill(false);updateControllerUI(e.gamepad);});
-addEventListener('gamepaddisconnected',e=>{if(PAD.index===e.gamepad.index){PAD.index=null;PAD.connected=false;PAD.name='';PAD.prev.fill(false);PAD.cur.fill(false);game.padMoveX=game.padMoveY=0;net.local.moveX=net.local.moveY=0;updateControllerUI(null);}});
+addEventListener('gamepadconnected',e=>{if(PAD.index===null)PAD.index=e.gamepad.index;PAD.connected=true;PAD.activated=false;PAD.name=e.gamepad.id||'Gamepad';PAD.prev.fill(false);PAD.cur.fill(false);updateControllerUI(e.gamepad);});
+addEventListener('gamepaddisconnected',e=>{if(PAD.index===e.gamepad.index){PAD.index=null;PAD.connected=false;PAD.activated=false;PAD.name='';PAD.prev.fill(false);PAD.cur.fill(false);game.padMoveX=game.padMoveY=0;net.local.moveX=net.local.moveY=0;updateControllerUI(null);}});
 renderer.domElement.addEventListener('pointermove',e=>{
   if(net.role==='p2'){
     const r=renderer.domElement.getBoundingClientRect(),now=performance.now();

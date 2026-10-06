@@ -1,3 +1,24 @@
+# Duel of Mustafar Elite v1.47 — Keybinds + Controller Activation
+
+This update adds a full pre-match keybinds reference for keyboard/mouse and Xbox-style controllers. The controller panel now reports the detected gamepad, mapping type, button/axis counts, and requires an explicit controller input before the pad becomes active. This makes wired Xbox controller detection much easier to diagnose while keeping keyboard/mouse available in parallel.
+
+## Xbox-style controller mapping
+
+- Left stick: movement / circling
+- Right stick: freeform saber / guard angle
+- RT: attack
+- LT: guard / perfect parry
+- LB: dodge
+- X: guard break
+- RB or B: Force ability
+- A: Force Leap
+- Y: signature special
+- D-pad Up: transformation ultimate
+- R3: recenter saber
+- Menu/Start: start / pause / rematch
+
+---
+
 # Duel of Mustafar Elite v1.46 — Controller + Smoothness Pass
 
 This build adds full browser Gamepad API support for both LAN players while preserving keyboard/mouse controls.

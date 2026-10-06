@@ -232,28 +232,58 @@
               <li>Use the cinematic quality toggle if your machine has performance headroom.</li>
             </ul>
           </section>
-          <section class="brief-panel controls-panel">
-            <h4>Core Controls</h4>
-            <div class="control-grid">
-              <div><kbd>WASD</kbd><span>Move / strafe / circle</span></div>
-              <div><kbd>MOUSE</kbd><span>Drive the saber and guard angle</span></div>
-              <div><kbd>LMB</kbd><span>Freeform saber attack</span></div>
-              <div><kbd>RMB / SPACE</kbd><span>Guard / perfect parry</span></div>
-              <div><kbd>SHIFT</kbd><span>Dodge</span></div>
-              <div><kbd>F</kbd><span>Guard break</span></div>
-              <div><kbd>Q · E · X</kbd><span>Force / special abilities</span></div>
-              <div><kbd>V</kbd><span>Transformation ultimate</span></div>
+          <section class="brief-panel controls-panel keybinds-panel">
+            <div class="keybinds-heading">
+              <h4>Keybinds</h4>
+              <span>Keyboard / Mouse + Xbox Controller</span>
+            </div>
+            <div class="keybind-columns">
+              <div class="keybind-column">
+                <h5>Keyboard + Mouse</h5>
+                <div class="control-grid">
+                  <div><kbd>WASD</kbd><span>Move / strafe / circle</span></div>
+                  <div><kbd>MOUSE</kbd><span>Freeform saber / guard angle</span></div>
+                  <div><kbd>LMB</kbd><span>Attack / hold and sweep</span></div>
+                  <div><kbd>RMB / SPACE</kbd><span>Guard / perfect parry</span></div>
+                  <div><kbd>SHIFT</kbd><span>Dodge</span></div>
+                  <div><kbd>F</kbd><span>Guard break</span></div>
+                  <div><kbd>Q</kbd><span>Force ability</span></div>
+                  <div><kbd>E</kbd><span>Force Leap · S+E backleap</span></div>
+                  <div><kbd>X</kbd><span>Signature special</span></div>
+                  <div><kbd>V</kbd><span>Transformation ultimate</span></div>
+                </div>
+              </div>
+              <div class="keybind-column xbox-bindings">
+                <h5>Xbox Controller</h5>
+                <div class="control-grid">
+                  <div><kbd>LS</kbd><span>Analog movement / circle</span></div>
+                  <div><kbd>RS</kbd><span>Freeform saber / guard angle</span></div>
+                  <div><kbd>RT</kbd><span>Attack / hold and sweep</span></div>
+                  <div><kbd>LT</kbd><span>Guard / perfect parry</span></div>
+                  <div><kbd>LB</kbd><span>Dodge</span></div>
+                  <div><kbd>X</kbd><span>Guard break</span></div>
+                  <div><kbd>RB / B</kbd><span>Force ability</span></div>
+                  <div><kbd>A</kbd><span>Force Leap</span></div>
+                  <div><kbd>Y</kbd><span>Signature special</span></div>
+                  <div><kbd>D-PAD ↑</kbd><span>Transformation ultimate</span></div>
+                  <div><kbd>R3</kbd><span>Recenter saber</span></div>
+                  <div><kbd>MENU</kbd><span>Start / pause / rematch</span></div>
+                </div>
+              </div>
             </div>
           </section>
         </div>
 
-        <div class="controller-strip" id="controllerStrip" data-connected="false">
+        <div class="controller-strip" id="controllerStrip" data-connected="false" data-active="false">
           <div class="controller-glyph" aria-hidden="true">🎮</div>
-          <div>
-            <b id="controllerTitle">CONTROLLER READY</b>
-            <span id="controllerStatus">Connect any standard gamepad — keyboard and mouse remain active.</span>
+          <div class="controller-copy">
+            <b id="controllerTitle">CONTROLLER NOT DETECTED</b>
+            <span id="controllerStatus">Connect a wired Xbox controller, then press any controller button while this page is focused.</span>
           </div>
-          <div class="controller-map">LS MOVE · RS SABER · RT ATTACK · LT GUARD · LB DODGE · RB FORCE · A LEAP · X BREAK · Y SPECIAL · D-PAD ↑ ULTIMATE</div>
+          <div class="controller-diagnostics">
+            <strong id="controllerPrompt">PRESS ANY CONTROLLER BUTTON</strong>
+            <span id="controllerMeta">Gamepad API waiting…</span>
+          </div>
         </div>
 
         <div class="intro-footer-row">
