@@ -1,3 +1,23 @@
+# Duel of Mustafar Elite v1.56 — Ascendant Arsenal
+
+This build replaces the normal Q/E/F/X kit during the 16-second Ascendant phase with character-specific boss-tier abilities and custom finishers.
+
+**Vader Ascendant**
+- Q — Saber Reaper: cinematic lightsaber throw; low-health targets receive a decapitation finisher.
+- E — Force Cataclysm: levitation, repeated Force compression and a violent slam; low-health targets receive a Final Crush finisher.
+- F — Tyrant Rupture: massive guard/stamina destruction and Force detonation; low-health targets receive Broken World.
+- X — Death Star Protocol: one Ascendant use, orbital superlaser cinematic and guaranteed match-ending annihilation.
+
+**Darth Kenobi Ascendant**
+- Q — Fallen Mirror: near-teleport precision cross-cut; low-health targets receive Last Reflection.
+- E — Abyssal Singularity: levitation and Force implosion; low-health targets receive Event Horizon.
+- F — Perfect Ruin: extreme Soresu guard destruction and punish window; low-health targets receive Absolute Form.
+- X — Eclipse Judgment: converging spectral saber barrage followed by a Force implosion and guaranteed match-ending finisher.
+
+LAN clients receive replicated signature Ascendant visual events in addition to the host-authoritative cinematic camera/state.
+
+---
+
 # Duel of Mustafar Elite v1.55 — Ascendant Second Forms
 
 ## New in v1.55

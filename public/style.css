@@ -879,3 +879,11 @@ body.player-ascendant::after,body.enemy-ascendant::after{content:"";position:fix
 .second-form-guide{margin-top:14px;padding:16px 18px;border:1px solid rgba(255,96,111,.16);border-radius:14px;background:linear-gradient(120deg,rgba(50,8,15,.28),rgba(255,255,255,.025));display:grid;grid-template-columns:190px 1fr;gap:18px;align-items:center}
 .second-form-guide small{font-size:9px;letter-spacing:.22em;color:#ff8090;font-weight:900}.second-form-guide h3{margin:4px 0 0;font-size:18px;letter-spacing:.04em}.second-form-guide p{margin:0;color:#aeb7c0;font-size:12px;line-height:1.55}
 @media(max-width:760px){.second-form-guide{grid-template-columns:1fr;gap:8px}}
+
+/* v1.56 Ascendant Arsenal */
+body.player-ascendant .right-combat-hud .ability-icon,
+body.enemy-ascendant.net-p2 .right-combat-hud .ability-icon{border-color:rgba(255,78,104,.72)!important;box-shadow:0 0 22px rgba(255,32,72,.28),inset 0 0 18px rgba(255,50,86,.08)!important}
+body.player-ascendant .right-combat-hud .ability-name,
+body.enemy-ascendant.net-p2 .right-combat-hud .ability-name{color:#ffd7df!important;text-shadow:0 0 10px rgba(255,60,90,.25)}
+body.player-ascendant .ultimate-center,
+body.enemy-ascendant.net-p2 .ultimate-center{filter:drop-shadow(0 0 18px rgba(255,34,70,.34))}
