@@ -3152,6 +3152,17 @@ function updateFighterStates(dt,now){
   else if(now>=game.enemyStaminaRegenDelayUntil&&now>=game.enemyExhaustUntil)game.enemyStamina=Math.min(100,game.enemyStamina+dt*(game.enemyAscended?35:(game.enemyGuard?8:(game.enemySith?21:18))));
   else game.enemyManualSaber.exhaustPressure=Math.max(0,game.enemyManualSaber.exhaustPressure-dt*1.25);
   game.force=Math.min(100,game.force+dt*(game.playerAscended?25:(game.vader?14:9)));game.enemyForce=Math.min(100,game.enemyForce+dt*(game.enemyAscended?25:(game.enemySith?16:11)));
+  // Passive ultimate charge is intentionally slow. Combat remains the fastest way to
+  // build either transformation meter, but low-contact rounds can still progress.
+  // First form: ~0.70 meter/sec. Second-form rebuild: ~1.00 meter/sec.
+  if(!game.playerAscendUsed&&!game.playerAscended&&!game.ascensionCinematic){
+    const pPassiveRate=game.vader?1.00:.70;
+    game.dark=Math.min(100,game.dark+dt*pPassiveRate);
+  }
+  if(!game.enemyAscendUsed&&!game.enemyAscended&&!game.ascensionCinematic){
+    const ePassiveRate=game.enemySith?1.00:.70;
+    game.enemyRage=Math.min(100,game.enemyRage+dt*ePassiveRate);
+  }
   game.manualSaber.spinSpam=Math.max(0,game.manualSaber.spinSpam-dt*(game.manualSaber.active?.40:1.25));game.manualSaber.repetitionScore=Math.max(0,game.manualSaber.repetitionScore-dt*(game.manualSaber.active?.18:1.10));game.manualSaber.alternationStreak=Math.max(0,(game.manualSaber.alternationStreak||0)-dt*(game.manualSaber.active?.25:1.9));game.manualSaber.repeatStreak=Math.max(0,(game.manualSaber.repeatStreak||0)-dt*(game.manualSaber.active?.20:1.8));if(performance.now()>(game.manualSaber.hardRepeatUntil||0)){game.manualSaber.hardRepeatConfidence=Math.max(0,(game.manualSaber.hardRepeatConfidence||0)-dt*1.6);if(!game.manualSaber.active)game.manualSaber.lateralReversals=Math.max(0,(game.manualSaber.lateralReversals||0)-dt*2.2);}if(!game.manualSaber.active&&game.manualSaber.motionHistory.length&&performance.now()-game.manualSaber.motionHistory.at(-1).t>1150){game.manualSaber.motionHistory.length=0;game.manualSaber.dirBins.length=0;}
   game.enemyManualSaber.spinSpam=Math.max(0,game.enemyManualSaber.spinSpam-dt*(game.enemyManualSaber.active?.40:1.25));game.enemyManualSaber.repetitionScore=Math.max(0,game.enemyManualSaber.repetitionScore-dt*(game.enemyManualSaber.active?.18:1.10));game.enemySpamRead=Math.max(0,game.enemySpamRead-dt*.72);
   if(now>game.comboExpire&&game.comboHistory.length){game.comboHistory=[];game.comboCount=0;}

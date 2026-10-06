@@ -1,3 +1,12 @@
+# Duel of Mustafar Elite v1.57 — Passive Ultimate Charge
+
+- Both first-form transformation meters now gain a slow passive charge: about **0.70 meter/sec**.
+- After Vader/Darth Kenobi transformation resets the meter, the Ascendant meter passively rebuilds at about **1.00 meter/sec**.
+- Combat-based meter gain is unchanged and remains substantially faster.
+- Passive gain stops once that fighter has spent their once-per-round Ascendant form.
+
+---
+
 # Duel of Mustafar Elite v1.56 — Ascendant Arsenal
 
 This build replaces the normal Q/E/F/X kit during the 16-second Ascendant phase with character-specific boss-tier abilities and custom finishers.
