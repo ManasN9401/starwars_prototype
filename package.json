@@ -1,6 +1,6 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.56.0",
+  "version": "1.58.0",
   "private": true,
   "description": "LAN/single-player lightsaber duel with second-form Ascendant ultimates, cinematic activation sequences, photographic HUD portraits, optional expanded arena and lethal lava.",
   "type": "commonjs",

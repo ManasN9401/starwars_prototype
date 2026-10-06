@@ -1,3 +1,17 @@
+# Duel of Mustafar Elite v1.58 — Obi-Wan Saber + LAN Sync
+
+- Fixed Obi-Wan's saber grip presentation. Freeform quaternion aiming could leave residual **Y-axis twist** in the saber pivot because idle/authored poses only recovered X/Z; the pivot now recovers all three axes and authored attacks begin from a clean saber basis.
+- Corrected the hilt emitter detailing so the visually heavier emitter collar is on the same end the blade actually emerges from.
+- Resetting/restarting a fighter now resets the saber pivot orientation instead of preserving a previous swing's twist.
+- P2 movement prediction now mirrors the host's movement rules: merely holding attack or guard no longer applies client-only slowdown; the movement penalty only appears during a genuinely high-energy swing.
+- P2 prediction now includes Darth Kenobi Ascendant movement speed and host-authoritative busy/stun/recovery locks.
+- Authoritative P2 positions are projected a short distance using host velocity before reconciliation, preventing normal prediction lead being misread as desync.
+- Reduced healthy-LAN render buffering from the old ~82–150 ms range to an adaptive **58–110 ms** range.
+- Added a stable P2 facing state with close-range flip protection, plus fast neutralisation of stale body-local yaw that could make Obi-Wan appear to face backwards despite a correct root lock-on.
+- Severe position divergence now converges over multiple frames instead of using the old abrupt correction behavior.
+
+---
+
 # Duel of Mustafar Elite v1.57 — Passive Ultimate Charge
 
 - Both first-form transformation meters now gain a slow passive charge: about **0.70 meter/sec**.
