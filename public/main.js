@@ -789,7 +789,7 @@ const ui={
   moveName:document.getElementById('moveName'),comboText:document.getElementById('comboText'),roundLabel:document.getElementById('roundLabel'),
   guardCompass:document.getElementById('guardCompass'),guardLabel:document.getElementById('guardLabel'),attackDir:document.getElementById('attackDir'),guardDir:document.getElementById('guardDir'),combatCrosshair:document.getElementById('combatCrosshair'),crosshairStamina:document.getElementById('crosshairStamina'),crosshairStaminaFill:document.getElementById('crosshairStaminaFill'),
   qName:document.getElementById('qName'),eName:document.getElementById('eName'),xName:document.getElementById('xName'),qCd:document.getElementById('qCd'),eCd:document.getElementById('eCd'),xCd:document.getElementById('xCd'),fCd:document.getElementById('fCd'),vName:document.getElementById('vName'),vState:document.getElementById('vState'),abilityQ:document.getElementById('abilityQ'),abilityE:document.getElementById('abilityE'),abilityX:document.getElementById('abilityX'),abilityF:document.getElementById('abilityF'),abilityV:document.getElementById('abilityV'),
-  toast:document.getElementById('toast'),damage:document.getElementById('damageFlash'),darkFlash:document.getElementById('darkFlash'),endPanel:document.getElementById('endPanel'),endTitle:document.getElementById('endTitle'),endText:document.getElementById('endText'),endKicker:document.getElementById('endKicker'),endHint:document.getElementById('endHint'),rematchBtn:document.getElementById('rematchBtn'),pauseBtn:document.getElementById('pauseBtn'),pausePanel:document.getElementById('pausePanel'),resumeBtn:document.getElementById('resumeBtn'),restartBtn:document.getElementById('restartBtn'),
+  toast:document.getElementById('toast'),damage:document.getElementById('damageFlash'),darkFlash:document.getElementById('darkFlash'),endPanel:document.getElementById('endPanel'),endTitle:document.getElementById('endTitle'),endText:document.getElementById('endText'),endKicker:document.getElementById('endKicker'),endHint:document.getElementById('endHint'),rematchBtn:document.getElementById('rematchBtn'),pauseBtn:document.getElementById('pauseBtn'),pausePanel:document.getElementById('pausePanel'),resumeBtn:document.getElementById('resumeBtn'),restartBtn:document.getElementById('restartBtn'),returnMenuBtn:document.getElementById('returnMenuBtn'),
   lanStatus:document.getElementById('lanStatus'),lanRole:document.getElementById('lanRole'),lanPeers:document.getElementById('lanPeers'),lanPing:document.getElementById('lanPing'),lanSnap:document.getElementById('lanSnap'),lanFps:document.getElementById('lanFps'),lobbyP1:document.getElementById('lobbyP1'),lobbyP2:document.getElementById('lobbyP2'),lanHint:document.getElementById('lanHint'),controllerStrip:document.getElementById('controllerStrip'),controllerTitle:document.getElementById('controllerTitle'),controllerStatus:document.getElementById('controllerStatus'),controllerPrompt:document.getElementById('controllerPrompt'),controllerMeta:document.getElementById('controllerMeta'),playerPanel:document.querySelector('.player-panel'),bossHud:document.getElementById('bossHud'),singleStartBtn:document.getElementById('singleStartBtn'),singleModeCard:document.getElementById('singleModeCard'),multiModeCard:document.getElementById('multiModeCard'),menuNetworkText:document.getElementById('menuNetworkText'),menuStatusLine:document.getElementById('menuStatusLine'),menuLobbyRole:document.getElementById('menuLobbyRole'),menuLobbyConnection:document.getElementById('menuLobbyConnection'),menuLobbyPing:document.getElementById('menuLobbyPing')
 };
 
@@ -878,7 +878,7 @@ function connectLAN(){
     else if(msg.type==='lobby'){net.peerConnected=!!msg.p2;setLANStatus();if(multiplayerActive()&&game.active)netSend({type:'match',action:'start'});}
     else if(msg.type==='remote_input'&&netHost())receiveRemoteInput(msg.input||{});
     else if(msg.type==='snapshot'&&netRemoteClient()){receiveNetworkSnapshot(msg);if(!game.active)startRemoteGame();}
-    else if(msg.type==='match'&&netRemoteClient()){if(msg.action==='start')startRemoteGame();else if(msg.action==='reset')resetRemoteGame();}
+    else if(msg.type==='match'&&netRemoteClient()){if(msg.action==='start')startRemoteGame();else if(msg.action==='reset')resetRemoteGame();else if(msg.action==='menu')returnRemoteToMenu();}
     else if(msg.type==='combat_event'&&netRemoteClient()){
       const es=Number(msg.seq||0);if(es&&es<=net.lastRemoteEventSeq)return;if(es)net.lastRemoteEventSeq=es;
       const targetRole=String(msg.event?.targetRole||'');if(targetRole&&targetRole!==net.role)return;
@@ -2654,6 +2654,22 @@ function resetDuel(){
 }
 function startGame(){if(net.role!=='p1'||!net.peerConnected)return;net.mode='multiplayer';ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;resetDuel();net.remoteCooldowns={q:0,e:0,f:0,dodge:0,parry:0};net.remote.lastRmb=false;net.remote.lastGuard=false;net.remote.lastLmb=false;net.remote.moveX=0;net.remote.moveY=0;camera.position.set(5.7,2.85,7.0);toast('LAN DUEL','#fff0df','ANAKIN vs OBI-WAN');netSend({type:'match',action:'start'});}
 function startSingleGame(){if(net.role==='p2'||net.role==='spectator')return;net.mode='single';ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;resetDuel();game.enemyNextAction=performance.now()+900;camera.position.set(5.7,2.85,7.0);toast('SINGLE PLAYER','#fff0df','ANAKIN vs OBI-WAN AI');}
+function returnRemoteToMenu(){
+  game.active=false;game.paused=false;game.over=false;game.execution=false;net.mode='menu';net.cinematic=false;resetP2Prediction();
+  net.local.keys.clear();net.local.lmb=false;net.local.rmb=false;net.local.moveX=0;net.local.moveY=0;
+  ui.pausePanel.classList.remove('visible');ui.endPanel.classList.remove('visible');document.body.classList.remove('game-live','execution','manual-swing','manual-guard');
+  resetDuel();ui.intro.classList.add('visible');showMenuPanel('home');setLANStatus();
+}
+function returnToMainMenu(){
+  if(!game.active&&!document.body.classList.contains('game-live')){ui.intro.classList.add('visible');showMenuPanel('home');return;}
+  const wasMultiplayer=net.mode==='multiplayer';
+  if(wasMultiplayer&&netHost()&&net.peerConnected)netSend({type:'match',action:'menu'});
+  game.active=false;game.paused=false;game.over=false;game.execution=false;net.mode='menu';net.cinematic=false;
+  game.keys.clear();net.local.keys.clear();net.local.lmb=false;net.local.rmb=false;net.local.moveX=0;net.local.moveY=0;
+  stopManualSaber(true);endPlayerGuard();resetP2Prediction();
+  ui.pausePanel.classList.remove('visible');ui.endPanel.classList.remove('visible');document.body.classList.remove('game-live','execution','manual-swing','manual-guard');
+  resetDuel();ui.intro.classList.add('visible');showMenuPanel('home');setLANStatus();
+}
 function togglePause(force){if(!game.active||game.execution||game.over)return;game.paused=force??!game.paused;ui.pausePanel.classList.toggle('visible',game.paused);if(game.paused){game.keys.clear();game.guard=false;stopManualSaber(false);document.body.classList.remove('manual-guard');} }
 function showMenuPanel(name){
   const target=name||'home';
@@ -2668,7 +2684,7 @@ function bindMenuNavigation(){
 }
 function setQuality(){game.quality=game.quality==='cinematic'?'performance':'cinematic';ui.qualityBtn.textContent=game.quality==='cinematic'?'CINEMATIC QUALITY':'PERFORMANCE QUALITY';renderer.setPixelRatio(Math.min(devicePixelRatio,game.quality==='cinematic'?2.25:1.25));ssao.enabled=game.quality==='cinematic';bloom.strength=game.quality==='cinematic'?.92:.62;bloom.radius=game.quality==='cinematic'?.30:.18;renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);}
 
-ui.startBtn.addEventListener('click',startGame);ui.singleStartBtn?.addEventListener('click',startSingleGame);ui.qualityBtn.addEventListener('click',setQuality);ui.rematchBtn.addEventListener('click',()=>{if(!netHost())return;resetDuel();if(multiplayerActive())netSend({type:'match',action:'reset'});});ui.pauseBtn.addEventListener('click',()=>{if(netHost())togglePause();});ui.resumeBtn.addEventListener('click',()=>{if(netHost())togglePause(false);});ui.restartBtn.addEventListener('click',()=>{if(!netHost())return;togglePause(false);resetDuel();if(multiplayerActive())netSend({type:'match',action:'reset'});});
+ui.startBtn.addEventListener('click',startGame);ui.singleStartBtn?.addEventListener('click',startSingleGame);ui.qualityBtn.addEventListener('click',setQuality);ui.rematchBtn.addEventListener('click',()=>{if(!netHost())return;resetDuel();if(multiplayerActive())netSend({type:'match',action:'reset'});});ui.pauseBtn.addEventListener('click',()=>{if(netHost())togglePause();});ui.resumeBtn.addEventListener('click',()=>{if(netHost())togglePause(false);});ui.restartBtn.addEventListener('click',()=>{if(!netHost())return;togglePause(false);resetDuel();if(multiplayerActive())netSend({type:'match',action:'reset'});});ui.returnMenuBtn?.addEventListener('click',()=>{if(net.role==='p2'||net.role==='spectator')returnRemoteToMenu();else returnToMainMenu();});
 function tryPlayerAttack(){return false;}
 
 // ---------------------------------------------------------------------------

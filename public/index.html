@@ -371,10 +371,14 @@
 
     <button id="pauseBtn" class="pause-btn" aria-label="Pause game">Ⅱ</button>
     <div id="pausePanel" class="pause-panel">
+      <div class="pause-kicker">DUEL SUSPENDED</div>
       <h2>PAUSED</h2>
-      <p>Press <b>Esc</b> to resume.</p>
-      <button id="resumeBtn">RESUME</button>
-      <button id="restartBtn" class="secondary">RESTART DUEL</button>
+      <p>Press <b>Esc</b> to resume the duel.</p>
+      <div class="pause-actions">
+        <button id="resumeBtn">RESUME</button>
+        <button id="restartBtn" class="secondary">RESTART DUEL</button>
+        <button id="returnMenuBtn" class="menu-return-btn">RETURN TO MAIN MENU</button>
+      </div>
     </div>
   </main>
   <script type="module" src="./main.js"></script>

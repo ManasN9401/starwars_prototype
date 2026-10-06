@@ -1,3 +1,12 @@
+# Duel of Mustafar Elite v1.53 — Menu Polish + Return to Menu
+
+- Removed the accidental legacy orange button/card backgrounds from the v1.52 front end.
+- Reworked menu buttons/cards into a dark metallic game UI with restrained warm accents.
+- Added RETURN TO MAIN MENU to the pause screen.
+- Returning to menu fully exits the active duel state; in LAN play the host also returns Player 2 to the menu.
+
+---
+
 # Duel of Mustafar Elite v1.52 — Front-End Menu Rebuild
 
 This build replaces the oversized pre-match card with a full game-style menu shell:
