@@ -1,3 +1,13 @@
+# Duel of Mustafar Elite v1.54 — Optional Arena Rules
+
+- Added **Arena Size** setting: Standard or Expanded (~20% larger playable platform).
+- Added **Lethal Lava** setting: Off keeps edge protection; On removes the invisible edge wall and falling/being knocked off causes immediate defeat.
+- Lethal falls use an authored ragdoll drop into the lava before the result screen.
+- Player 1 controls arena rules in LAN matches; settings replicate to Player 2 and spectators.
+- Both options are independent, so any combination can be used.
+
+---
+
 # Duel of Mustafar Elite v1.53 — Menu Polish + Return to Menu
 
 - Removed the accidental legacy orange button/card backgrounds from the v1.52 front end.

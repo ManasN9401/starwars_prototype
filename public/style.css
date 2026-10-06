@@ -857,3 +857,7 @@ button.secondary{background:rgba(255,255,255,.07)!important;border:1px solid rgb
   margin-top:5px!important;color:#c8a294!important;border-color:rgba(192,112,82,.20)!important;background:rgba(38,22,19,.38)!important;
 }
 .pause-panel .menu-return-btn:hover{color:#f0c1ae!important;border-color:rgba(210,127,93,.42)!important;background:rgba(54,28,23,.55)!important}
+
+/* v1.54 optional arena settings */
+.intro .setting-toggle:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.55);}
+.setting-card:has(.setting-toggle:disabled){opacity:.72;}

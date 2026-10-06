@@ -1,8 +1,8 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.49.0",
+  "version": "1.54.0",
   "private": true,
-  "description": "Two-player LAN WebSocket duel with controller support, predictive networking, stamina pressure, Soresu balance, expanded cinematics and replicated ragdolls.",
+  "description": "LAN/single-player lightsaber duel with optional expanded arena and optional lethal lava fall-off rules.",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js"

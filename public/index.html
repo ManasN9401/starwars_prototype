@@ -209,7 +209,7 @@
             <button class="menu-nav-btn active" data-menu-panel="home"><span>01</span><b>PLAY</b><small>Choose a duel mode</small></button>
             <button class="menu-nav-btn" data-menu-panel="multiplayer"><span>02</span><b>MULTIPLAYER</b><small>LAN duel lobby</small></button>
             <button class="menu-nav-btn" data-menu-panel="controls"><span>03</span><b>CONTROLS</b><small>Keyboard & controller</small></button>
-            <button class="menu-nav-btn" data-menu-panel="settings"><span>04</span><b>SETTINGS</b><small>Visual quality</small></button>
+            <button class="menu-nav-btn" data-menu-panel="settings"><span>04</span><b>SETTINGS</b><small>Match &amp; visual options</small></button>
           </nav>
 
           <div class="menu-sidebar-footer">
@@ -348,7 +348,9 @@
             </div>
             <div class="settings-grid">
               <section class="setting-card"><div><small>GRAPHICS PRESET</small><h3>Render Quality</h3><p>Cinematic enables the higher pixel ratio, SSAO and stronger bloom. Performance reduces GPU load.</p></div><button id="qualityBtn" class="setting-toggle">CINEMATIC QUALITY</button></section>
-              <section class="setting-card muted-setting"><div><small>NETWORK</small><h3>LAN Synchronization</h3><p>Host-authoritative physics, local Player 2 prediction and adaptive interpolation are enabled automatically.</p></div><span>AUTOMATIC</span></section>
+              <section class="setting-card"><div><small>ARENA</small><h3>Arena Size</h3><p>Standard keeps the original compact duel space. Expanded increases the playable platform by roughly twenty percent.</p></div><button id="arenaSizeBtn" class="setting-toggle">STANDARD ARENA</button></section>
+              <section class="setting-card"><div><small>HAZARD RULE</small><h3>Lethal Lava</h3><p>When enabled, the invisible edge protection is removed. Walking or being knocked off the platform causes an immediate lava defeat.</p></div><button id="lavaRuleBtn" class="setting-toggle">LETHAL LAVA · OFF</button></section>
+              <section class="setting-card muted-setting"><div><small>NETWORK</small><h3>LAN Synchronization</h3><p>Host-authoritative physics, local Player 2 prediction and adaptive interpolation are enabled automatically. Arena rules are controlled by Player 1.</p></div><span>AUTOMATIC</span></section>
             </div>
           </div>
         </section>
