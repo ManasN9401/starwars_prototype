@@ -1,3 +1,11 @@
+# Duel of Mustafar Elite v1.49 — Soresu Balance + Cinematic Expansion
+
+## Highlights
+- Rebalanced Player 2 / Obi-Wan around Soresu: stronger defensive economy, wider parry timing, improved dodge, stronger guard-break payoff, cheaper Force Push, counter-ready Force Leap landings, and a more meaningful Darth Kenobi Sith Drain.
+- Soresu Breaker now costs less, recovers sooner, includes an additional riposte beat, applies more useful resource pressure, and has richer cinematic camera coverage.
+- Added additional close, low-angle, reaction and overhead camera inserts across Anakin, Vader, Obi-Wan and Darth Kenobi fatalities.
+- Fatality HUD clearance now reaches true zero opacity on both LAN clients, including the LAN status badge.
+
 # Duel of Mustafar Elite v1.47 — Keybinds + Controller Activation
 
 This update adds a full pre-match keybinds reference for keyboard/mouse and Xbox-style controllers. The controller panel now reports the detected gamepad, mapping type, button/axis counts, and requires an explicit controller input before the pad becomes active. This makes wired Xbox controller detection much easier to diagnose while keeping keyboard/mouse available in parallel.
@@ -146,3 +154,10 @@ The top-left LAN strip now separates rendering from networking:
 - `ms` — round-trip WebSocket ping.
 
 If `fps` is low but `state/s` is healthy, use **Performance Quality** because the bottleneck is rendering. If `fps` is high but `state/s` repeatedly falls below about 15, the bottleneck is the host simulation/network path.
+
+
+## v1.48 balance pass
+- Added a Keybinds section to the main menu (from the prior patch).
+- Added stamina-based anti-saber-spam balancing: sustained freeform attacks drain stamina heavily, low stamina sharply reduces saber damage, and overextending at zero stamina triggers a guard-break-like punish window.
+- Added local low-stamina / overextended HUD cues on the player side.
+- Fixed Player 2 fatality HUD visibility by mirroring the execution HUD-hide state from the host snapshot.

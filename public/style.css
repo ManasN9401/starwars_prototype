@@ -617,3 +617,24 @@ button.secondary{background:rgba(255,255,255,.07)!important;border:1px solid rgb
   .controller-strip{grid-template-columns:auto 1fr!important}
   .controller-diagnostics{grid-column:1/-1;justify-self:start;text-align:left;min-width:0}
 }
+
+
+/* v1.48 stamina pressure / exhaustion cues */
+.player-panel.low-stamina{box-shadow:0 0 0 1px rgba(255,199,112,.30),0 18px 42px rgba(0,0,0,.45),0 0 24px rgba(255,185,84,.12);}
+.player-panel.low-stamina #staminaBar{filter:brightness(1.08) saturate(1.14);}
+.player-panel.low-stamina #playerStaminaLabel{color:#ffd578;text-shadow:0 0 14px rgba(255,185,84,.22);}
+.player-panel.overextended{box-shadow:0 0 0 1px rgba(255,120,82,.34),0 18px 42px rgba(0,0,0,.45),0 0 30px rgba(255,112,72,.18);transform:translateY(-1px);}
+.player-panel.overextended #playerStaminaLabel{color:#ff9a7d;text-shadow:0 0 16px rgba(255,118,90,.24);}
+.player-panel.overextended #staminaBar{filter:brightness(.92) saturate(.86);}
+.boss-hud.enemy-opening{box-shadow:0 0 0 1px rgba(255,208,136,.18),0 20px 48px rgba(0,0,0,.40),0 0 26px rgba(255,194,92,.12);}
+
+/* v1.49 — full cinematic HUD clearance */
+.execution .boss-hud,
+.execution .player-panel,
+.execution .ultimate-center,
+.execution .right-combat-hud,
+.execution .telemetry-panel,
+.execution .guard-compass,
+.execution .combat-crosshair,
+.execution .pause-btn,
+.execution .lan-status{opacity:0!important;pointer-events:none!important;transition:opacity .18s ease!important}
