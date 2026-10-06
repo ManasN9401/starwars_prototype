@@ -197,103 +197,161 @@
     <div id="cinemaBars" class="cinema-bars"><i></i><b></b></div>
 
     <div id="intro" class="intro visible">
-      <div class="intro-card intro-shell">
-        <div class="intro-header-row">
-          <div>
-            <div class="intro-kicker">LAN MULTIPLAYER · CINEMATIC DUEL BUILD</div>
-            <h2>Duel of Mustafar Elite</h2>
-            <p id="introDescription">Two-player LAN duel. Player 1 becomes Anakin and runs the authoritative simulation; Player 2 becomes Obi-Wan and joins in real time over WebSocket.</p>
+      <div class="game-menu-shell">
+        <aside class="menu-sidebar">
+          <div class="menu-brand">
+            <span class="menu-eyebrow">DUEL OF MUSTAFAR</span>
+            <h1>ELITE</h1>
+            <p>Physics-driven lightsaber combat</p>
           </div>
-          <div class="intro-mode-pill">ACTIVE RAGDOLL<br><span>WEBSOCKET / LAN</span></div>
-        </div>
 
-        <div class="versus-hero">
-          <article class="hero-fighter hero-anakin">
-            <small>PLAYER 1 · HOST</small>
-            <h3>ANAKIN SKYWALKER</h3>
-            <p>Djem So pressure, Dark Side meter, Vader transformation and aggressive force play.</p>
-            <em id="lobbyP1">Waiting…</em>
-          </article>
-          <div class="hero-vs">VS</div>
-          <article class="hero-fighter hero-obiwan">
-            <small>PLAYER 2 · REMOTE</small>
-            <h3>OBI-WAN KENOBI</h3>
-            <p>Soresu stance, full freeform saber control, defensive timing and Sith Kenobi ultimate path.</p>
-            <em id="lobbyP2">Waiting…</em>
-          </article>
-        </div>
+          <nav class="menu-nav" aria-label="Main menu">
+            <button class="menu-nav-btn active" data-menu-panel="home"><span>01</span><b>PLAY</b><small>Choose a duel mode</small></button>
+            <button class="menu-nav-btn" data-menu-panel="multiplayer"><span>02</span><b>MULTIPLAYER</b><small>LAN duel lobby</small></button>
+            <button class="menu-nav-btn" data-menu-panel="controls"><span>03</span><b>CONTROLS</b><small>Keyboard & controller</small></button>
+            <button class="menu-nav-btn" data-menu-panel="settings"><span>04</span><b>SETTINGS</b><small>Visual quality</small></button>
+          </nav>
 
-        <div class="prelaunch-grid">
-          <section class="brief-panel">
-            <h4>Mission Brief</h4>
-            <ul class="brief-list">
-              <li>Fight on two devices over the same LAN.</li>
-              <li>Player 1 runs the physics and authoritative combat state.</li>
-              <li>Player 2 gets predicted local movement with synced impacts, ragdolls and cinematics.</li>
-              <li>Use the cinematic quality toggle if your machine has performance headroom.</li>
-            </ul>
-          </section>
-          <section class="brief-panel controls-panel keybinds-panel">
-            <div class="keybinds-heading">
-              <h4>Keybinds</h4>
-              <span>Keyboard / Mouse + Xbox Controller</span>
+          <div class="menu-sidebar-footer">
+            <span>ACTIVE RAGDOLL</span>
+            <span>FREEFORM SABER</span>
+            <span>LAN WEBSOCKET</span>
+          </div>
+        </aside>
+
+        <section class="menu-stage">
+          <header class="menu-topbar">
+            <div class="menu-status-copy">
+              <span id="menuStatusLine">MUSTAFAR · DUEL READY</span>
+              <small>v1.52 experimental multiplayer build</small>
             </div>
-            <div class="keybind-columns">
-              <div class="keybind-column">
-                <h5>Keyboard + Mouse</h5>
-                <div class="control-grid">
-                  <div><kbd>WASD</kbd><span>Move / strafe / circle</span></div>
-                  <div><kbd>MOUSE</kbd><span>Freeform saber / guard angle</span></div>
-                  <div><kbd>LMB</kbd><span>Attack / hold and sweep</span></div>
-                  <div><kbd>RMB / SPACE</kbd><span>Guard / perfect parry</span></div>
-                  <div><kbd>SHIFT</kbd><span>Dodge</span></div>
-                  <div><kbd>F</kbd><span>Guard break</span></div>
-                  <div><kbd>Q</kbd><span>Force ability</span></div>
-                  <div><kbd>E</kbd><span>Force Leap · S+E backleap</span></div>
-                  <div><kbd>X</kbd><span>Signature special</span></div>
-                  <div><kbd>V</kbd><span>Transformation ultimate</span></div>
-                </div>
+            <div class="menu-network-chip">
+              <i></i>
+              <span id="menuNetworkText">CONNECTING</span>
+            </div>
+          </header>
+
+          <div class="menu-panel active" data-panel="home">
+            <div class="home-hero">
+              <div class="home-title-block">
+                <span>THE DUEL CONTINUES</span>
+                <h2>Choose your battle.</h2>
+                <p>Fight Obi-Wan's adaptive Soresu AI locally, or connect two PCs over LAN for a fully synchronized player-versus-player duel.</p>
               </div>
-              <div class="keybind-column xbox-bindings">
-                <h5>Xbox Controller</h5>
-                <div class="control-grid">
-                  <div><kbd>LS</kbd><span>Analog movement / circle</span></div>
-                  <div><kbd>RS</kbd><span>Freeform saber / guard angle</span></div>
-                  <div><kbd>RT</kbd><span>Attack / hold and sweep</span></div>
-                  <div><kbd>LT</kbd><span>Guard / perfect parry</span></div>
-                  <div><kbd>LB</kbd><span>Dodge</span></div>
-                  <div><kbd>X</kbd><span>Guard break</span></div>
-                  <div><kbd>RB / B</kbd><span>Force ability</span></div>
-                  <div><kbd>A</kbd><span>Force Leap</span></div>
-                  <div><kbd>Y</kbd><span>Signature special</span></div>
-                  <div><kbd>D-PAD ↑</kbd><span>Transformation ultimate</span></div>
-                  <div><kbd>R3</kbd><span>Recenter saber</span></div>
-                  <div><kbd>MENU</kbd><span>Start / pause / rematch</span></div>
-                </div>
+
+              <div class="mode-grid">
+                <button id="singleModeCard" class="mode-card single-card">
+                  <div class="mode-card-art"><span class="saber-line blue"></span><span class="saber-line red"></span></div>
+                  <div class="mode-card-copy">
+                    <small>LOCAL DUEL</small>
+                    <h3>SINGLE PLAYER</h3>
+                    <p>Anakin vs adaptive Obi-Wan AI. Full physics, fatalities and transformations.</p>
+                    <strong>PLAY SOLO <span>→</span></strong>
+                  </div>
+                </button>
+
+                <button id="multiModeCard" class="mode-card multi-card">
+                  <div class="mode-card-art network-art"><i></i><b>LAN</b><i></i></div>
+                  <div class="mode-card-copy">
+                    <small>2 PLAYERS · SAME NETWORK</small>
+                    <h3>MULTIPLAYER</h3>
+                    <p>Anakin vs Obi-Wan with host-authoritative physics, prediction and synchronized cinematics.</p>
+                    <strong>OPEN LOBBY <span>→</span></strong>
+                  </div>
+                </button>
+              </div>
+
+              <div class="home-feature-row">
+                <span><b>FREEFORM</b>Saber control</span>
+                <span><b>ACTIVE</b>Ragdoll physics</span>
+                <span><b>CINEMATIC</b>Finishers</span>
+                <span><b>XBOX</b>Controller support</span>
               </div>
             </div>
-          </section>
-        </div>
+          </div>
 
-        <div class="controller-strip" id="controllerStrip" data-connected="false" data-active="false">
-          <div class="controller-glyph" aria-hidden="true">🎮</div>
-          <div class="controller-copy">
-            <b id="controllerTitle">CONTROLLER NOT DETECTED</b>
-            <span id="controllerStatus">Connect a wired Xbox controller, then press any controller button while this page is focused.</span>
+          <div class="menu-panel" data-panel="single">
+            <div class="panel-heading">
+              <div><small>SINGLE PLAYER</small><h2>Face the Master.</h2><p>Play as Anakin against Obi-Wan's adaptive AI. His Soresu defense reads repeated patterns, parries predictable attacks and transforms when pushed far enough.</p></div>
+              <button class="panel-back" data-menu-panel="home">← BACK</button>
+            </div>
+            <div class="duel-preview">
+              <article class="duelist-card anakin-card"><span>YOU</span><h3>ANAKIN SKYWALKER</h3><p>Form V · Djem So</p><ul><li>High pressure</li><li>Force offense</li><li>Vader transformation</li></ul></article>
+              <div class="duel-versus">VS</div>
+              <article class="duelist-card obiwan-card"><span>AI</span><h3>OBI-WAN KENOBI</h3><p>Form III · Soresu</p><ul><li>Pattern counters</li><li>Superior defense</li><li>Darth Kenobi transformation</li></ul></article>
+            </div>
+            <div class="panel-action-row"><div><b>LOCAL SIMULATION</b><small>No second device required.</small></div><button id="singleStartBtn" class="primary-game-btn">START SINGLE PLAYER</button></div>
           </div>
-          <div class="controller-diagnostics">
-            <strong id="controllerPrompt">PRESS ANY CONTROLLER BUTTON</strong>
-            <span id="controllerMeta">Gamepad API waiting…</span>
-          </div>
-        </div>
 
-        <div class="intro-footer-row">
-          <small id="lanHint">Open this page on two devices using the LAN URL printed by START_LAN_GAME. First browser = Anakin. Second browser = Obi-Wan.</small>
-          <div class="intro-actions">
-            <button id="startBtn">WAITING FOR LAN</button>
-            <button id="qualityBtn" class="secondary">CINEMATIC QUALITY</button>
+          <div class="menu-panel" data-panel="multiplayer">
+            <div class="panel-heading">
+              <div><small>LAN MULTIPLAYER</small><h2>Two players. One simulation.</h2><p>Player 1 hosts the authoritative physics simulation. Player 2 connects using the preferred LAN address printed by <b>START_LAN_GAME</b>.</p></div>
+              <button class="panel-back" data-menu-panel="home">← BACK</button>
+            </div>
+
+            <div class="lan-room">
+              <article class="lan-seat">
+                <div class="seat-number">P1</div><div><small>HOST · ANAKIN</small><h3>PLAYER 1</h3><em id="lobbyP1">Waiting…</em></div><span class="seat-light"></span>
+              </article>
+              <div class="lan-link"><span></span><b>LAN</b><span></span></div>
+              <article class="lan-seat">
+                <div class="seat-number">P2</div><div><small>REMOTE · OBI-WAN</small><h3>PLAYER 2</h3><em id="lobbyP2">Waiting…</em></div><span class="seat-light"></span>
+              </article>
+            </div>
+
+            <div class="network-info-card">
+              <div><small>YOUR ROLE</small><b id="menuLobbyRole">CONNECTING</b></div>
+              <div><small>CONNECTION</small><b id="menuLobbyConnection">WAITING</b></div>
+              <div><small>LATENCY</small><b id="menuLobbyPing">-- ms</b></div>
+            </div>
+
+            <div class="panel-action-row multiplayer-actions">
+              <small id="lanHint">Open the preferred LAN URL on the second device.</small>
+              <button id="startBtn" class="primary-game-btn">WAITING FOR LAN</button>
+            </div>
           </div>
-        </div>
+
+          <div class="menu-panel" data-panel="controls">
+            <div class="panel-heading compact-heading">
+              <div><small>INPUT</small><h2>Controls</h2><p>Keyboard/mouse and Xbox-style controllers drive the same freeform combat model.</p></div>
+              <button class="panel-back" data-menu-panel="home">← BACK</button>
+            </div>
+
+            <div class="controls-scroll">
+              <div class="controller-strip" id="controllerStrip" data-connected="false" data-active="false">
+                <div class="controller-glyph" aria-hidden="true">🎮</div>
+                <div class="controller-copy"><b id="controllerTitle">CONTROLLER NOT DETECTED</b><span id="controllerStatus">Connect a wired Xbox controller, then press any controller button while this page is focused.</span></div>
+                <div class="controller-diagnostics"><strong id="controllerPrompt">PRESS ANY CONTROLLER BUTTON</strong><span id="controllerMeta">Gamepad API waiting…</span></div>
+              </div>
+
+              <div class="input-columns">
+                <section class="input-card">
+                  <div class="input-card-title"><span>KBM</span><h3>Keyboard + Mouse</h3></div>
+                  <div class="binding-list">
+                    <div><kbd>WASD</kbd><span>Move / strafe / circle</span></div><div><kbd>MOUSE</kbd><span>Freeform saber / guard angle</span></div><div><kbd>LMB</kbd><span>Attack / hold and sweep</span></div><div><kbd>RMB / SPACE</kbd><span>Guard / perfect parry</span></div><div><kbd>SHIFT</kbd><span>Dodge</span></div><div><kbd>F</kbd><span>Guard break</span></div><div><kbd>Q</kbd><span>Force ability</span></div><div><kbd>E</kbd><span>Force Leap · S+E backleap</span></div><div><kbd>X</kbd><span>Signature special</span></div><div><kbd>V</kbd><span>Transformation ultimate</span></div>
+                  </div>
+                </section>
+                <section class="input-card xbox-card">
+                  <div class="input-card-title"><span>PAD</span><h3>Xbox Controller</h3></div>
+                  <div class="binding-list">
+                    <div><kbd>LS</kbd><span>Analog movement / circle</span></div><div><kbd>RS</kbd><span>Freeform saber / guard angle</span></div><div><kbd>RT</kbd><span>Attack / hold and sweep</span></div><div><kbd>LT</kbd><span>Guard / perfect parry</span></div><div><kbd>LB</kbd><span>Dodge</span></div><div><kbd>X</kbd><span>Guard break</span></div><div><kbd>RB / B</kbd><span>Force ability</span></div><div><kbd>A</kbd><span>Force Leap</span></div><div><kbd>Y</kbd><span>Signature special</span></div><div><kbd>D-PAD ↑</kbd><span>Transformation ultimate</span></div><div><kbd>R3</kbd><span>Recenter saber</span></div><div><kbd>MENU</kbd><span>Start / pause / rematch</span></div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <div class="menu-panel" data-panel="settings">
+            <div class="panel-heading">
+              <div><small>DISPLAY</small><h2>Settings</h2><p>Choose the render profile that best fits your system. This can also be changed before each match.</p></div>
+              <button class="panel-back" data-menu-panel="home">← BACK</button>
+            </div>
+            <div class="settings-grid">
+              <section class="setting-card"><div><small>GRAPHICS PRESET</small><h3>Render Quality</h3><p>Cinematic enables the higher pixel ratio, SSAO and stronger bloom. Performance reduces GPU load.</p></div><button id="qualityBtn" class="setting-toggle">CINEMATIC QUALITY</button></section>
+              <section class="setting-card muted-setting"><div><small>NETWORK</small><h3>LAN Synchronization</h3><p>Host-authoritative physics, local Player 2 prediction and adaptive interpolation are enabled automatically.</p></div><span>AUTOMATIC</span></section>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
 

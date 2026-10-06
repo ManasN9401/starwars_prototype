@@ -790,7 +790,7 @@ const ui={
   guardCompass:document.getElementById('guardCompass'),guardLabel:document.getElementById('guardLabel'),attackDir:document.getElementById('attackDir'),guardDir:document.getElementById('guardDir'),combatCrosshair:document.getElementById('combatCrosshair'),crosshairStamina:document.getElementById('crosshairStamina'),crosshairStaminaFill:document.getElementById('crosshairStaminaFill'),
   qName:document.getElementById('qName'),eName:document.getElementById('eName'),xName:document.getElementById('xName'),qCd:document.getElementById('qCd'),eCd:document.getElementById('eCd'),xCd:document.getElementById('xCd'),fCd:document.getElementById('fCd'),vName:document.getElementById('vName'),vState:document.getElementById('vState'),abilityQ:document.getElementById('abilityQ'),abilityE:document.getElementById('abilityE'),abilityX:document.getElementById('abilityX'),abilityF:document.getElementById('abilityF'),abilityV:document.getElementById('abilityV'),
   toast:document.getElementById('toast'),damage:document.getElementById('damageFlash'),darkFlash:document.getElementById('darkFlash'),endPanel:document.getElementById('endPanel'),endTitle:document.getElementById('endTitle'),endText:document.getElementById('endText'),endKicker:document.getElementById('endKicker'),endHint:document.getElementById('endHint'),rematchBtn:document.getElementById('rematchBtn'),pauseBtn:document.getElementById('pauseBtn'),pausePanel:document.getElementById('pausePanel'),resumeBtn:document.getElementById('resumeBtn'),restartBtn:document.getElementById('restartBtn'),
-  lanStatus:document.getElementById('lanStatus'),lanRole:document.getElementById('lanRole'),lanPeers:document.getElementById('lanPeers'),lanPing:document.getElementById('lanPing'),lanSnap:document.getElementById('lanSnap'),lanFps:document.getElementById('lanFps'),lobbyP1:document.getElementById('lobbyP1'),lobbyP2:document.getElementById('lobbyP2'),lanHint:document.getElementById('lanHint'),introDescription:document.getElementById('introDescription'),controllerStrip:document.getElementById('controllerStrip'),controllerTitle:document.getElementById('controllerTitle'),controllerStatus:document.getElementById('controllerStatus'),controllerPrompt:document.getElementById('controllerPrompt'),controllerMeta:document.getElementById('controllerMeta'),playerPanel:document.querySelector('.player-panel'),bossHud:document.getElementById('bossHud')
+  lanStatus:document.getElementById('lanStatus'),lanRole:document.getElementById('lanRole'),lanPeers:document.getElementById('lanPeers'),lanPing:document.getElementById('lanPing'),lanSnap:document.getElementById('lanSnap'),lanFps:document.getElementById('lanFps'),lobbyP1:document.getElementById('lobbyP1'),lobbyP2:document.getElementById('lobbyP2'),lanHint:document.getElementById('lanHint'),controllerStrip:document.getElementById('controllerStrip'),controllerTitle:document.getElementById('controllerTitle'),controllerStatus:document.getElementById('controllerStatus'),controllerPrompt:document.getElementById('controllerPrompt'),controllerMeta:document.getElementById('controllerMeta'),playerPanel:document.querySelector('.player-panel'),bossHud:document.getElementById('bossHud'),singleStartBtn:document.getElementById('singleStartBtn'),singleModeCard:document.getElementById('singleModeCard'),multiModeCard:document.getElementById('multiModeCard'),menuNetworkText:document.getElementById('menuNetworkText'),menuStatusLine:document.getElementById('menuStatusLine'),menuLobbyRole:document.getElementById('menuLobbyRole'),menuLobbyConnection:document.getElementById('menuLobbyConnection'),menuLobbyPing:document.getElementById('menuLobbyPing')
 };
 
 const game={
@@ -821,11 +821,12 @@ const net={
   p2Saber:{prevX:0,prevY:0,controlX:0,controlY:0,vx:0,vy:0,pointerSpeed:0,lastSample:0},
   remote:{mx:0,my:0,lmb:false,rmb:false,moveX:0,moveY:0,keys:new Set(),lastRmb:false,lastGuard:false,lastLmb:false},
   remoteCooldowns:{q:0,e:0,f:0,dodge:0,parry:0},
-  eventSeq:0,lastRemoteEventSeq:0,lastHudUpdate:0,inputDirty:false,lastInputHeartbeat:0
+  eventSeq:0,lastRemoteEventSeq:0,lastHudUpdate:0,inputDirty:false,lastInputHeartbeat:0,mode:'menu'
 };
 const NET_NODES=['root','body','torsoRig','head','leftArm','rightArm','leftForearm','rightForearm','leftLeg','rightLeg','saberPivot'];
 const NET_P0=new THREE.Vector3(),NET_P1=new THREE.Vector3(),NET_Q0=new THREE.Quaternion(),NET_Q1=new THREE.Quaternion();
 function netHost(){return net.role==='p1';}
+function multiplayerActive(){return net.mode==='multiplayer'&&netHost()&&net.peerConnected;}
 function netRemoteClient(){return net.role==='p2'||net.role==='spectator';}
 function netSend(obj){if(net.ws&&net.ws.readyState===WebSocket.OPEN)net.ws.send(JSON.stringify(obj));}
 function setLANStatus(){
@@ -839,6 +840,11 @@ function setLANStatus(){
   if(ui.lanSnap)ui.lanSnap.textContent=netRemoteClient()?`${Math.round(net.snapshotHz)} state/s${net.stale?' · STALE':''}`:'HOST';
   if(ui.lanFps)ui.lanFps.textContent=`${Math.round(net.renderFps)} fps`;
   ui.lanStatus.classList.toggle('stale',!!net.stale);
+  if(ui.menuNetworkText){ui.menuNetworkText.textContent=net.connected?(net.peerConnected?'LAN · 2 PLAYERS':'LAN · ONLINE'):'LAN · OFFLINE';ui.menuNetworkText.closest('.menu-network-chip')?.classList.toggle('online',!!net.connected);}
+  if(ui.menuLobbyRole)ui.menuLobbyRole.textContent=net.role==='p1'?'PLAYER 1 · HOST':net.role==='p2'?'PLAYER 2 · OBI-WAN':net.role==='spectator'?'SPECTATOR':'CONNECTING';
+  if(ui.menuLobbyConnection)ui.menuLobbyConnection.textContent=net.connected?(net.peerConnected?'2 PLAYERS CONNECTED':'WAITING FOR PLAYER 2'):'OFFLINE';
+  if(ui.menuLobbyPing)ui.menuLobbyPing.textContent=net.ping?`${Math.round(net.ping)} ms`:'-- ms';
+  if(ui.singleStartBtn){const canSolo=net.role==='p1'||net.role==='offline';ui.singleStartBtn.disabled=!canSolo;ui.singleStartBtn.textContent=canSolo?'START SINGLE PLAYER':'HOST ONLY';}
   if(ui.lobbyP1){ui.lobbyP1.textContent=net.connected?'Anakin connected':'Waiting…';ui.lobbyP1.classList.toggle('ready',net.connected);}
   if(ui.lobbyP2){ui.lobbyP2.textContent=net.peerConnected?'Obi-Wan connected':'Waiting…';ui.lobbyP2.classList.toggle('ready',net.peerConnected);}
   if(net.role==='p1'){
@@ -868,8 +874,8 @@ function connectLAN(){
   net.ws.addEventListener('close',()=>{net.connected=false;net.peerConnected=false;net.snapshots.length=0;resetP2Prediction();net.stale=true;setLANStatus();toast('LAN DISCONNECTED','#ff8c7a','RESTART SERVER / REFRESH');});
   net.ws.addEventListener('message',ev=>{
     let msg;try{msg=JSON.parse(ev.data);}catch{return;}
-    if(msg.type==='hello'){net.role=msg.role;net.id=msg.id;if(net.role!==net.requestedRole&&net.requestedRole!=='spectator')toast('LAN ROLE BUSY','#ffb07a',`${net.requestedRole.toUpperCase()} ALREADY CONNECTED · SPECTATING`);setLANStatus();if(PAD.connected)updateControllerUI(getActiveGamepad());}
-    else if(msg.type==='lobby'){net.peerConnected=!!msg.p2;setLANStatus();if(netHost()&&net.peerConnected&&game.active)netSend({type:'match',action:'start'});}
+    if(msg.type==='hello'){net.role=msg.role;net.id=msg.id;if(net.role==='p2')showMenuPanel('multiplayer');if(net.role!==net.requestedRole&&net.requestedRole!=='spectator')toast('LAN ROLE BUSY','#ffb07a',`${net.requestedRole.toUpperCase()} ALREADY CONNECTED · SPECTATING`);setLANStatus();if(PAD.connected)updateControllerUI(getActiveGamepad());}
+    else if(msg.type==='lobby'){net.peerConnected=!!msg.p2;setLANStatus();if(multiplayerActive()&&game.active)netSend({type:'match',action:'start'});}
     else if(msg.type==='remote_input'&&netHost())receiveRemoteInput(msg.input||{});
     else if(msg.type==='snapshot'&&netRemoteClient()){receiveNetworkSnapshot(msg);if(!game.active)startRemoteGame();}
     else if(msg.type==='match'&&netRemoteClient()){if(msg.action==='start')startRemoteGame();else if(msg.action==='reset')resetRemoteGame();}
@@ -886,7 +892,7 @@ function connectLAN(){
 }
 function beginRemoteManualSaber(now=performance.now()){
   const m=game.enemyManualSaber;
-  if(!netHost()||!net.peerConnected||!game.active||game.paused||game.over||game.execution||game.assaultActive||obiwan.ragdoll.active||obiwan.state.attackDisabled||now<game.enemyStaggerUntil||now<game.enemyGuardBrokenUntil||now<m.blockedUntil||game.enemyMove)return false;
+  if(!multiplayerActive()||!game.active||game.paused||game.over||game.execution||game.assaultActive||obiwan.ragdoll.active||obiwan.state.attackDisabled||now<game.enemyStaggerUntil||now<game.enemyGuardBrokenUntil||now<m.blockedUntil||game.enemyMove)return false;
   if(game.enemyStamina<3)return false;
   const restSeconds=Math.max(0,now-m.lastHitAt-520)/1000;m.fatigue=Math.max(0,m.fatigue-restSeconds*.50);
   if(now>m.hitChainUntil){m.hitChain=0;m.fatigue=Math.max(0,m.fatigue-.18);}
@@ -929,7 +935,7 @@ function flushP2Input(now=performance.now()){
   if((net.inputDirty&&now-net.lastInputSend>=14)||now-net.lastInputHeartbeat>=100)sendP2Input();
 }
 function startRemoteGame(){
-  if(!netRemoteClient())return;net.stale=false;
+  if(!netRemoteClient())return;net.mode='multiplayer';net.stale=false;
   ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;ui.pauseBtn.style.display='none';
   if(net.role==='p2'){ui.moveName.textContent='OBI-WAN CONTROL';ui.roundLabel.textContent='LAN PLAYER 2';toast('PLAYER 2','#ffd0bd','OBI-WAN KENOBI');}
 }
@@ -953,7 +959,7 @@ function captureFighter(f){
 function makeSnapshot(now){
   return {t:now,a:captureFighter(anakin),o:captureFighter(obiwan),cam:{p:[camera.position.x,camera.position.y,camera.position.z],t:[game.cineTarget.x,game.cineTarget.y,game.cineTarget.z],f:camera.fov},g:{playerHp:game.playerHp,playerMax:game.playerMax,enemyHp:game.enemyHp,enemyMax:game.enemyMax,stamina:game.stamina,enemyStamina:game.enemyStamina,force:game.force,enemyForce:game.enemyForce,dark:game.dark,enemyRage:game.enemyRage,vader:game.vader,enemySith:game.enemySith,guard:game.guard,enemyGuard:game.enemyGuard,over:game.over,execution:game.execution,assaultActive:game.assaultActive,enemyState:ui.enemyState?.textContent||'',q:Math.max(0,game.cooldowns.q-now),e:Math.max(0,game.cooldowns.e-now),x:Math.max(0,game.cooldowns.x-now),f:Math.max(0,game.guardBreakCooldown-now),rq:Math.max(0,net.remoteCooldowns.q-now),re:Math.max(0,net.remoteCooldowns.e-now),rx:Math.max(0,game.enemySpecialCooldown-now),rf:Math.max(0,net.remoteCooldowns.f-now),rd:Math.max(0,net.remoteCooldowns.dodge-now),rp:Math.max(0,net.remoteCooldowns.parry-now),pgb:Math.max(0,game.playerGuardBrokenUntil-now),egb:Math.max(0,game.enemyGuardBrokenUntil-now),pst:Math.max(0,game.playerStaggerUntil-now),est:Math.max(0,game.enemyStaggerUntil-now),pex:Math.max(0,game.playerExhaustUntil-now),eex:Math.max(0,game.enemyExhaustUntil-now)}};
 }
-function sendSnapshot(now){if(!netHost()||!net.peerConnected||now-net.lastSnapshotSend<33)return;if(net.ws?.bufferedAmount>131072)return;net.lastSnapshotSend=now;netSend({type:'snapshot',snapshot:makeSnapshot(now)});}
+function sendSnapshot(now){if(!multiplayerActive()||now-net.lastSnapshotSend<33)return;if(net.ws?.bufferedAmount>131072)return;net.lastSnapshotSend=now;netSend({type:'snapshot',snapshot:makeSnapshot(now)});}
 function applyTransform(o,a,k=1,b=null){
   if(!a)return;
   if(b){
@@ -1171,7 +1177,7 @@ function remoteBreakerAction(){
   enemyKnockbackCombo();
 }
 function handleRemoteAction(action){
-  if(!netHost()||!net.peerConnected||!game.active||game.paused||game.over)return;
+  if(!multiplayerActive()||!game.active||game.paused||game.over)return;
   if(action==='q'){if(game.enemySith)remoteSithDrain();else remoteForcePush();}else if(action==='e')remoteForceLeap();else if(action==='x')remoteBreakerAction();else if(action==='f')remoteGuardBreak();else if(action==='dodge')remoteDodge();else if(action==='v'){if(game.enemySith){remoteFeedback('DARTH KENOBI ACTIVE','#ff6f79','ULTIMATE ALREADY USED');}else if(game.enemyRage<100){remoteFeedback('ULTIMATE NOT READY','#ffb07a',`${Math.round(game.enemyRage)} / 100 FURY`);}else{stopRemoteManualSaber(false);becomeSithObiWan();}}
 }
 function updateRemotePlayerControl(dt,now){
@@ -1184,8 +1190,8 @@ function updateRemotePlayerControl(dt,now){
   r.lastRmb=r.rmb;r.lastGuard=guardHeld;
 }
 
-function toast(text,color='#fff',sub='',replicate=true){ui.toast.innerHTML=`<div style="color:${color}">${text}</div>${sub?`<small>${sub}</small>`:''}`;anime.remove(ui.toast);ui.toast.style.opacity=0;anime({targets:ui.toast,keyframes:[{opacity:1,scale:[.94,1],duration:120},{opacity:1,duration:520},{opacity:0,scale:.98,duration:360}],easing:'easeOutQuad'});if(replicate&&netHost()&&net.peerConnected)netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'toast',text,color,sub}});}
-function remoteFeedback(text,color='#ffbe82',sub=''){if(netHost()&&net.peerConnected)netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'toast',targetRole:'p2',text,color,sub}});}
+function toast(text,color='#fff',sub='',replicate=true){ui.toast.innerHTML=`<div style="color:${color}">${text}</div>${sub?`<small>${sub}</small>`:''}`;anime.remove(ui.toast);ui.toast.style.opacity=0;anime({targets:ui.toast,keyframes:[{opacity:1,scale:[.94,1],duration:120},{opacity:1,duration:520},{opacity:0,scale:.98,duration:360}],easing:'easeOutQuad'});if(replicate&&multiplayerActive())netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'toast',text,color,sub}});}
+function remoteFeedback(text,color='#ffbe82',sub=''){if(multiplayerActive())netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'toast',targetRole:'p2',text,color,sub}});}
 function damageFlash(){anime.remove(ui.damage);ui.damage.style.opacity=0;anime({targets:ui.damage,keyframes:[{opacity:.75,duration:70},{opacity:0,duration:250}],easing:'easeOutQuad'});}
 function hitStop(ms=55,shake=.16){game.freezeUntil=Math.max(game.freezeUntil,performance.now()+ms);game.cameraShake=Math.max(game.cameraShake,shake);}
 function later(fn,ms){const t=setTimeout(fn,ms);game.timers.push(t);return t;}function clearTimers(){for(const t of game.timers)clearTimeout(t);game.timers.length=0;}
@@ -1635,8 +1641,8 @@ function blockClash(point,playerParry=false,enemyParry=false){
 }
 
 function damageEnemy(amount,part,point,source='saber',zoneScale=1){
-  const now=performance.now();if(now<game.enemyInvuln||game.execution)return;let guarded=false;if(source==='saber'){const g=guardedSaberDamage(true,amount,zoneScale,now);amount=g.amount;zoneScale=g.zoneScale;guarded=g.guarded;}game.enemyInvuln=now+190;if(netHost()&&net.peerConnected)stopRemoteManualSaber(true);game.enemyHp=Math.max(0,game.enemyHp-amount);game.dark=Math.min(100,game.dark+amount*1.35);game.enemyRage=Math.min(100,game.enemyRage+amount*(game.enemySith?.35:1.65));game.score+=amount*100*Math.max(1,game.comboCount);sparkBurst(point,guarded?0xd7f5ff:(game.vader?0xff6a55:0xaeeaff),guarded?18:12,guarded?.82:1.05);const saberLike=source==='saber'||source==='assault';if(saberLike){applyZoneDamage(obiwan,part,amount*Math.max(1,zoneScale),point);if(!game.assaultActive)physicalHitImpulse(obiwan,anakin,amount,game.playerBladeVelocity,(game.playerMove?.heavy?1.18:1)*(guarded?.72:1));}hitReaction(obiwan,part,anakin.root.position,amount>14);if(amount>10&&!game.enemySith){game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+190);game.enemyMove=null;}sfx(guarded?'clash':'hit',guarded?.62:.85);hitStop(guarded?38:(amount>14?78:55),guarded?.10:(amount>14?.22:.16));
-  if(!(netHost()&&net.peerConnected)&&!game.enemySith&&(game.enemyRage>=100||game.enemyHp<=38)){game.enemyHp=Math.max(1,game.enemyHp);becomeSithObiWan();}
+  const now=performance.now();if(now<game.enemyInvuln||game.execution)return;let guarded=false;if(source==='saber'){const g=guardedSaberDamage(true,amount,zoneScale,now);amount=g.amount;zoneScale=g.zoneScale;guarded=g.guarded;}game.enemyInvuln=now+190;if(multiplayerActive())stopRemoteManualSaber(true);game.enemyHp=Math.max(0,game.enemyHp-amount);game.dark=Math.min(100,game.dark+amount*1.35);game.enemyRage=Math.min(100,game.enemyRage+amount*(game.enemySith?.35:1.65));game.score+=amount*100*Math.max(1,game.comboCount);sparkBurst(point,guarded?0xd7f5ff:(game.vader?0xff6a55:0xaeeaff),guarded?18:12,guarded?.82:1.05);const saberLike=source==='saber'||source==='assault';if(saberLike){applyZoneDamage(obiwan,part,amount*Math.max(1,zoneScale),point);if(!game.assaultActive)physicalHitImpulse(obiwan,anakin,amount,game.playerBladeVelocity,(game.playerMove?.heavy?1.18:1)*(guarded?.72:1));}hitReaction(obiwan,part,anakin.root.position,amount>14);if(amount>10&&!game.enemySith){game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+190);game.enemyMove=null;}sfx(guarded?'clash':'hit',guarded?.62:.85);hitStop(guarded?38:(amount>14?78:55),guarded?.10:(amount>14?.22:.16));
+  if(!multiplayerActive()&&!game.enemySith&&(game.enemyRage>=100||game.enemyHp<=38)){game.enemyHp=Math.max(1,game.enemyHp);becomeSithObiWan();}
   else if(game.enemyHp<=0){if(source==='assault'&&game.assaultOwner==='player')beginXExecution();else beginExecution();}
 }
 function damagePlayer(amount,part,point,source='saber',zoneScale=1){
@@ -1663,7 +1669,7 @@ function triggerSaberExhaustion(isEnemy,now){
     game.enemyStaggerUntil=Math.max(game.enemyStaggerUntil,now+1180);
     game.enemyStaminaRegenDelayUntil=Math.max(game.enemyStaminaRegenDelayUntil,now+1200);
     game.enemyGuard=false;game.enemyMove=null;game.enemyActiveStart=game.enemyActiveEnd=0;game.enemyBusyUntil=Math.max(game.enemyBusyUntil,now+1050);
-    if(netHost()&&net.peerConnected)stopRemoteManualSaber(true);
+    if(multiplayerActive())stopRemoteManualSaber(true);
   }else{
     game.playerExhaustUntil=Math.max(game.playerExhaustUntil,now+1450);
     game.playerGuardBrokenUntil=Math.max(game.playerGuardBrokenUntil,now+1450);
@@ -1704,7 +1710,7 @@ function updateSaberCombat(now,dt){
   game.playerBladeVelocity.copy(pb).sub(game.playerTipPrev).divideScalar(Math.max(dt,.001));game.enemyBladeVelocity.copy(eb).sub(game.enemyTipPrev).divideScalar(Math.max(dt,.001));const v=game.playerBladeVelocity.length();game.bladeSpeed=lerp(game.bladeSpeed,v,.26);
   const clash=sweptClashInfo(game.playerBasePrev,game.playerTipPrev,pa,pb,game.enemyBasePrev,game.enemyTipPrev,ea,eb);
   const m=game.manualSaber,gestureReady=now>=m.prepUntil&&(m.strokeDistance>.026||m.swingEnergy>.42),manualSwinging=m.active&&gestureReady&&m.swingEnergy>.34&&game.bladeSpeed>.48&&now>=m.blockedUntil,manualCanDamage=manualSwinging&&m.hitReady;
-  const remoteEnemyControlled=netHost()&&net.peerConnected,rm=game.enemyManualSaber,enemyBladeSpeed=game.enemyBladeVelocity.length();
+  const remoteEnemyControlled=multiplayerActive(),rm=game.enemyManualSaber,enemyBladeSpeed=game.enemyBladeVelocity.length();
   const remoteGestureReady=now>=rm.prepUntil&&(rm.strokeDistance>.026||rm.swingEnergy>.42),remoteManualSwinging=remoteEnemyControlled&&rm.active&&remoteGestureReady&&rm.swingEnergy>.34&&enemyBladeSpeed>.48&&now>=rm.blockedUntil&&now>=game.enemyGuardBrokenUntil&&now>=game.enemyStaggerUntil,remoteManualCanDamage=remoteManualSwinging&&rm.hitReady;
   const timedPlayerActive=now>=game.playerActiveStart&&now<=game.playerActiveEnd,timedEnemyActive=now>=game.enemyActiveStart&&now<=game.enemyActiveEnd&&!obiwan.ragdoll.active&&!obiwan.state.attackDisabled&&(remoteEnemyControlled?(now>=game.enemyStaggerUntil&&now>=game.enemyGuardBrokenUntil):enemyCanDefend(now));
   const playerActive=manualSwinging||timedPlayerActive,enemyActive=remoteManualSwinging||timedEnemyActive;const playerDef=game.guard&&playerCanDefend(now),enemyDef=game.enemyGuard&&enemyCanDefend(now);
@@ -1989,7 +1995,7 @@ function updateLocomotion(dt,now){
     p.addScaledVector(anakin.physics.velocity,dt);constrainFighterPhysics(anakin);
   }
   if(!obiwan.ragdoll.active&&now>game.enemyStaggerUntil&&now>game.enemyBusyUntil-120){
-    const remoteControlled=netHost()&&net.peerConnected,v=V3D.set(0,0,0);
+    const remoteControlled=multiplayerActive(),v=V3D.set(0,0,0);
     let remoteInputMag=1;
     if(remoteControlled){
       const keys=net.remote.keys,inX=clamp((keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+(net.remote.moveX||0),-1,1),inY=clamp((keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)+(net.remote.moveY||0),-1,1);remoteInputMag=Math.min(1,Math.hypot(inX,inY));
@@ -2014,7 +2020,7 @@ function updateLocomotion(dt,now){
 
 function updateIdleRig(f,now,isEnemy=false){
   if(game.assaultActive||f.ragdoll?.active||now<(f.reactionUntil||0))return;
-  if(!isEnemy&&(game.manualSaber.active||game.guard)&&!game.playerMove)return;if(isEnemy&&netHost()&&net.peerConnected&&(game.enemyManualSaber.active||game.enemyGuard)&&!game.enemyMove)return;
+  if(!isEnemy&&(game.manualSaber.active||game.guard)&&!game.playerMove)return;if(isEnemy&&multiplayerActive()&&(game.enemyManualSaber.active||game.enemyGuard)&&!game.enemyMove)return;
   const attacking=isEnemy?game.enemyMove&&now<game.enemyRecoveryEnd:game.playerMove&&now<game.playerRecoveryEnd;if(attacking)return;
   const guard=isEnemy?game.enemyGuard:game.guard,dir=isEnemy?game.enemyGuardDir:game.guardDir,s=stancePose(dir),p=f.saberPivot.rotation;
   p.x=lerp(p.x,guard?s.x:s.x*.55,.11);p.z=lerp(p.z,guard?s.z:s.z*.65,.11);
@@ -2046,7 +2052,7 @@ function updateIdleRig(f,now,isEnemy=false){
 function enemyKnockbackCombo(){
   const now=performance.now();
   if(!game.active||game.over||game.execution||game.assaultActive||anakin.ragdoll.active||obiwan.ragdoll.active||now<game.enemySpecialCooldown||game.enemyStamina<28)return false;
-  const dist=anakin.root.position.distanceTo(obiwan.root.position);if(dist>3.15)return false;if(netHost()&&net.peerConnected)stopRemoteManualSaber(false);
+  const dist=anakin.root.position.distanceTo(obiwan.root.position);if(dist>3.15)return false;if(multiplayerActive())stopRemoteManualSaber(false);
   game.enemyStamina-=28;game.enemySpecialCooldown=now+(game.enemySith?4800:6200);game.assaultActive=true;game.assaultOwner='enemy';game.assaultTarget=anakin;game.assaultUntil=now+2250;game.guard=false;game.enemyGuard=false;game.playerMove=null;game.enemyMove=null;game.playerActiveStart=game.playerActiveEnd=game.enemyActiveStart=game.enemyActiveEnd=0;game.playerStaggerUntil=now+2500;game.enemyBusyUntil=now+2400;anakin.reactionUntil=now+2350;
   cancelAnimations(anakin);cancelAnimations(obiwan);faceTarget(obiwan,anakin,1);faceTarget(anakin,obiwan,1);
   const to=V3A.copy(anakin.root.position).sub(obiwan.root.position).setY(0);if(to.lengthSq()<.001)to.set(0,0,1);to.normalize();const anchor=anakin.root.position.clone().addScaledVector(to,-1.32);resolveArena(anchor,.54);
@@ -2070,7 +2076,7 @@ function enemyKnockbackCombo(){
 }
 
 function updateEnemyAI(now){
-  if(netHost()&&net.peerConnected)return;
+  if(multiplayerActive())return;
   if(game.over||game.execution||game.paused||game.assaultActive||obiwan.ragdoll.active||anakin.ragdoll.active)return;
   if(game.enemyGuard&&now>game.enemyGuardUntil)game.enemyGuard=false;
   if(!game.enemySith&&(game.enemyRage>=100||game.enemyHp<=38))becomeSithObiWan();
@@ -2132,7 +2138,7 @@ function showEnd(win){
   const body=win?'Obi-Wan has fallen. Press rematch to duel again.':'Anakin has fallen. Press rematch to try again.';
   primeEndPanel(win,kicker,body);
   later(()=>ui.endPanel.classList.add('visible'),550);
-  if(netHost()&&net.peerConnected)netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'end_screen',winnerRole,kicker,body}});
+  if(multiplayerActive())netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'end_screen',winnerRole,kicker,body}});
 }
 function frameCinePosition(pos,target,minDist=3.9){
   const out=pos.clone(),to=out.clone().sub(target); let d=to.length();
@@ -2646,11 +2652,23 @@ function resetDuel(){
   ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}document.body.classList.remove('vader-mode','enemy-sith','execution','manual-swing','manual-guard');resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,vader:false,enemySith:false,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,stamina:100,enemyStamina:100,force:100,enemyForce:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,enemySpecialCooldown:0,cineVariant:'',forceLeapActive:false,forceLeapEnds:0,forceLeapBackward:false,parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0,enemyGuardBrokenUntil:0,playerGuardBrokenUntil:0,enemyChokeUntil:0,enemyChokeRecoveryUntil:0,playerExhaustUntil:0,enemyExhaustUntil:0,playerStaminaRegenDelayUntil:0,enemyStaminaRegenDelayUntil:0,localStaminaWarnUntil:0,padMoveX:0,padMoveY:0});game.cooldowns={q:0,e:0,x:0};Object.assign(game.manualSaber,{active:false,pointerId:null,prevX:game.mouseX,prevY:game.mouseY,controlX:game.mouseX*.68,controlY:game.mouseY*.68,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});Object.assign(game.enemyManualSaber,{active:false,prevX:net.remote.mx||0,prevY:net.remote.my||0,controlX:0,controlY:0,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});
   game.cineTarget.set(0,1.25,0);anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,game.playerBasePrev,game.playerTipPrev);saberSegment(obiwan,game.enemyBasePrev,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';if(ui.playerTag)ui.playerTag.textContent='CHOSEN ONE';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap · S+E Backleap';ui.xName.textContent='Djem So Assault · Unblockable';ui.vName.textContent='Become Vader';ui.moveName.textContent='ACTIVE RAGDOLL';ui.roundLabel.textContent='PHYSICS TEST';updateHUD();
 }
-function startGame(){if(net.role!=='p1'||!net.peerConnected)return;ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;resetDuel();net.remoteCooldowns={q:0,e:0,f:0,dodge:0,parry:0};net.remote.lastRmb=false;net.remote.lastGuard=false;net.remote.lastLmb=false;net.remote.moveX=0;net.remote.moveY=0;camera.position.set(5.7,2.85,7.0);toast('LAN DUEL','#fff0df','ANAKIN vs OBI-WAN');netSend({type:'match',action:'start'});}
+function startGame(){if(net.role!=='p1'||!net.peerConnected)return;net.mode='multiplayer';ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;resetDuel();net.remoteCooldowns={q:0,e:0,f:0,dodge:0,parry:0};net.remote.lastRmb=false;net.remote.lastGuard=false;net.remote.lastLmb=false;net.remote.moveX=0;net.remote.moveY=0;camera.position.set(5.7,2.85,7.0);toast('LAN DUEL','#fff0df','ANAKIN vs OBI-WAN');netSend({type:'match',action:'start'});}
+function startSingleGame(){if(net.role==='p2'||net.role==='spectator')return;net.mode='single';ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;resetDuel();game.enemyNextAction=performance.now()+900;camera.position.set(5.7,2.85,7.0);toast('SINGLE PLAYER','#fff0df','ANAKIN vs OBI-WAN AI');}
 function togglePause(force){if(!game.active||game.execution||game.over)return;game.paused=force??!game.paused;ui.pausePanel.classList.toggle('visible',game.paused);if(game.paused){game.keys.clear();game.guard=false;stopManualSaber(false);document.body.classList.remove('manual-guard');} }
+function showMenuPanel(name){
+  const target=name||'home';
+  document.querySelectorAll('.menu-panel').forEach(p=>p.classList.toggle('active',p.dataset.panel===target));
+  document.querySelectorAll('.menu-nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.menuPanel===(target==='single'?'home':target)));
+  if(ui.menuStatusLine){ui.menuStatusLine.textContent=target==='multiplayer'?'MUSTAFAR · LAN LOBBY':target==='controls'?'MUSTAFAR · INPUT CONFIGURATION':target==='settings'?'MUSTAFAR · SETTINGS':target==='single'?'MUSTAFAR · SINGLE PLAYER':'MUSTAFAR · DUEL READY';}
+}
+function bindMenuNavigation(){
+  document.querySelectorAll('[data-menu-panel]').forEach(btn=>btn.addEventListener('click',()=>showMenuPanel(btn.dataset.menuPanel)));
+  ui.singleModeCard?.addEventListener('click',()=>showMenuPanel('single'));
+  ui.multiModeCard?.addEventListener('click',()=>showMenuPanel('multiplayer'));
+}
 function setQuality(){game.quality=game.quality==='cinematic'?'performance':'cinematic';ui.qualityBtn.textContent=game.quality==='cinematic'?'CINEMATIC QUALITY':'PERFORMANCE QUALITY';renderer.setPixelRatio(Math.min(devicePixelRatio,game.quality==='cinematic'?2.25:1.25));ssao.enabled=game.quality==='cinematic';bloom.strength=game.quality==='cinematic'?.92:.62;bloom.radius=game.quality==='cinematic'?.30:.18;renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);}
 
-ui.startBtn.addEventListener('click',startGame);ui.qualityBtn.addEventListener('click',setQuality);ui.rematchBtn.addEventListener('click',()=>{if(!netHost())return;resetDuel();netSend({type:'match',action:'reset'});});ui.pauseBtn.addEventListener('click',()=>{if(netHost())togglePause();});ui.resumeBtn.addEventListener('click',()=>{if(netHost())togglePause(false);});ui.restartBtn.addEventListener('click',()=>{if(!netHost())return;togglePause(false);resetDuel();netSend({type:'match',action:'reset'});});
+ui.startBtn.addEventListener('click',startGame);ui.singleStartBtn?.addEventListener('click',startSingleGame);ui.qualityBtn.addEventListener('click',setQuality);ui.rematchBtn.addEventListener('click',()=>{if(!netHost())return;resetDuel();if(multiplayerActive())netSend({type:'match',action:'reset'});});ui.pauseBtn.addEventListener('click',()=>{if(netHost())togglePause();});ui.resumeBtn.addEventListener('click',()=>{if(netHost())togglePause(false);});ui.restartBtn.addEventListener('click',()=>{if(!netHost())return;togglePause(false);resetDuel();if(multiplayerActive())netSend({type:'match',action:'reset'});});
 function tryPlayerAttack(){return false;}
 
 // ---------------------------------------------------------------------------
@@ -2736,7 +2754,7 @@ function pollGamepad(now){
     if(cur[12]&&!buttons[12])gamepadPrimaryAction('v');
     if(cur[11]&&!buttons[11])recenterPadSaber(now);
     if(cur[9]&&!buttons[9]){
-      if(ui.intro.classList.contains('visible')){if(net.peerConnected)startGame();}
+      if(ui.intro.classList.contains('visible')){const panel=document.querySelector('.menu-panel.active')?.dataset.panel;if(panel==='single')startSingleGame();else if(panel==='multiplayer'&&net.peerConnected)startGame();else if(panel==='home')showMenuPanel('single');}
       else if(ui.endPanel.classList.contains('visible')){resetDuel();netSend({type:'match',action:'reset'});}
       else togglePause();
     }
@@ -2877,7 +2895,7 @@ function updateFighterStates(dt,now){
   else game.manualSaber.exhaustPressure=Math.max(0,game.manualSaber.exhaustPressure-dt*1.25);
   const enemyManualActive=game.enemyManualSaber.active&&game.enemyManualSaber.swingEnergy>.34&&now>=game.enemyExhaustUntil;
   const eThreat=staminaAttackTax(game.enemyManualSaber);
-  if(netHost()&&net.peerConnected&&game.enemyGuard)game.enemyStamina=Math.max(0,game.enemyStamina-dt*2.15);
+  if(multiplayerActive()&&game.enemyGuard)game.enemyStamina=Math.max(0,game.enemyStamina-dt*2.15);
   else if(enemyManualActive){game.enemyStamina=Math.max(0,game.enemyStamina-dt*(4.4+eThreat*4.9));game.enemyStaminaRegenDelayUntil=Math.max(game.enemyStaminaRegenDelayUntil,now+620);if(game.enemyStamina<24)lowStaminaCue(true,now);if(game.enemyStamina<=12)game.enemyManualSaber.exhaustPressure=clamp(game.enemyManualSaber.exhaustPressure+dt*(1.05+eThreat*.92),0,2.2);else game.enemyManualSaber.exhaustPressure=Math.max(0,game.enemyManualSaber.exhaustPressure-dt*.9);if(game.enemyStamina<=0&&game.enemyManualSaber.exhaustPressure>.34)triggerSaberExhaustion(true,now);}
   else if(now>=game.enemyStaminaRegenDelayUntil&&now>=game.enemyExhaustUntil)game.enemyStamina=Math.min(100,game.enemyStamina+dt*(game.enemyGuard?8:(game.enemySith?21:18)));
   else game.enemyManualSaber.exhaustPressure=Math.max(0,game.enemyManualSaber.exhaustPressure-dt*1.25);
@@ -2885,7 +2903,7 @@ function updateFighterStates(dt,now){
   game.manualSaber.spinSpam=Math.max(0,game.manualSaber.spinSpam-dt*(game.manualSaber.active?.40:1.25));game.manualSaber.repetitionScore=Math.max(0,game.manualSaber.repetitionScore-dt*(game.manualSaber.active?.18:1.10));game.manualSaber.alternationStreak=Math.max(0,(game.manualSaber.alternationStreak||0)-dt*(game.manualSaber.active?.25:1.9));game.manualSaber.repeatStreak=Math.max(0,(game.manualSaber.repeatStreak||0)-dt*(game.manualSaber.active?.20:1.8));if(performance.now()>(game.manualSaber.hardRepeatUntil||0)){game.manualSaber.hardRepeatConfidence=Math.max(0,(game.manualSaber.hardRepeatConfidence||0)-dt*1.6);if(!game.manualSaber.active)game.manualSaber.lateralReversals=Math.max(0,(game.manualSaber.lateralReversals||0)-dt*2.2);}if(!game.manualSaber.active&&game.manualSaber.motionHistory.length&&performance.now()-game.manualSaber.motionHistory.at(-1).t>1150){game.manualSaber.motionHistory.length=0;game.manualSaber.dirBins.length=0;}
   game.enemyManualSaber.spinSpam=Math.max(0,game.enemyManualSaber.spinSpam-dt*(game.enemyManualSaber.active?.40:1.25));game.enemyManualSaber.repetitionScore=Math.max(0,game.enemyManualSaber.repetitionScore-dt*(game.enemyManualSaber.active?.18:1.10));game.enemySpamRead=Math.max(0,game.enemySpamRead-dt*.72);
   if(now>game.comboExpire&&game.comboHistory.length){game.comboHistory=[];game.comboCount=0;}
-  if(!(netHost()&&net.peerConnected)&&!game.enemySith&&game.enemyRage>=100)becomeSithObiWan();
+  if(!multiplayerActive()&&!game.enemySith&&game.enemyRage>=100)becomeSithObiWan();
   if(!anakin.ragdoll.active)constrainFighterPhysics(anakin);else resolveArena(anakin.root.position);if(!obiwan.ragdoll.active)constrainFighterPhysics(obiwan);else resolveArena(obiwan.root.position);if(!anakin.ragdoll.active&&!obiwan.ragdoll.active)resolveFighterSeparation();
   updateIdleRig(anakin,now,false);updateIdleRig(obiwan,now,true);syncSaberVisual(anakin);syncSaberVisual(obiwan);if(game.assaultActive){enforceCinematicWeaponClearance(anakin);enforceCinematicWeaponClearance(obiwan);}
 }
@@ -2917,4 +2935,4 @@ requestAnimationFrame(frame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);ssao.setSize?.(innerWidth,innerHeight);});
 
 // Initial pose and frame
-resetDuel();game.active=false;anakin.root.visible=true;obiwan.root.visible=true;ui.intro.classList.add('visible');setLANStatus();connectLAN();
+resetDuel();game.active=false;anakin.root.visible=true;obiwan.root.visible=true;ui.intro.classList.add('visible');bindMenuNavigation();showMenuPanel(net.requestedRole==='p2'?'multiplayer':'home');setLANStatus();connectLAN();

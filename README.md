@@ -1,3 +1,16 @@
+# Duel of Mustafar Elite v1.52 — Front-End Menu Rebuild
+
+This build replaces the oversized pre-match card with a full game-style menu shell:
+- Play landing screen with Single Player and Multiplayer choices
+- functional Single Player launch using the existing adaptive Obi-Wan AI
+- dedicated LAN Multiplayer lobby
+- separate Controls page for keyboard/mouse, Xbox bindings and controller diagnostics
+- separate Settings page for render quality
+- fixed-height viewport shell with internal panel scrolling for short displays, preventing bottom overflow
+- LAN mode isolation so a connected Player 2 cannot take over Obi-Wan during a Single Player match
+
+---
+
 # Duel of Mustafar Elite v1.51 — Player 2 Sync + Feedback
 
 # Duel of Mustafar Elite v1.50 — Attack Clashes + Guard Mitigation
