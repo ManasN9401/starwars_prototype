@@ -861,3 +861,21 @@ button.secondary{background:rgba(255,255,255,.07)!important;border:1px solid rgb
 /* v1.54 optional arena settings */
 .intro .setting-toggle:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.55);}
 .setting-card:has(.setting-toggle:disabled){opacity:.72;}
+
+/* v1.55 — photographic portraits + second-form ultimate presentation */
+.portrait-darth-kenobi{display:none}
+.portrait-vader{object-position:50% 24%;filter:saturate(.92) contrast(1.12) brightness(.82)}
+body.net-p2 .portrait-obiwan{object-position:50% 28%;filter:saturate(.92) contrast(1.08) brightness(.88)}
+body.net-p2.enemy-sith .portrait-obiwan{display:none!important}
+body.net-p2.enemy-sith .portrait-darth-kenobi{display:block!important;object-position:50% 28%;filter:grayscale(.10) sepia(.34) hue-rotate(318deg) saturate(2.05) contrast(1.22) brightness(.70)}
+body.net-p2.enemy-sith .portrait-hex:after{background:linear-gradient(180deg,rgba(255,54,78,.12),transparent 38%,rgba(45,0,9,.50));box-shadow:inset 0 0 22px rgba(255,38,61,.12),inset 0 0 20px rgba(0,0,0,.62)}
+body.player-ascendant:not(.net-p2) .player-panel,body.net-p2.enemy-ascendant .player-panel{box-shadow:0 0 0 1px rgba(255,64,82,.28),0 20px 48px rgba(0,0,0,.46),0 0 42px rgba(255,37,64,.22)}
+body.player-ascendant:not(.net-p2) .portrait-hex,body.net-p2.enemy-ascendant .portrait-hex{box-shadow:inset 0 0 28px rgba(255,24,56,.22),0 0 24px rgba(255,37,66,.18)}
+.ability-tile.ultimate.ascendant .ability-icon{border-color:rgba(255,90,112,.72)!important;box-shadow:0 0 12px rgba(255,45,71,.44),0 0 38px rgba(255,27,58,.28),inset 0 0 18px rgba(255,40,66,.18)!important;animation:ascendantPulse .58s ease-in-out infinite alternate}
+.ability-tile.ultimate.ascendant .cooldown-text{color:#ffd8dd;text-shadow:0 0 10px rgba(255,52,78,.65)}
+@keyframes ascendantPulse{from{transform:translateY(0) scale(1)}to{transform:translateY(-1px) scale(1.035)}}
+.ascension-flash .cinema-bars i,.ascension-flash .cinema-bars b{height:6vh}
+body.player-ascendant::after,body.enemy-ascendant::after{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle at 50% 52%,transparent 48%,rgba(115,0,18,.12) 100%);mix-blend-mode:screen;opacity:.75}
+.second-form-guide{margin-top:14px;padding:16px 18px;border:1px solid rgba(255,96,111,.16);border-radius:14px;background:linear-gradient(120deg,rgba(50,8,15,.28),rgba(255,255,255,.025));display:grid;grid-template-columns:190px 1fr;gap:18px;align-items:center}
+.second-form-guide small{font-size:9px;letter-spacing:.22em;color:#ff8090;font-weight:900}.second-form-guide h3{margin:4px 0 0;font-size:18px;letter-spacing:.04em}.second-form-guide p{margin:0;color:#aeb7c0;font-size:12px;line-height:1.55}
+@media(max-width:760px){.second-form-guide{grid-template-columns:1fr;gap:8px}}

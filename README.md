@@ -1,3 +1,21 @@
+# Duel of Mustafar Elite v1.55 — Ascendant Second Forms
+
+## New in v1.55
+- Added a rare **second-stage ultimate** for both transformed fighters.
+  - Vader: **Wrath of Mustafar → Vader Ascendant**
+  - Darth Kenobi: **Abyssal Soresu → Fallen Master Ascendant**
+- Activation requires all conditions simultaneously: transformed for 18 seconds, post-transform meter at 100, HP ≤45%, Force ≥85, Stamina ≥55, opponent within 5 m, both fighters recovered, and the second form must not have been used already.
+- First transformation now resets Dark Side/Fury to 0 so the second form must be earned separately.
+- Ascendant activation has a dedicated cinematic with multiple camera cuts, environment/lava surges, repeated Force shockwaves, screen exposure/bloom pulses, sparks, impact flash, knockback and a heavy opening hit.
+- Ascendant state lasts 12 seconds, restores resources, gives a small heal, greatly increases damage, movement, resource regeneration and guard efficiency, and refreshes abilities.
+- Added StarWars.com photographic HUD portraits for **Darth Vader** and **Obi-Wan Kenobi**.
+- **Darth Kenobi** uses the Obi-Wan photograph with an intentionally non-canon dark-side HUD treatment.
+- Keyboard `V` / Xbox `D-pad Up` now activates the second form after the first transformation when all requirements are met.
+
+Portrait image URLs remain remote, matching the existing Anakin portrait approach; no third-party image files are bundled.
+
+---
+
 # Duel of Mustafar Elite v1.54 — Optional Arena Rules
 
 - Added **Arena Size** setting: Standard or Expanded (~20% larger playable platform).

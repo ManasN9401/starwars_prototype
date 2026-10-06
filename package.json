@@ -1,8 +1,8 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.54.0",
+  "version": "1.55.0",
   "private": true,
-  "description": "LAN/single-player lightsaber duel with optional expanded arena and optional lethal lava fall-off rules.",
+  "description": "LAN/single-player lightsaber duel with second-form Ascendant ultimates, cinematic activation sequences, photographic HUD portraits, optional expanded arena and lethal lava.",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js"
