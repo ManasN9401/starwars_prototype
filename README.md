@@ -1,3 +1,15 @@
+# Duel of Mustafar Elite v1.60 — Health Stocks + Cinematic Readability
+
+- Both fighters now have **three sequential health bars**, inspired by multi-stock fighting-game HUDs such as Dragon Ball: Sparking! ZERO. The active bar is emphasized while later bars remain visibly banked.
+- Health bars are **hard combo gates**. If a fighter has 1 HP left on the current bar and is caught by a multi-hit combo or ultimate, that combo can only exhaust the current bar. The next bar cannot take damage until the combo/cinematic has fully ended.
+- When the next health bar becomes active, the fighter receives a short protection window and a **small separation pushback** so the new stock begins cleanly instead of being immediately trapped in the previous combo.
+- Ascendant fatalities now require the opponent to be on their **final health bar**. Death Star Protocol and Eclipse Judgment still use their full super cinematics on earlier bars, but they break only the current bar and respect the health gate.
+- Second-form low-health requirements now use **total remaining health across all three bars**, preventing Ascendant activation simply because the current stock is low while two full stocks remain.
+- Reworked recent Ascendant animations for readability: clearer anticipation, target telegraphs, stable side-on framing, explicit cinematic beats, Force-hand gestures, visible lift/slam phases, dash-path telegraphs, and clearer Saber Array/Convergence staging.
+- Added replicated cinematic beat cues so Player 2 can follow the important action during LAN ultimates as well as the host.
+
+---
+
 # Duel of Mustafar Elite v1.59 — Shared Freeform Saber Parity
 
 - Replaced Obi-Wan's separate Soresu freeform saber maths with the **same canonical freeform saber pose driver used by Anakin**.
@@ -41,13 +53,13 @@ This build replaces the normal Q/E/F/X kit during the 16-second Ascendant phase 
 - Q — Saber Reaper: cinematic lightsaber throw; low-health targets receive a decapitation finisher.
 - E — Force Cataclysm: levitation, repeated Force compression and a violent slam; low-health targets receive a Final Crush finisher.
 - F — Tyrant Rupture: massive guard/stamina destruction and Force detonation; low-health targets receive Broken World.
-- X — Death Star Protocol: one Ascendant use, orbital superlaser cinematic and guaranteed match-ending annihilation.
+- X — Death Star Protocol: one Ascendant use and orbital superlaser cinematic; it breaks the current stock unless the opponent is on the final health bar.
 
 **Darth Kenobi Ascendant**
 - Q — Fallen Mirror: near-teleport precision cross-cut; low-health targets receive Last Reflection.
 - E — Abyssal Singularity: levitation and Force implosion; low-health targets receive Event Horizon.
 - F — Perfect Ruin: extreme Soresu guard destruction and punish window; low-health targets receive Absolute Form.
-- X — Eclipse Judgment: converging spectral saber barrage followed by a Force implosion and guaranteed match-ending finisher.
+- X — Eclipse Judgment: converging spectral saber barrage followed by a Force implosion; it breaks the current stock unless the opponent is on the final health bar.
 
 LAN clients receive replicated signature Ascendant visual events in addition to the host-authoritative cinematic camera/state.
 
@@ -59,7 +71,7 @@ LAN clients receive replicated signature Ascendant visual events in addition to 
 - Added a rare **second-stage ultimate** for both transformed fighters.
   - Vader: **Wrath of Mustafar → Vader Ascendant**
   - Darth Kenobi: **Abyssal Soresu → Fallen Master Ascendant**
-- Activation requires all conditions simultaneously: transformed for 18 seconds, post-transform meter at 100, HP ≤45%, Force ≥85, Stamina ≥55, opponent within 5 m, both fighters recovered, and the second form must not have been used already.
+- Activation requires all conditions simultaneously: transformed for 18 seconds, post-transform meter at 100, **total remaining health ≤45% across the three health bars**, Force ≥85, Stamina ≥55, opponent within 5 m, both fighters recovered, and the second form must not have been used already.
 - First transformation now resets Dark Side/Fury to 0 so the second form must be earned separately.
 - Ascendant activation has a dedicated cinematic with multiple camera cuts, environment/lava surges, repeated Force shockwaves, screen exposure/bloom pulses, sparks, impact flash, knockback and a heavy opening hit.
 - Ascendant state lasts 12 seconds, restores resources, gives a small heal, greatly increases damage, movement, resource regeneration and guard efficiency, and refreshes abilities.

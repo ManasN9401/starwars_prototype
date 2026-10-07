@@ -69,7 +69,11 @@
             </div>
           </div>
         </div>
-        <div class="bar hp player-main-bar"><i id="playerHpBar"></i></div>
+        <div id="playerHealthStack" class="health-stack player-health-stack" aria-label="Player health: three bars">
+          <div class="health-layer active" data-health-bar="1"><i id="playerHpBar"></i><b></b></div>
+          <div class="health-layer reserve" data-health-bar="2"><i></i><b></b></div>
+          <div class="health-layer reserve" data-health-bar="3"><i></i><b></b></div>
+        </div>
         <div class="subbars player-meters">
           <label><em id="playerStaminaLabel">STAMINA</em> <span id="staminaText">100</span><div><i id="staminaBar"></i></div></label>
           <label><em id="playerForceLabel">FORCE</em> <span id="forceText">100</span><div><i id="forceBar"></i></div></label>
@@ -86,7 +90,11 @@
         <span id="bossState">SORESU</span>
       </div>
       <div class="boss-health">
-        <div class="boss-health-track"><i id="bossHpBar"></i><b class="boss-health-shine"></b></div>
+        <div id="bossHealthStack" class="boss-health-stack" aria-label="Opponent health: three bars">
+          <div class="boss-health-track active" data-health-bar="1"><i id="bossHpBar"></i><b class="boss-health-shine"></b></div>
+          <div class="boss-health-track reserve" data-health-bar="2"><i></i><b class="boss-health-shine"></b></div>
+          <div class="boss-health-track reserve" data-health-bar="3"><i></i><b class="boss-health-shine"></b></div>
+        </div>
         <div class="boss-value"><span id="bossHpText">100</span><small>HP</small></div>
       </div>
       <div class="boss-secondary">
@@ -179,6 +187,7 @@
     </div>
 
     <div id="toast" class="toast" aria-live="assertive"></div>
+    <div id="cinematicCue" class="cinematic-cue" aria-live="polite"><b></b><span></span></div>
     <div id="damageFlash" class="damage-flash"></div>
     <div id="darkFlash" class="dark-flash"></div>
     <div id="cinemaBars" class="cinema-bars"><i></i><b></b></div>

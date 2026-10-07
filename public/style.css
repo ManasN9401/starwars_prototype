@@ -887,3 +887,28 @@ body.player-ascendant .right-combat-hud .ability-name,
 body.enemy-ascendant.net-p2 .right-combat-hud .ability-name{color:#ffd7df!important;text-shadow:0 0 10px rgba(255,60,90,.25)}
 body.player-ascendant .ultimate-center,
 body.enemy-ascendant.net-p2 .ultimate-center{filter:drop-shadow(0 0 18px rgba(255,34,70,.34))}
+
+/* v1.60 — three-stock health HUD + readable cinematic beat cues */
+.health-stack{display:grid;gap:2px;margin-top:9px;position:relative}
+.health-layer{position:relative;height:5px;overflow:hidden;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.16);clip-path:polygon(0 0,100% 0,98.5% 100%,1.5% 100%);transition:height .18s ease,opacity .18s ease,filter .18s ease}
+.health-layer.active{height:8px;border-color:rgba(207,235,250,.34);filter:saturate(1.08)}
+.health-layer.reserve{opacity:.66}.health-layer.exhausted{opacity:.20;filter:saturate(.15)}
+.health-layer>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2f738e,#68d4ff 68%,#d0f4ff);box-shadow:0 0 14px rgba(88,205,255,.34);transition:width .16s ease-out}
+.health-layer>b{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 46%,rgba(0,0,0,.20))}
+.vader-mode .player-health-stack .health-layer>i,body.net-p2.enemy-sith .player-health-stack .health-layer>i{background:linear-gradient(90deg,#65121b,#ff3446 70%,#ff9a88);box-shadow:0 0 16px rgba(255,62,76,.34)}
+.player-panel.health-switch{animation:health-stock-pulse .52s ease-out}
+
+.boss-health{height:34px}
+.boss-health-stack{display:grid;grid-template-rows:repeat(3,1fr);gap:2px;padding:3px 0;min-width:0;overflow:hidden}
+.boss-health-stack .boss-health-track{min-height:0;height:auto;border:0;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(0,0,0,.22));opacity:.62;transition:opacity .18s ease,filter .18s ease}
+.boss-health-stack .boss-health-track.active{opacity:1;filter:saturate(1.08)}
+.boss-health-stack .boss-health-track.exhausted{opacity:.18;filter:saturate(.12)}
+.boss-health-stack .boss-health-track:after{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),rgba(0,0,0,.24) calc(10% - 1px),rgba(0,0,0,.24) 10%)}
+.boss-hud.health-switch{animation:health-stock-pulse .52s ease-out}
+@keyframes health-stock-pulse{0%{filter:brightness(1)}28%{filter:brightness(1.75)}100%{filter:brightness(1)}}
+
+.cinematic-cue{position:absolute;z-index:14;left:50%;top:22%;transform:translate(-50%,-50%);min-width:260px;max-width:min(620px,82vw);padding:7px 16px 8px;text-align:center;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,rgba(5,7,10,.62) 18%,rgba(5,7,10,.62) 82%,transparent);text-shadow:0 2px 12px #000}
+.cinematic-cue b{display:block;font-size:15px;letter-spacing:.24em;color:var(--cue-color,#fff);font-weight:950}
+.cinematic-cue span{display:block;margin-top:3px;font-size:8px;letter-spacing:.20em;color:#d5dbe0;font-weight:800}
+.execution .cinematic-cue{top:18%}
+@media(max-width:860px){.health-stack{gap:1px;margin-top:7px}.health-layer{height:4px}.health-layer.active{height:6px}.boss-health{height:29px}.boss-health-stack{gap:1px;padding:2px 0}.cinematic-cue{top:19%;min-width:210px;padding-inline:10px}.cinematic-cue b{font-size:12px;letter-spacing:.18em}.cinematic-cue span{font-size:7px}}
