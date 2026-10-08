@@ -1,3 +1,11 @@
+# v1.63 — Menu startup reliability fix
+
+**Fixes v1.62's unresponsive main menu:** The menu's navigation logic loads as ordinary JavaScript before the 3D engine's module imports. It no longer depends on Three.js, WebGL, the compositor, or CDN availability. We also removed the forced compositor resize from `resetDuel()`, added guarded composer/render-fallback logic, and added a visible message if game code fails to load.
+
+Launch with `START_LAN_GAME.bat` and open the URL shown in the command window (do not open `public/index.html` directly). Allow the Three.js and anime.js CDN URLs when online.
+
+All v1.62 health bars, Ascendant unlock rules, ultimate ≤45% final-bar gating, camera choreography, and FX optimisations are preserved.
+
 # Duel of Mustafar Elite v1.62 — High-FPS Superweapons + Ascendant Timing
 
 - Reworked high-density cinematic FX for performance. Spark showers are now rendered as **one batched GPU point cloud per burst** instead of creating a separate mesh, geometry and material for every spark. This dramatically reduces draw calls and garbage collection during Death Star, Eclipse and large Force detonations.

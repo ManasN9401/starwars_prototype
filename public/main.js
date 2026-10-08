@@ -3099,7 +3099,7 @@ function updateHUD(now=performance.now()){
 }
 function resetFighterVisual(f,player=false){f._lavaDeath=false;forceEndRagdoll(f);resetDamage(f);cancelAnimations(f);if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=1;f.physics.mass=f.physics.baseMass;}if(f.tabs){Object.assign(f.tabs,{tiltX:0,tiltZ:0,velX:0,velZ:0,kickX:0,kickZ:0,impact:0,limbKick:0});f.tabs.jointOffsets?.clear?.();}f.root.rotation.set(0,0,0);f.root.position.y=0;f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);f.torsoRig.rotation.set(0,0,0);f.leftArm.rotation.set(0,0,0);f.rightArm.rotation.set(0,0,0);f.leftForearm.rotation.set(0,0,0);f.rightForearm.rotation.set(0,0,0);f.leftLeg.rotation.set(0,0,0);f.rightLeg.rotation.set(0,0,0);f.vader.visible=false;f.sith.visible=false;f.hair.visible=true;f.torso.material=f.robe;f.skirt.material=f.robe2;setBladeColor(f.saber,player?0x42bfff:0x68c8ff);}
 function resetDuel(){
-  clearTimers();endFinisherPacing();endCinematicCameraLock();game.cinematicPerfUntil=0;applyRenderPipeline(false,true);platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
+  clearTimers();endFinisherPacing();endCinematicCameraLock();game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
   ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}document.body.classList.remove('vader-mode','enemy-sith','player-ascendant','enemy-ascendant','execution','manual-swing','manual-guard');resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,ascensionCinematic:false,vader:false,enemySith:false,playerAscended:false,enemyAscended:false,playerAscendUsed:false,enemyAscendUsed:false,playerAscendUntil:0,enemyAscendUntil:0,playerTransformAt:0,enemyTransformAt:0,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,playerHealthBars:3,enemyHealthBars:3,playerHealthGatePending:false,enemyHealthGatePending:false,playerHealthGateUntil:0,enemyHealthGateUntil:0,playerHealthSwitches:0,enemyHealthSwitches:0,stamina:100,enemyStamina:100,force:100,enemyForce:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,enemySpecialCooldown:0,cineVariant:'',forceLeapActive:false,forceLeapEnds:0,forceLeapBackward:false,parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0,enemyGuardBrokenUntil:0,playerGuardBrokenUntil:0,enemyChokeUntil:0,enemyChokeRecoveryUntil:0,playerExhaustUntil:0,enemyExhaustUntil:0,playerStaminaRegenDelayUntil:0,enemyStaminaRegenDelayUntil:0,localStaminaWarnUntil:0,padMoveX:0,padMoveY:0});game.cooldowns={q:0,e:0,x:0};Object.assign(game.manualSaber,{active:false,pointerId:null,prevX:game.mouseX,prevY:game.mouseY,controlX:game.mouseX*.68,controlY:game.mouseY*.68,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});Object.assign(game.enemyManualSaber,{active:false,prevX:net.remote.mx||0,prevY:net.remote.my||0,controlX:0,controlY:0,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});
   game.cineTarget.set(0,1.25,0);anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,game.playerBasePrev,game.playerTipPrev);saberSegment(obiwan,game.enemyBasePrev,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';if(ui.playerTag)ui.playerTag.textContent='CHOSEN ONE';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap · S+E Backleap';ui.xName.textContent='Djem So Assault · Unblockable';ui.vName.textContent='Become Vader';ui.moveName.textContent='ACTIVE RAGDOLL';ui.roundLabel.textContent='PHYSICS TEST';updateHUD();
 }
@@ -3123,19 +3123,37 @@ function returnToMainMenu(){
 }
 function togglePause(force){if(!game.active||game.execution||game.over)return;game.paused=force??!game.paused;ui.pausePanel.classList.toggle('visible',game.paused);if(game.paused){game.keys.clear();game.guard=false;stopManualSaber(false);document.body.classList.remove('manual-guard');} }
 function showMenuPanel(name){
+  if(window.MustafarMenu){window.MustafarMenu.select(name||'home');return;}
   const target=name||'home';
   document.querySelectorAll('.menu-panel').forEach(p=>p.classList.toggle('active',p.dataset.panel===target));
   document.querySelectorAll('.menu-nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.menuPanel===(target==='single'?'home':target)));
   if(ui.menuStatusLine){ui.menuStatusLine.textContent=target==='multiplayer'?'MUSTAFAR · LAN LOBBY':target==='controls'?'MUSTAFAR · INPUT CONFIGURATION':target==='settings'?'MUSTAFAR · SETTINGS':target==='single'?'MUSTAFAR · SINGLE PLAYER':'MUSTAFAR · DUEL READY';}
 }
-function bindMenuNavigation(){
-  document.querySelectorAll('[data-menu-panel]').forEach(btn=>btn.addEventListener('click',()=>showMenuPanel(btn.dataset.menuPanel)));
-  ui.singleModeCard?.addEventListener('click',()=>showMenuPanel('single'));
-  ui.multiModeCard?.addEventListener('click',()=>showMenuPanel('multiplayer'));
-}
+// Menu handlers are bound by index.html before the WebGL module loads.
 let renderPerfBoostApplied=false,renderPerfRatioApplied=0;
 function renderPixelRatio(boosted=false){const base=game.quality==='cinematic'?2.0:1.25,cap=boosted?(game.quality==='cinematic'?1.25:1.0):base;return Math.min(devicePixelRatio,cap);}
-function applyRenderPipeline(boosted=false,force=false){const ratio=renderPixelRatio(boosted);if(!force&&renderPerfBoostApplied===boosted&&Math.abs(renderPerfRatioApplied-ratio)<.05)return;renderPerfBoostApplied=boosted;renderPerfRatioApplied=ratio;renderer.setPixelRatio(ratio);composer.setPixelRatio?.(ratio);ssao.enabled=game.quality==='cinematic'&&!boosted;bloom.strength=game.quality==='cinematic'?.92:.62;bloom.radius=game.quality==='cinematic'?(boosted?.22:.30):(boosted?.13:.18);renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);ssao.setSize?.(innerWidth,innerHeight);}
+let postProcessingFailed=false;
+function applyRenderPipeline(boosted=false,force=false){
+  if(postProcessingFailed)return;
+  const ratio=renderPixelRatio(boosted);
+  if(!force&&renderPerfBoostApplied===boosted&&Math.abs(renderPerfRatioApplied-ratio)<.05)return;
+  try{
+    renderer.setPixelRatio(ratio);
+    composer.setPixelRatio?.(ratio);
+    ssao.enabled=game.quality==='cinematic'&&!boosted;
+    bloom.strength=game.quality==='cinematic'?.92:.62;
+    bloom.radius=game.quality==='cinematic'?(boosted?.22:.30):(boosted?.13:.18);
+    renderer.setSize(innerWidth,innerHeight);
+    composer.setSize(innerWidth,innerHeight);
+    ssao.setSize?.(innerWidth,innerHeight);
+    renderPerfBoostApplied=boosted;renderPerfRatioApplied=ratio;
+  }catch(err){
+    // Broken shader/framebuffer allocation must not crash the UI or the input loop.
+    postProcessingFailed=true;
+    console.warn('Post-processing unavailable; switching to direct rendering.',err);
+    try{renderer.setSize(innerWidth,innerHeight);}catch{}
+  }
+}
 function requestCinematicPerformanceBoost(duration=1200){game.cinematicPerfUntil=Math.max(game.cinematicPerfUntil||0,performance.now()+Math.max(120,duration));}
 function updateRenderPerformance(now=performance.now()){applyRenderPipeline(now<(game.cinematicPerfUntil||0),false);}
 function setQuality(){game.quality=game.quality==='cinematic'?'performance':'cinematic';ui.qualityBtn.textContent=game.quality==='cinematic'?'CINEMATIC QUALITY':'PERFORMANCE QUALITY';applyRenderPipeline(performance.now()<(game.cinematicPerfUntil||0),true);}
@@ -3418,10 +3436,38 @@ function updateGame(dt,now){if(!game.active||game.paused)return;
   updateDebris(dt);updateFX(dt);updateCamera(dt,now);updateGuardUI(now);if(now-net.lastHudUpdate>=33){net.lastHudUpdate=now;updateHUD(now);}sendSnapshot(now);
 }
 
-let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.035,(now-last)/1000);last=now;pollGamepad(now);flushP2Input(now);net.frameCount++;const fpsElapsed=now-net.frameWindowStart;if(fpsElapsed>=500){net.renderFps=net.frameCount*1000/fpsElapsed;net.frameCount=0;net.frameWindowStart=now;setLANStatus();}updateRenderPerformance(now);updateAtmosphere(dt,now);if(game.active)updateGame(dt,now);else{updateFX(dt);updateCamera(dt,now);}updateTrails();composer.render();}
+let last=performance.now(),fatalRenderError=false;
+function frame(now){
+  if(fatalRenderError)return;
+  try{
+    const dt=Math.min(.035,(now-last)/1000);last=now;
+    pollGamepad(now);flushP2Input(now);net.frameCount++;
+    const fpsElapsed=now-net.frameWindowStart;
+    if(fpsElapsed>=500){net.renderFps=net.frameCount*1000/fpsElapsed;net.frameCount=0;net.frameWindowStart=now;setLANStatus();}
+    updateRenderPerformance(now);updateAtmosphere(dt,now);
+    if(game.active)updateGame(dt,now);else{updateFX(dt);updateCamera(dt,now);}
+    updateTrails();
+    if(postProcessingFailed){renderer.render(scene,camera);}else{
+      try{composer.render();}catch(err){postProcessingFailed=true;console.warn('Composer failed; falling back to WebGLRenderer.',err);renderer.render(scene,camera);}
+    }
+  }catch(err){
+    fatalRenderError=true;console.error('Fatal game renderer error',err);
+    window.MustafarMenu?.fail(err?.message||String(err));
+  }
+  if(!fatalRenderError)requestAnimationFrame(frame);
+}
 requestAnimationFrame(frame);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyRenderPipeline(performance.now()<(game.cinematicPerfUntil||0),true);});
+addEventListener('resize',()=>{camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();applyRenderPipeline(performance.now()<(game.cinematicPerfUntil||0),true);});
 
 // Initial pose and frame
-applyArenaSettings(false,false);resetDuel();game.active=false;anakin.root.visible=true;obiwan.root.visible=true;ui.intro.classList.add('visible');bindMenuNavigation();showMenuPanel(net.requestedRole==='p2'?'multiplayer':'home');setLANStatus();connectLAN();
+try{
+  applyArenaSettings(false,false);resetDuel();game.active=false;
+  anakin.root.visible=true;obiwan.root.visible=true;
+  ui.intro.classList.add('visible');
+  showMenuPanel(net.requestedRole==='p2'?'multiplayer':'home');
+  setLANStatus();connectLAN();
+  window.MustafarMenu?.ready();
+}catch(err){
+  console.error('Game failed to initialise',err);
+  window.MustafarMenu?.fail(err?.message||String(err));
+}

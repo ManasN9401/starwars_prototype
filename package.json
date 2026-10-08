@@ -1,8 +1,8 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.62.0",
+  "version": "1.63.0",
   "private": true,
-  "description": "LAN/single-player lightsaber duel with high-FPS superweapon rendering, first-stock Ascendant unlock, final-stock execution gates, cinematic camera direction and shared saber control.",
+  "description": "LAN/single-player lightsaber duel with fail-safe menu startup and high-FPS superweapon rendering, first-stock Ascendant unlock, final-stock execution gates, cinematic camera direction and shared saber control.",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js"

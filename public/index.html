@@ -219,13 +219,15 @@
           <header class="menu-topbar">
             <div class="menu-status-copy">
               <span id="menuStatusLine">MUSTAFAR · DUEL READY</span>
-              <small>v1.52 experimental multiplayer build</small>
+              <small>v1.63 · menu reliability update</small>
             </div>
             <div class="menu-network-chip">
               <i></i>
               <span id="menuNetworkText">CONNECTING</span>
             </div>
           </header>
+
+          <div id="menuBootStatus" class="menu-boot-status" role="status" aria-live="polite" hidden></div>
 
           <div class="menu-panel active" data-panel="home">
             <div class="home-hero">
@@ -383,6 +385,58 @@
       </div>
     </div>
   </main>
+  <!-- Menu navigation is deliberately independent of WebGL, CDN imports and the 3D game. -->
+  <script>
+  (() => {
+    'use strict';
+    const intro = document.getElementById('intro');
+    const status = document.getElementById('menuBootStatus');
+    const statusText = document.getElementById('menuStatusLine');
+    let gameReady = false;
+    let bootFailed = false;
+    const copy = {
+      home:'MUSTAFAR · DUEL READY',
+      single:'MUSTAFAR · SINGLE PLAYER',
+      multiplayer:'MUSTAFAR · LAN LOBBY',
+      controls:'MUSTAFAR · INPUT CONFIGURATION',
+      settings:'MUSTAFAR · SETTINGS'
+    };
+    function select(name) {
+      if (!Object.prototype.hasOwnProperty.call(copy,name)) name='home';
+      intro.querySelectorAll('.menu-panel').forEach(p => p.classList.toggle('active',p.dataset.panel===name));
+      intro.querySelectorAll('.menu-nav-btn').forEach(b => b.classList.toggle('active',b.dataset.menuPanel===(name==='single'?'home':name)));
+      if (statusText) statusText.textContent=copy[name];
+    }
+    function fail(message) {
+      gameReady=false;
+      bootFailed=true;
+      status.hidden=false;
+      status.textContent='GAME INITIALISATION FAILED — The menu still works, but combat cannot start yet. Use START_LAN_GAME.bat (not index.html directly), allow CDN scripts, and ensure hardware-accelerated WebGL is available. '+(message?'Details: '+String(message).slice(0,160):'');
+      status.classList.add('error');
+    }
+    window.MustafarMenu = {
+      select,
+      ready() { gameReady=true; bootFailed=false; status.hidden=true; status.textContent=''; status.classList.remove('error'); },
+      fail,
+      isReady() { return gameReady; }
+    };
+    intro.querySelectorAll('[data-menu-panel]').forEach(b => b.addEventListener('click',() => select(b.dataset.menuPanel)));
+    document.getElementById('singleModeCard')?.addEventListener('click',() => select('single'));
+    document.getElementById('multiModeCard')?.addEventListener('click',() => select('multiplayer'));
+    for (const id of ['singleStartBtn','startBtn']) {
+      document.getElementById(id)?.addEventListener('click',() => {
+        if (!gameReady) fail('Game code did not finish loading.');
+      });
+    }
+    addEventListener('error', e => {
+      // Fail visibly instead of displaying a menu that appears to ignore input.
+      if (!gameReady && (e.filename || e.target?.tagName==='SCRIPT')) fail(e.message || 'A game script could not be loaded.');
+    },true);
+    addEventListener('unhandledrejection',e => {if (!gameReady) fail(e.reason?.message || e.reason || 'A game script failed.');});
+    setTimeout(() => { if (!gameReady && !bootFailed) fail('Loading timed out after 15 seconds.'); },15000);
+    select(new URLSearchParams(location.search).get('role')==='p2' ? 'multiplayer' : 'home');
+  })();
+  </script>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

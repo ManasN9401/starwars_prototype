@@ -912,3 +912,7 @@ body.enemy-ascendant.net-p2 .ultimate-center{filter:drop-shadow(0 0 18px rgba(25
 .cinematic-cue span{display:block;margin-top:3px;font-size:8px;letter-spacing:.20em;color:#d5dbe0;font-weight:800}
 .execution .cinematic-cue{top:18%}
 @media(max-width:860px){.health-stack{gap:1px;margin-top:7px}.health-layer{height:4px}.health-layer.active{height:6px}.boss-health{height:29px}.boss-health-stack{gap:1px;padding:2px 0}.cinematic-cue{top:19%;min-width:210px;padding-inline:10px}.cinematic-cue b{font-size:12px;letter-spacing:.18em}.cinematic-cue span{font-size:7px}}
+
+/* v1.63: independently functioning menu and nonblocking boot-error message. */
+.menu-boot-status:not([hidden]) { display:block; margin:10px 16px 16px; padding:12px 14px; border:1px solid rgba(255,160,120,.55); border-radius:9px; background:rgba(47,15,12,.90); color:#ffdecd; font:600 12px/1.55 system-ui,sans-serif; overflow-wrap:anywhere; }
+.menu-boot-status[hidden] { display:none !important; }
