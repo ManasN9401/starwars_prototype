@@ -30,7 +30,7 @@ let now=5000,cameraUnwinds=0,cancelled=0,remoteCues=[];
 const anakin=fakeFighter(0),obiwan=fakeFighter(1.5);
 const game={active:true,assaultActive:true,assaultOwner:'enemy',assaultToken:4,assaultTarget:anakin,assaultUntil:7000,playerStaggerUntil:7000,enemyStaggerUntil:7000,enemyBusyUntil:7000,stamina:90,enemyStamina:94,parryCooldownUntil:0,dodgeCooldown:0,playerGuardBrokenUntil:0,enemyGuardBrokenUntil:0,execution:false,over:false,force:42,enemyForce:80};
 const net={role:'p1',remoteCooldowns:{parry:0,dodge:0}};
-const c=vm.createContext({Math,performance:{now:()=>now},THREE:{Vector3:V},game,net,anakin,obiwan,anime,resolveArena(){},telegraphTarget(){},cancelAnimations(){cancelled++;},endCinematicCameraLock(){cameraUnwinds++;},deflectWeapon(){},sparkBurst(){},multiplayerActive:()=>true,remoteFeedback(...a){remoteCues.push(a);},toast(){},later(){}});
+const c=vm.createContext({Math,performance:{now:()=>now},THREE:{Vector3:V},game,net,anakin,obiwan,anime,resolveArena(){},telegraphTarget(){},animateSpecialCounterChoreography(){},cancelAnimations(){cancelled++;},endCinematicCameraLock(){cameraUnwinds++;},deflectWeapon(){},sparkBurst(){},multiplayerActive:()=>true,soloAsObiWan:()=>false,remoteFeedback(...a){remoteCues.push(a);},toast(){},later(){}});
 vm.runInContext("const SPECIAL_REACTION_COST={dodge:12,parry:18};\n"+['openSpecialReaction','isAscendantSpecialEvaded','trySpecialReaction'].map(pick).join('\n'),c);
 vm.runInContext("openSpecialReaction('enemy','x',5000)",c);assert.equal(game.specialCounter.owner,'enemy');
 assert.equal(vm.runInContext("trySpecialReaction(true,'dodge',5120)",c),false,'The attacking side must not counter its own move');

@@ -1,3 +1,24 @@
+# Duel of Mustafar Elite v1.75 — Special Defense Choreography
+
+This build extends v1.74 without changing special damage, health stocks, counter reaction windows, ability costs, character selection, or X cooldowns.
+
+## New special-reaction animations
+
+- **Dodge (Shift):** a visible crouch/weight shift, sideways clearance step, full-body rotation and balanced recovery over approximately 475 ms. The movement tests both directions at the arena edge rather than stepping through the boundary.
+- **Perfect parry (Space):** a planted guard, actual saber redirection, brief blade-contact sparks and recoil, then a ready stance over approximately 480 ms. A successful X parry also makes the attacker visibly overcommit and recoil rather than abruptly snapping to idle. The attacker remains staggered as before.
+- **Non-finishing Ascendant counters:** the defender performs the same fully animated response, while the attacking Ascendant choreography continues. Existing damage, knockdown and guard-penalty protections remain in force.
+- **Camera:** no new cuts or perspective flips. Interrupted X attacks release the cinematic camera using the existing recovery path while the new recovery poses finish.
+- **LAN:** all defender/attacker transforms are animated by the host and already travel as snapshots. A short networked pose-ownership timer prevents local Player 2 mouse/idle prediction from overwriting the reaction immediately after the X cinematic ends. The single-player reversed matchup also now displays the reaction prompt to human Obi-Wan instead of automatically reacting for him; AI Anakin can counter an incoming X.
+- **Performance:** existing rig joints only, no extra scene objects or post-processing. A parry generates eight sparks once, and a dodge creates none. Animations are event-driven rather than additional per-frame simulations.
+
+## Verification
+
+Run `npm test` for historical regressions and `tests/smoke-v175.cjs`, which covers both fighters, parry/evade paths, Ascendant avoidance, arena-side dodge choice, Force-saber compatibility, P2 pose ownership, and reversed single-player AI routing. Automated tests check code behaviour; they do **not** establish GPU frame rate or visual quality on two PCs. Test X and Ascendant counters in a live LAN match before treating the visual experience as verified.
+
+To launch: extract the archive to a clean directory, start `START_LAN_GAME.bat` and hard-refresh the browsers with Ctrl+F5.
+
+---
+
 # v1.74 — Single-player character selection
 
 In **Play → Single Player**, select your own fighter and the computer opponent independently from Anakin Skywalker and Obi-Wan Kenobi. The menu keeps the two distinct: choosing the same fighter on both sides switches the other selection. Mirror matches are not supported in this edition.
