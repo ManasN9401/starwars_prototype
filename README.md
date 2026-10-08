@@ -1,3 +1,12 @@
+# Duel of Mustafar Elite v1.67 — Death Star Void, TIE Scale & Force Leap
+
+Improvements over v1.66:
+- Enlarged Vader's TIE Advanced-like evacuation craft 2.45x and repositioned boarding to account for human-scale proportions.
+- Death Star final blast removes the entire arena and volcanic atmosphere, revealing a black starfield and soft green nebula aftermath. Rematches restore the environment. The same effect is triggered for the remote LAN client.
+- Cut redundant choreography captions and dash-stumble popups; critical warnings and ability feedback remain.
+- Close-range Force Leap crosses over the opponent and lands approximately 2.75 world units beyond them when arena space allows; both Anakin and Obi-Wan use the shared calculation.
+- Leap camera holds its side and pans with the midpoint rather than suddenly swinging when fighters cross.
+
 ## v1.66 — Moving Cinematic Camera, Vader TIE Escape and Combat Flow
 
 **Camera (all X attacks and special cinematics):** Camera positions and targets are now relative to the *live midpoint* between the fighters, rather than the midpoint at the moment the move started. During a dash, lunge, knockback or ragdoll, the camera follows the choreography on every rendered frame. The aim stays close to the two fighters' centre, with additional framing distance and a wider FOV when they separate. The camera keeps the previously established 180° axis until the cinematic ends, after which control returns to the gameplay camera. X attacks use a wider initial shot for legibility.

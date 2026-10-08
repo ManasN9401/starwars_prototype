@@ -1,11 +1,11 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.66.0",
+  "version": "1.67.0",
   "private": true,
-  "description": "Tracked X choreography camera, green Death Star strike with TIE evacuation, private feedback and fluid combo transitions.",
+  "description": "TIE-scale correction, full Mustafar annihilation, uncluttered choreography UI and over-target Force Leap with smooth camera tracking.",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs"
+    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs && node tests/smoke-v167.cjs"
   }
 }
