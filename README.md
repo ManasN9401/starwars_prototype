@@ -1,3 +1,18 @@
+# Duel of Mustafar Elite v1.61 — Locked Cinematic Camera + Extended Finishers
+
+- Added a dedicated **cinematic camera director** for assaults, Ascendant abilities, transformations and executions. Gameplay camera updates are now suspended while an authored cinematic shot is active, so the normal duel camera can no longer fight the scripted camera on the same frame.
+- Cinematic shots now obey a consistent **180-degree rule**. Once a sequence starts, the camera stays on one side of the Anakin/Obi-Wan action axis, preventing accidental side swaps, camera-through-body moves and disorienting angle reversals.
+- Replaced the old curved camera travel with deterministic eased interpolation, upright camera orientation, safe minimum framing distance and aspect-aware spacing. Cinematic look targets are also constrained around the active pair so an off-axis marker cannot suddenly pull the view away from the action.
+- Removed the remaining direct assault camera tween and routed Djem So/Vader Onslaught through the same camera director. Enemy Soresu/Sith breaker combos now use the same lock/release behaviour.
+- Extended all execution/finisher sequences with cinematic pacing while preserving their authored choreography. Standard executions run roughly **35% longer**; Ascendant final-health-bar fatalities run roughly **65% longer** with matching slowed camera and body animation timing rather than frame skipping.
+- **Death Star Protocol — Zero Hour** is now a substantially longer multi-beat finisher: target lock → orbital designator → superlaser charge → full strike → held impact → aftermath. The final sequence is now approximately 12 seconds before the victory screen rather than ending almost immediately after the beam appears.
+- **Eclipse Judgment — No Dawn** now visibly deploys and holds the full ten-saber ring before a single coordinated convergence, impact and aftermath shot. This makes the choreography much easier to read than the previous near-immediate individual blade convergence.
+- Reduced visual ambiguity in the Death Star strike by using deterministic impact locations instead of random blast placement during the final sequence.
+- Added an adaptive spark budget under heavy effects. The browser still renders through `requestAnimationFrame` at the display's available refresh rate, but very dense ultimate effects now reduce short-lived spark counts when the FX queue is already saturated, avoiding avoidable frame-time spikes without lowering character/camera animation update frequency.
+- Finisher camera shake is suppressed while the camera director owns the shot and is damped when control returns to gameplay, preventing a large stored shake value from causing a sudden post-cinematic camera jump.
+
+---
+
 # Duel of Mustafar Elite v1.60 — Health Stocks + Cinematic Readability
 
 - Both fighters now have **three sequential health bars**, inspired by multi-stock fighting-game HUDs such as Dragon Ball: Sparking! ZERO. The active bar is emphasized while later bars remain visibly banked.
