@@ -219,7 +219,7 @@
           <header class="menu-topbar">
             <div class="menu-status-copy">
               <span id="menuStatusLine">MUSTAFAR · DUEL READY</span>
-              <small>v1.63 · menu reliability update</small>
+              <small>v1.74 · character select</small>
             </div>
             <div class="menu-network-chip">
               <i></i>
@@ -234,7 +234,7 @@
               <div class="home-title-block">
                 <span>THE DUEL CONTINUES</span>
                 <h2>Choose your battle.</h2>
-                <p>Fight Obi-Wan's adaptive Soresu AI locally, or connect two PCs over LAN for a fully synchronized player-versus-player duel.</p>
+                <p>Choose Anakin or Obi-Wan for single-player combat, or connect two PCs over LAN for a synchronized duel.</p>
               </div>
 
               <div class="mode-grid">
@@ -243,7 +243,7 @@
                   <div class="mode-card-copy">
                     <small>LOCAL DUEL</small>
                     <h3>SINGLE PLAYER</h3>
-                    <p>Anakin vs adaptive Obi-Wan AI. Full physics, fatalities and transformations.</p>
+                    <p>Choose your fighter and opponent. Full physics, fatalities and transformations.</p>
                     <strong>PLAY SOLO <span>→</span></strong>
                   </div>
                 </button>
@@ -270,14 +270,33 @@
 
           <div class="menu-panel" data-panel="single">
             <div class="panel-heading">
-              <div><small>SINGLE PLAYER</small><h2>Face the Master.</h2><p>Play as Anakin against Obi-Wan's adaptive AI. His Soresu defense reads repeated patterns, parries predictable attacks and transforms when pushed far enough.</p></div>
+              <div><small>SINGLE PLAYER</small><h2>Choose your duel.</h2><p>Choose which Jedi you control, and who the computer controls. Both keep their own combat abilities, transformations and Ascendant form.</p></div>
               <button class="panel-back" data-menu-panel="home">← BACK</button>
             </div>
-            <div class="duel-preview">
-              <article class="duelist-card anakin-card"><span>YOU</span><h3>ANAKIN SKYWALKER</h3><p>Form V · Djem So</p><ul><li>High pressure</li><li>Force offense</li><li>Vader transformation</li></ul></article>
+            <div class="duel-preview character-choice" aria-label="Character selection">
+              <article class="duelist-card anakin-card" id="soloPlayerCard">
+                <span>YOU · PLAYER</span>
+                <label for="soloPlayerCharacter" class="fighter-choice-label">YOUR CHARACTER</label>
+                <select id="soloPlayerCharacter" class="fighter-choice-select" aria-label="Choose your character">
+                  <option value="anakin">ANAKIN SKYWALKER</option>
+                  <option value="obiwan">OBI-WAN KENOBI</option>
+                </select>
+                <h3 id="soloPlayerStyle">FORM V · DJEM SO</h3>
+                <p id="soloPlayerPowers">Force Push · Djem So Assault · Darth Vader</p>
+              </article>
               <div class="duel-versus">VS</div>
-              <article class="duelist-card obiwan-card"><span>AI</span><h3>OBI-WAN KENOBI</h3><p>Form III · Soresu</p><ul><li>Pattern counters</li><li>Superior defense</li><li>Darth Kenobi transformation</li></ul></article>
+              <article class="duelist-card obiwan-card" id="soloComputerCard">
+                <span>COMPUTER · AI</span>
+                <label for="soloComputerCharacter" class="fighter-choice-label">COMPUTER CHARACTER</label>
+                <select id="soloComputerCharacter" class="fighter-choice-select" aria-label="Choose the computer's character">
+                  <option value="obiwan">OBI-WAN KENOBI</option>
+                  <option value="anakin">ANAKIN SKYWALKER</option>
+                </select>
+                <h3 id="soloComputerStyle">FORM III · SORESU</h3>
+                <p id="soloComputerPowers">Force Push · Soresu Breaker · Darth Kenobi</p>
+              </article>
             </div>
+            <p class="fighter-select-note" id="soloSelectNote">This duel uses one of each fighter. Choosing the same fighter for both sides automatically switches the other side. LAN keeps the original Anakin P1 / Obi-Wan P2 setup.</p>
             <div class="panel-action-row"><div><b>LOCAL SIMULATION</b><small>No second device required.</small></div><button id="singleStartBtn" class="primary-game-btn">START SINGLE PLAYER</button></div>
           </div>
 
@@ -338,7 +357,7 @@
               </div>
               <section class="second-form-guide">
                 <div><small>SECOND FORM</small><h3>Ascendant Ultimate</h3></div>
-                <p>After transforming, rebuild the transformation meter to 100 and survive 18 seconds. The Ascendant state unlocks at ≤45% HP with ≥85 Force, ≥55 stamina, the opponent within 5 m, and both fighters recovered. For 16 seconds it replaces Q/E/F/X with a unique super-moveset. Vader gains Saber Reaper, Force Cataclysm, Tyrant Rupture and Death Star Protocol. Darth Kenobi gains Fallen Mirror, Abyssal Singularity, Perfect Ruin and Eclipse Judgment.</p>
+                <p>After the first health bar is lost, Ascendant can be primed and activated once transformed. It lasts 20 seconds and can be used again after a 40-second cooldown. Its Q/E/F/X moves replace the normal abilities. Final instant-win moves require the opponent to be on the last health bar at 45% HP or lower. Vader gains Saber Reaper, Force Cataclysm, Tyrant Rupture and Death Star Protocol. Darth Kenobi gains Fallen Mirror, Abyssal Singularity, Perfect Ruin and Eclipse Judgment.</p>
               </section>
             </div>
           </div>

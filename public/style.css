@@ -935,3 +935,13 @@ body.enemy-ascendant.net-p2 .ultimate-center{filter:drop-shadow(0 0 18px rgba(25
   border-color:rgba(130,140,148,.22)!important; box-shadow:none!important;
 }
 .right-combat-hud .ability-tile.locked .cooldown-text {color:#a8adb2!important;}
+
+/* v1.74 · character selection */
+.character-choice .duelist-card{min-width:0}
+.fighter-choice-label{display:block;color:#b4c6d4;font-size:11px;font-weight:800;letter-spacing:.14em;margin:10px 0 7px}
+.fighter-choice-select{display:block;width:100%;max-width:100%;border:1px solid rgba(165,204,241,.40);border-radius:8px;background:#141d29;color:#ecf7ff;padding:12px 8px;font-size:15px;font-weight:800;letter-spacing:.03em;cursor:pointer}
+.fighter-choice-select:focus-visible{outline:2px solid #9dd5fa;outline-offset:3px}
+.character-choice .duelist-card h3{font-size:16px;margin:15px 0 6px;letter-spacing:.045em}
+.character-choice .duelist-card p{font-size:12px;line-height:1.55}
+.fighter-select-note{color:#b0c1d1;font-size:12px;line-height:1.5;margin:7px 0 18px}
+@media(max-width:740px){.character-choice{flex-direction:column}.character-choice .duelist-card{width:100%}}

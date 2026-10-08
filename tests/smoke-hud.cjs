@@ -36,11 +36,12 @@ let passed=0;
 function runCase(description,role,overrides,expected){
   const nodes={};const ui=new Proxy({}, {get(_t,k){return nodes[k]??(nodes[k]=node());}});
   const game=Object.assign(makeGame(),overrides);
-  const net={role,local:{rmb:false,lmb:false,keys:new Set()}};
+  game.enemySpecialCooldown=game.cooldowns.x;
+  const net={role,mode:'multiplayer',remoteCooldowns:{...game.cooldowns,f:game.guardBreakCooldown},local:{rmb:false,lmb:false,keys:new Set()}};
   const ctx={X_SPECIAL_COOLDOWN_MS:11000,ui,game,net,anakin:{ragdoll:{active:false},root:{position:{distanceTo:()=>3}}},obiwan:{ragdoll:{active:false},root:{position:{distanceTo:()=>3}}},
     performance:{now:()=>10000},Math,
     clamp:(x,lo,hi)=>Math.max(lo,Math.min(hi,x)),
-    renderHealthStack:()=>{},toast:()=>{},
+    renderHealthStack:()=>{},toast:()=>{},localObiWanControls:()=>role==='p2',soloAsObiWan:()=>false,
     ascendantRequirements:()=>({ok:false}),updateGuardUI:()=>{}};
   vm.createContext(ctx);
   try{vm.runInContext(src+'\nupdateHUD(10000);',ctx,{filename:'public/main.js',timeout:1000});}

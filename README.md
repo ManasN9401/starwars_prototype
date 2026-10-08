@@ -1,3 +1,16 @@
+# v1.74 — Single-player character selection
+
+In **Play → Single Player**, select your own fighter and the computer opponent independently from Anakin Skywalker and Obi-Wan Kenobi. The menu keeps the two distinct: choosing the same fighter on both sides switches the other selection. Mirror matches are not supported in this edition.
+
+- **Anakin (player) vs Obi-Wan (AI):** the original single-player duel, including Obi-Wan’s Soresu AI, Darth Kenobi transformation and Ascendant attacks.
+- **Obi-Wan (player) vs Anakin (AI):** Obi-Wan uses the same Force Push, Force Leap, Soresu Breaker, Darth Kenobi and Ascendant code already used by LAN Player 2. The computer now controls Anakin’s movement and Djem So attacks; it can transform to Vader and use existing specials.
+- The game camera, HUD portrait, health meters and cooldowns follow the locally selected fighter. Rematches preserve the matchup; returning to the menu lets you choose again.
+- **LAN mode is unchanged:** host/Player 1 is Anakin and Player 2 is Obi-Wan. LAN character swapping and same-character mirror matches are not implemented in this release.
+
+This version adds no new network protocol or rendering effects. All existing tests and the new selection/routing tests can be run with `npm test`. Real GPU two-PC gameplay and long-match balancing still require testing on player hardware.
+
+---
+
 # Duel of Mustafar Elite v1.73 — Darth Kenobi Ascendant Choreography
 
 ## What changed

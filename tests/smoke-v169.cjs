@@ -7,7 +7,7 @@ function pick(name){const start=src.indexOf('function '+name+'(');assert(start>=
 const fighter=(x,z,yaw=0)=>({root:{position:{x,z},rotation:{y:yaw}},ragdoll:{active:false},markers:{chest:{getWorldPosition(out){out.x=x;out.y=1.2;out.z=z;return out;}}}});
 const a=fighter(0,1.3),o=fighter(0,0);const game={enemyMove:{thrust:false},enemyActiveStart:100,enemyActiveEnd:300};
 const hit={hit:false,distance:0.85,part:'chest',point:null};
-const ctx=vm.createContext({Math,game,anakin:a,obiwan:o,THREE:{Vector3:class{constructor(){this.x=this.y=this.z=0;}}},multiplayerActive:()=>false,worldPoint:(marker,v)=>marker.getWorldPosition(v)});
+const ctx=vm.createContext({Math,game,anakin:a,obiwan:o,THREE:{Vector3:class{constructor(){this.x=this.y=this.z=0;}}},multiplayerActive:()=>false,controlledObiWanHost:()=>false,worldPoint:(marker,v)=>marker.getWorldPosition(v)});
 vm.runInContext(pick('aiTimedStrikeContact'),ctx);
 const contact=(time=180)=>vm.runInContext(`aiTimedStrikeContact(${time},hit)`,Object.assign(ctx,{hit}));
 assert.equal(contact().hit,true,'close frontal normal attack should connect');
@@ -17,8 +17,8 @@ a.root.position.z=2.1;assert.equal(contact().hit,false,'cannot hit outside saber
 a.root.position.z=1.2; a.root.position.x=2;assert.equal(contact().hit,false,'cannot hit from side/out of reach');
 a.root.position.x=0;a.root.position.z=-1.2;assert.equal(contact().hit,false,'cannot hit behind');
 a.root.position.z=1.3;hit.hit=true;assert.equal(contact(),hit,'actual blade contact must be respected');hit.hit=false;
-ctx.multiplayerActive=()=>true;assert.equal(contact().hit,false,'single-player assist must never affect LAN');
-ctx.multiplayerActive=()=>false;game.enemyMove=null;assert.equal(contact().hit,false,'assist must not run without move');
+ctx.controlledObiWanHost=()=>true;assert.equal(contact().hit,false,'single-player assist must never affect LAN');
+ctx.controlledObiWanHost=()=>false;game.enemyMove=null;assert.equal(contact().hit,false,'assist must not run without move');
 console.log('PASS AI contact allowance: valid frontal strikes, no ghost hits, no LAN hit assist');
 assert.match(pick('animateMove'),/aiAttack=isEnemy&&!multiplayerActive\(\)/);
 assert.match(pick('animateMove'),/move\.active\[0\]\+35/);
