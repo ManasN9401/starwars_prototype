@@ -1,11 +1,11 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.69.0",
+  "version": "1.70.0",
   "private": true,
-  "description": "Single-player AI saber accuracy and correct dynamic character-form portraits; v1.68 features retained.",
+  "description": "Obi-Wan choreography, LAN authoritative leap and snapshot sync, and P2 adaptive graphics performance.",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs && node tests/smoke-v167.cjs && node tests/smoke-v168.cjs && node tests/smoke-v169.cjs"
+    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs && node tests/smoke-v167.cjs && node tests/smoke-v168.cjs && node tests/smoke-v169.cjs && node tests/smoke-v170.cjs && node tests/lan-relay-v170.cjs"
   }
 }

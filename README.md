@@ -1,3 +1,34 @@
+# Duel of Mustafar Elite v1.70 — Obi-Wan Choreography, LAN Leap Parity and Frame-Time Fixes
+
+## What changed since v1.69
+
+### 1. Obi-Wan's attacks have more legible movement
+- **Ordinary strikes** now include visibly stronger Soresu weight transfer, arm extension, off-hand balancing and footwork. Their hitboxes, timing and player-side controls remain unchanged.
+- **Soresu Breaker (X)** has a clearer stepping opener and upper-body/head follow-through, preserving its four existing attack beats and 11-second cooldown.
+- **Eclipse Judgment (final-bar KO)** now has an opening advance, distinct weapon-arm ward, open-hand Force casting, torso rotation, the victim suspended above the ground, blades rotating around the target before convergence, a deliberate two-arm execution command and a final retraction. These are timed keyframes, not an extra particle-heavy animation loop.
+- Host character/limb transforms are replicated to Player 2. The client mirrors the ring-of-blades VFX motion without replaying host-authored character movement.
+
+### 2. Correct multiplayer Force Leap behaviour
+- **Root cause:** v1.69 let the host animate Obi-Wan's leap with Anime.js while Player 2 simultaneously predicted ordinary movement over the same root position and applied local idle animation over its limbs. The multiplayer character could therefore appear to move differently from the actual, host-authoritative leap.
+- While the host reports a P2 leap, Player 2 now interpolates the **authoritative root and limb transforms** and disables ordinary position prediction/idle overrides. Once the leap finishes, local prediction automatically resumes. Both players continue to use the same landing calculation: at close range the leap crosses over the opponent and targets a landing approximately 2.75 world units beyond them (subject to arena boundaries).
+- A second guard prevents a new P2 leap from beginning while a cinematic/X attack is already in progress.
+
+### 3. Reduced Player 2 stutter on LAN
+- **Host hit-stop:** the v1.69 early-return path omitted network snapshots during sword hit-stop, leaving P2 with stale animation data. Snapshots now continue at the normal capped send cadence even while hit-stop is active.
+- **Performance Quality on P2:** uses direct WebGL rendering without the costly full-screen composer passes, with a reduced initial pixel ratio. If measured local FPS remains below 43 for two seconds, the adaptive pixel ratio steps down (floor 65% of its base) and only restores resolution after sustained FPS above 57. This deliberately prioritises smoothness over bloom/SSAO in P2 Performance mode.
+- Composer/SSAO render targets are **not reallocated** when P2 is using direct rendering. They are restored on switching back to Cinematic Quality.
+- P2 occlusion raycasts run at 20 Hz rather than every animation frame; occluder mesh lists and ambient ember temporary objects are reused rather than reallocated every frame. Camera and character animation still update every `requestAnimationFrame`.
+- P2 facing is computed only once in the normal local-control frame, preventing multiple potentially conflicting orientation passes per frame.
+
+## Validation and limitations
+Run `npm test` in the extracted directory. It includes all previous tests, plus isolated state-transition tests that execute the production snapshot/interpolation function, simulated FPS governor and renderer pipeline tests, a hit-stop snapshot test, and a **real two-client WebSocket relay** test for the P2 leap action and host snapshot payload.
+
+The development environment cannot load the game’s external Three.js/Anime.js CDN modules, so this is **not** a two-PC GPU gameplay benchmark. Actual FPS, camera quality and interpolation under real latency still need on-device verification. The HUD shows rendered FPS, snapshot rate and ping to help distinguish a rendering bottleneck from network jitter.
+
+**Installation:** Extract v1.70 into a fresh folder on the host, run `START_LAN_GAME.bat`, connect both clients to the new server, and hard-refresh both browsers (Ctrl+F5). Select Performance Quality on Player 2 if that machine continues to struggle.
+
+---
+
 # Duel of Mustafar Elite v1.69 — Single-player AI strikes and correct portraits
 
 Updates since v1.68:
