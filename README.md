@@ -1,3 +1,20 @@
+# v1.77 — Player 2 Force Leap and cooldown HUD fixes
+
+Based directly on v1.76. No graphics-quality, combat-balance, LAN port, or scene-content changes.
+
+## Fixed
+
+1. **Player 2 Force Leap has real vertical movement again.** The host authors a two-stage elevated arc. The general balance/active-ragdoll update was setting Obi-Wan's root `position.y` close to zero every frame after Anime.js moved him upwards. The leap now exclusively owns root height and articulated limb pose until landing; normal locomotion cannot move Obi-Wan away from his jump path. Old root/joint tweens and horizontal velocity are cleared when the leap begins. The client continues displaying host-authoritative snapshots during the leap and resumes local movement prediction after the landing.
+
+2. **Player 2 cooldown tiles reflect the host.** The HUD previously read `net.remoteCooldowns` and `game.enemySpecialCooldown`, which are host-side fields and not updated on the P2 client. The client already receives the correct remaining Q/E/X/F times in network snapshots; those are now reconstructed into local countdown deadlines, adjusted for time elapsed since the latest snapshot. All four ability tiles use those deadlines. Consequently, if Soresu Breaker / Sith Breaker (X) is countered, the icon still darkens and shows the remaining 11-second cooldown rather than appearing ready when the host is rejecting attempts. The countdown expires even if a snapshot is briefly delayed.
+
+## Testing
+
+- `npm test` runs all prior regression tests, the two-client WebSocket action relay test, and `tests/smoke-v177.cjs`.
+- New tests exercise the real host Force Leap function (mid-air Y elevation and beyond-opponent landing), prove the balance and locomotion layers cannot overwrite the airborne pose, and apply a remote snapshot to the production HUD to check Q/E/X/F cooldown timers and the X tile's greyscale state during a blocked/countered attack. They also check timer expiry if the same snapshot ages without new packets.
+- JavaScript syntax checks and HTTP/ZIP package smoke checks were run.
+
+**Limitations:** Tests are host-code simulation and LAN relay checks, not a two-PC GPU visual playtest. To test: launch `START_LAN_GAME.bat` on the host, hard-refresh both browsers, join as P2, use Force Leap at close range, and then use Soresu Breaker against an opponent who dodges or parries. The icon should count down visibly even after the special is interrupted.
 # v1.76 — Rendering and LAN responsiveness audit
 
 This build is based on v1.75 and preserves the graphics, fighters, visual effects,

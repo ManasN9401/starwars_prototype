@@ -904,7 +904,10 @@ function tabsBeginFall(f,now,reason='IMPACT'){
   return true;
 }
 function updateTabsPhysics(f,dt,now,isEnemy=false){
-  if(!f?.tabs||f.ragdoll?.active||game.execution||game.assaultActive||(f===anakin&&game.forceLeapActive))return;
+  // A scripted leap owns the root's altitude, tilt and limb poses until landing.
+  // The balance layer previously wrote root.position.y every frame, flattening P2's arc.
+  if(!f?.tabs||f.ragdoll?.active||game.execution||game.assaultActive||
+     (f===anakin&&game.forceLeapActive)||(f===obiwan&&now<game.enemyForceLeapUntil))return;
   const t=f.tabs,p=f.physics;const foe=isEnemy?anakin:obiwan;
   const speed=Math.hypot(p.velocity.x,p.velocity.z),yaw=f.root.rotation.y;
   const fx=Math.sin(yaw),fz=Math.cos(yaw),rx=fz,rz=-fx;
@@ -1409,7 +1412,15 @@ function applyNetworkSnapshot(dt,now){
     game.cineTarget.set(lerp(s0.cam.t[0],s1.cam.t[0],k),lerp(s0.cam.t[1],s1.cam.t[1],k),lerp(s0.cam.t[2],s1.cam.t[2],k));
     camera.fov=lerp(s0.cam.f||47,s1.cam.f||47,k);camera.updateProjectionMatrix();camera.lookAt(game.cineTarget);
   }
-  if(net.role==='p2'){game.cooldowns.q=now+(g.rq||0);game.cooldowns.e=now+(g.re||0);game.cooldowns.x=now+(g.rx||0);game.guardBreakCooldown=now+(g.rf||0);}else{game.cooldowns.q=now+(g.q||0);game.cooldowns.e=now+(g.e||0);game.cooldowns.x=now+(g.x||0);game.guardBreakCooldown=now+(g.f||0);}
+  if(net.role==='p2'){
+    // Host's P2 cooldowns are relative durations. Age the latest received sample
+    // so an interrupted/countered X attack still greys out and counts down locally.
+    const cg=net.targetSnapshot?.g||g,elapsed=Math.max(0,now-(net.targetSnapshotRecv||now));
+    game.cooldowns.q=now+Math.max(0,(cg.rq||0)-elapsed);
+    game.cooldowns.e=now+Math.max(0,(cg.re||0)-elapsed);
+    game.cooldowns.x=now+Math.max(0,(cg.rx||0)-elapsed);
+    game.guardBreakCooldown=now+Math.max(0,(cg.rf||0)-elapsed);
+  }else{game.cooldowns.q=now+(g.q||0);game.cooldowns.e=now+(g.e||0);game.cooldowns.x=now+(g.x||0);game.guardBreakCooldown=now+(g.f||0);}
   if(ui.enemyState&&g.enemyState)ui.enemyState.textContent=g.enemyState;
   if(!game.over&&ui.endPanel.classList.contains('visible'))ui.endPanel.classList.remove('visible');
   applyRemoteVisualModes();syncSaberVisual(anakin);syncSaberVisual(obiwan);
@@ -1496,6 +1507,8 @@ function holdLeapCamera(duration=1100){
 function remoteForceLeap(){
   if(game.assaultActive||game.execution||game.ascensionCinematic||game.over){remoteFeedback('FORCE LEAP UNAVAILABLE','#b9efff','WAIT FOR THE ACTIVE ATTACK TO END');return;}
   const now=performance.now();if(now<net.remoteCooldowns.e){remoteFeedback('FORCE LEAP RECHARGING','#b9efff',`${((net.remoteCooldowns.e-now)/1000).toFixed(1)}s`);return;}if(game.enemyForce<18){remoteFeedback('LOW FORCE','#9edcff','FORCE LEAP NEEDS 18 FORCE');return;}if(obiwan.ragdoll.active){remoteFeedback('FORCE LEAP UNAVAILABLE','#b9efff','OBI-WAN IS DOWN');return;}net.remoteCooldowns.e=now+(game.enemySith?3500:4500);game.enemyForce-=18;game.enemyBusyUntil=now+760;game.enemyInvuln=Math.max(game.enemyInvuln,now+520);stopRemoteManualSaber(false);game.enemyGuard=false;
+  // Remove pre-existing joint/root tweens and momentum that can fight the leap.
+  cancelAnimations(obiwan);obiwan.physics.velocity.x=0;obiwan.physics.velocity.z=0;
   const to=V3A.copy(anakin.root.position).sub(obiwan.root.position).setY(0);if(to.lengthSq()<.001)to.set(0,0,1);to.normalize();const back=net.remote.keys.has('KeyS')||(net.remote.moveY||0)<-.55;
   const land=computeForceLeapLanding(obiwan,anakin,to,back);game.enemyForceLeapUntil=now+760;if(!game.cineCameraLock)holdLeapCamera(780);
   const start=obiwan.root.position.clone(),mid=start.clone().lerp(land,.5);mid.y=game.enemySith?2.05:1.8;
@@ -3239,7 +3252,8 @@ function updateLocomotion(dt,now){
     if(move.lengthSq()>.0036&&now>game.playerStaggerUntil){move.normalize();anakin.physics.velocity.addScaledVector(move,accel*inputMag*dt);const hs=Math.hypot(anakin.physics.velocity.x,anakin.physics.velocity.z);if(hs>maxSpeed){anakin.physics.velocity.x*=maxSpeed/hs;anakin.physics.velocity.z*=maxSpeed/hs;}anakin.motion.stride+=dt*hs*4.1;}else{const drag=Math.exp(-anakin.physics.groundDrag*dt);anakin.physics.velocity.x*=drag;anakin.physics.velocity.z*=drag;anakin.motion.stride*=.9;}
     p.addScaledVector(anakin.physics.velocity,dt);constrainFighterPhysics(anakin);
   }
-  if(!obiwan.ragdoll.active&&now>game.enemyStaggerUntil&&now>game.enemyBusyUntil-120){
+  // Keep locomotion and its velocity integration off the authored leap path.
+  if(!obiwan.ragdoll.active&&now>=game.enemyForceLeapUntil&&now>game.enemyStaggerUntil&&now>game.enemyBusyUntil-120){
     const remoteControlled=controlledObiWanHost(),v=V3D.set(0,0,0);
     let remoteInputMag=1;
     if(remoteControlled){
@@ -3257,7 +3271,7 @@ function updateLocomotion(dt,now){
       const hs=Math.hypot(obiwan.physics.velocity.x,obiwan.physics.velocity.z);if(hs>maxSpeed){obiwan.physics.velocity.x*=maxSpeed/hs;obiwan.physics.velocity.z*=maxSpeed/hs;}obiwan.motion.stride+=dt*hs*(remoteControlled?4.1:3.2);
     }else{const drag=Math.exp(-obiwan.physics.groundDrag*dt);obiwan.physics.velocity.x*=drag;obiwan.physics.velocity.z*=drag;obiwan.motion.stride*=.9;}
     e.addScaledVector(obiwan.physics.velocity,dt);constrainFighterPhysics(obiwan);
-  }else if(!obiwan.ragdoll.active){
+  }else if(!obiwan.ragdoll.active&&now>=game.enemyForceLeapUntil){
     const drag=Math.exp(-obiwan.physics.groundDrag*dt);obiwan.physics.velocity.x*=drag;obiwan.physics.velocity.z*=drag;obiwan.motion.stride*=.9;e.addScaledVector(obiwan.physics.velocity,dt);constrainFighterPhysics(obiwan);
   }
   anakin.physics.balance=Math.min(1,anakin.physics.balance+dt*.16);obiwan.physics.balance=Math.min(1,obiwan.physics.balance+dt*.16);
@@ -3268,7 +3282,7 @@ function updateLocomotion(dt,now){
 }
 
 function updateIdleRig(f,now,isEnemy=false){
-  if(game.assaultActive||f.ragdoll?.active||now<(f.reactionUntil||0))return;
+  if(game.assaultActive||f.ragdoll?.active||now<(f.reactionUntil||0)||(f===obiwan&&now<game.enemyForceLeapUntil))return;
   if(!isEnemy&&(game.manualSaber.active||game.guard)&&!game.playerMove)return;if(isEnemy&&controlledObiWanHost()&&(game.enemyManualSaber.active||game.enemyGuard)&&!game.enemyMove)return;
   const attacking=isEnemy?game.enemyMove&&now<game.enemyRecoveryEnd:game.playerMove&&now<game.playerRecoveryEnd;if(attacking)return;
   const guard=isEnemy?game.enemyGuard:game.guard,dir=isEnemy?game.enemyGuardDir:game.guardDir,s=stancePose(dir),p=f.saberPivot.rotation;
@@ -3990,10 +4004,12 @@ function updateHUD(now=performance.now()){
   // previously threw `Cannot access 'ascActive' before initialization` on boot.
   const ultValue=p2?game.enemyRage:game.dark,transformed=p2?game.enemySith:game.vader,ascActive=p2?game.enemyAscended:game.playerAscended,ascUsed=p2?game.enemyAscendUsed:game.playerAscendUsed;
   const abilityDur=p2?(game.enemyAscended?{q:2300,e:3000,x:60000}:{q:game.enemySith?5200:4300,e:game.enemySith?3500:4500,x:X_SPECIAL_COOLDOWN_MS}):(game.playerAscended?{q:2500,e:3100,x:60000}:{q:game.vader?6200:4700,e:game.vader?3900:5100,x:X_SPECIAL_COOLDOWN_MS});
-  const visibleCooldowns=p2?{q:net.remoteCooldowns.q,e:net.remoteCooldowns.e,x:game.enemySpecialCooldown}:game.cooldowns;
+  // Both host and remote HUD read the locally reconstructed cooldown deadlines.
+  // net.remoteCooldowns belongs to the host simulation and is empty on P2.
+  const visibleCooldowns=game.cooldowns;
   for(const [k,el,tile] of [['q',ui.qCd,ui.abilityQ],['e',ui.eCd,ui.abilityE],['x',ui.xCd,ui.abilityX]]){const remMs=Math.max(0,visibleCooldowns[k]-now),rem=remMs/1000,frac=clamp(remMs/abilityDur[k],0,1);el.textContent=rem?`${rem.toFixed(1)}`:'READY';tile?.style.setProperty('--cd',frac.toFixed(3));tile?.classList.toggle('cooling',remMs>0);tile?.classList.toggle('ready',remMs<=0);tile?.classList.remove('locked');}
   if(ascActive){const executeReady=p2?(game.playerHealthBars===1&&!game.playerHealthGatePending&&game.playerHp/game.playerMax<=.45):(game.enemyHealthBars===1&&!game.enemyHealthGatePending&&game.enemyHp/game.enemyMax<=.45);const enoughForce=(p2?game.enemyForce:game.force)>=(p2?48:50);const inRange=(p2?obiwan:anakin).root.position.distanceTo((p2?anakin:obiwan).root.position)<=(p2?7:7.5);const superReady=executeReady&&enoughForce&&inRange&&visibleCooldowns.x<=now&&!game.assaultActive&&!game.execution;if(!superReady){if(ui.xCd)ui.xCd.textContent=executeReady?(enoughForce?(inRange?(visibleCooldowns.x>now?((visibleCooldowns.x-now)/1000).toFixed(1):'WAIT'):'RANGE'):'FORCE'):'LOCKED';ui.abilityX?.classList.add('locked');ui.abilityX?.classList.remove('ready');}}
-  const fRemMs=Math.max(0,(p2?net.remoteCooldowns.f:game.guardBreakCooldown)-now),fDur=(p2&&game.enemyAscended)?2600:(!p2&&game.playerAscended)?2800:7000,fFrac=clamp(fRemMs/fDur,0,1);if(ui.fCd)ui.fCd.textContent=fRemMs?`${(fRemMs/1000).toFixed(1)}`:'READY';ui.abilityF?.style.setProperty('--cd',fFrac.toFixed(3));ui.abilityF?.classList.toggle('cooling',fRemMs>0);ui.abilityF?.classList.toggle('ready',fRemMs<=0);
+  const fRemMs=Math.max(0,game.guardBreakCooldown-now),fDur=(p2&&game.enemyAscended)?2600:(!p2&&game.playerAscended)?2800:7000,fFrac=clamp(fRemMs/fDur,0,1);if(ui.fCd)ui.fCd.textContent=fRemMs?`${(fRemMs/1000).toFixed(1)}`:'READY';ui.abilityF?.style.setProperty('--cd',fFrac.toFixed(3));ui.abilityF?.classList.toggle('cooling',fRemMs>0);ui.abilityF?.classList.toggle('ready',fRemMs<=0);
   let ultReady=false,ultProgress=clamp(ultValue/100,0,1);if(!transformed){ultReady=ultValue>=100;ui.vState.textContent=ultReady?'READY':`${Math.round(ultValue)}%`;}
   else if(ascActive){ultReady=true;const rem=Math.max(0,(p2?game.enemyAscendUntil:game.playerAscendUntil)-now);ui.vState.textContent=`${(rem/1000).toFixed(1)}s`;}
   else{const cdUntil=p2?game.enemyAscendCooldownUntil:game.playerAscendCooldownUntil;const req=ascendantRequirements(p2,now);ultReady=req.ok;ui.vState.textContent=now<cdUntil?`${((cdUntil-now)/1000).toFixed(0)}s`:(req.ok?'ASCEND':`${Math.round(ultValue)}%`);if(cdUntil>now)ultProgress=clamp(1-(cdUntil-now)/ASCEND_REUSE_COOLDOWN_MS,0,1);}
