@@ -1,3 +1,20 @@
+# v1.78 — Player 2 Dodge Ownership and Force Saber Recovery
+
+This patch builds on v1.77 without changing the Performance/Cinematic rendering pipelines.
+
+## Fixes
+
+- **Ordinary Player 2 dodges:** A 370-ms host-authored, full-body dodge with footwork, torso lean, weapon clearance and landing. P2 now suspends local movement prediction for the duration of the move; the host's locomotion and active-balance layers also leave that motion alone. Successful special-counter dodges retain their existing distinct choreography.
+- **Force saber with missing hands or arms:** The floating lightsaber now activates when no *usable arm-and-hand pair* remains. This includes both hands lost (even if both arms remain), both arms lost, or one missing arm plus the opposite missing hand. A surviving usable hand still takes over normally.
+- **LAN limb synchronisation:** Host snapshots carry left/right hand and arm availability, include the right-hand visibility field (previously omitted), and synchronise Force-saber parent/visibility with Player 2.
+- **Force management:** Existing Force drain (24/s), blade shutdown at 10 Force and automatic reignition at 38 are retained. The hilt stays visible while the blade is off.
+
+## Verification
+
+Run `npm test`, including `tests/smoke-v178.cjs`, for deterministic hand/arm combinations, regeneration, full-body dodge ownership and P2 snapshot reproduction. Tests do not measure live GPU FPS or replace a real two-PC playtest.
+
+---
+
 # v1.77 — Player 2 Force Leap and cooldown HUD fixes
 
 Based directly on v1.76. No graphics-quality, combat-balance, LAN port, or scene-content changes.

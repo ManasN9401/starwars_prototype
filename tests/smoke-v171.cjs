@@ -71,7 +71,8 @@ assert.equal(anakin.state.forceSaberDropped,true);assert.equal(anakin.saber.visi
 game.force=45;vm.runInContext('tickForceSaber(anakin,.02,9000,false,true)',fc);
 assert.equal(anakin.state.forceSaberDropped,false);assert.equal(anakin.saber.visible,true);assert.equal(anakin.state.attackDisabled,false);
 console.log('PASS Double-arm Force wield switches hilt parent, drains Force, drops dark, restores bright');
-assert.match(pick('severLimb'),/enableForceSaber\(f\);cloneDetached\(grp,point\)/,'Must move hilt before cloning detached arm');
+assert.match(pick('severLimb'),/reconcileLostSaberGrip\(f\);[\s\S]*cloneDetached\(grp,point\)/,'Must transfer or Force-wield the saber before cloning the detached arm');
+assert.match(pick('severHand'),/reconcileLostSaberGrip\(f\)/,'Hand loss must also reconcile Force-wielding');
 assert.match(pick('captureFighter'),/forceSaberDropped/);
 assert.match(pick('applyFighterSnapshot'),/enableForceSaber\(f\)/);
 assert.match(pick('applyFighterSnapshot'),/f\.state\.forceSaberDropped=late\.state\.forceSaberDropped/);

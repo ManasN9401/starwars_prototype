@@ -831,8 +831,33 @@ function tickForceSaber(f,dt,now,isEnemy=false,authoritative=true){
   syncSaberVisual(f);
 }
 function setSaberHand(f,side,announce=true){const arm=side==='left'?f.leftForearm:f.rightForearm,key=side==='left'?'leftArm':'rightArm',hand=side==='left'?'leftHand':'rightHand';if(!f.state.limbs[key]||!f.state.hands[hand])return false;f.saberPivot.parent?.remove(f.saberPivot);arm.add(f.saberPivot);f.saberPivot.position.set(side==='left'?.025:0,-.39,.055);f.saberPivot.rotation.set(.08,0,side==='left'?.35:-.35);f.state.saberHand=side;f.state.attackDisabled=false;f.state.guardDisabled=false;f.saberPivot.visible=true;if(announce&&f===anakin)toast(`SABER TRANSFER — ${side.toUpperCase()} HAND`,'#bcefff');return true;}
-function severHand(f,part,point){if(!f.state.hands[part])return;const right=part==='rightHand',grp=right?f.rightHand:f.leftHand,was=f.state.saberHand===(right?'right':'left');cloneDetached(grp,point);grp.visible=false;f.state.hands[part]=false;if(was&&!setSaberHand(f,right?'left':'right',true)){f.state.attackDisabled=f.state.guardDisabled=true;f.saberPivot.visible=false;} }
-function severLimb(f,part,point){if(!f.state.limbs[part])return;const map={leftArm:f.leftArm,rightArm:f.rightArm,leftLeg:f.leftLeg,rightLeg:f.rightLeg},grp=map[part];if(!grp)return;const saberArm=(part==='leftArm'&&f.state.saberHand==='left')||(part==='rightArm'&&f.state.saberHand==='right');if(saberArm&&!setSaberHand(f,part==='leftArm'?'right':'left',true)){f.state.attackDisabled=f.state.guardDisabled=true;f.saberPivot.visible=false;}f.state.limbs[part]=false;if(!f.state.limbs.leftArm&&!f.state.limbs.rightArm)enableForceSaber(f);cloneDetached(grp,point);grp.visible=false;if(part.includes('Leg'))f.state.limp=999;}
+function hasUsableSaberGrip(f,side){const arm=side==='left'?'leftArm':'rightArm',hand=side==='left'?'leftHand':'rightHand';return !!(f.state.limbs[arm]&&f.state.hands[hand]);}
+function reconcileLostSaberGrip(f){
+  // Either TWO missing hands or TWO missing arms (or any combination which
+  // leaves no arm + hand pair) must activate telekinetic wielding.
+  if(!hasUsableSaberGrip(f,'left')&&!hasUsableSaberGrip(f,'right')){enableForceSaber(f);return;}
+  if(f.state.saberHand==='force')return;
+  if(!hasUsableSaberGrip(f,f.state.saberHand)){
+    if(!setSaberHand(f,hasUsableSaberGrip(f,'left')?'left':'right',true)){
+      f.state.attackDisabled=f.state.guardDisabled=true;syncSaberVisual(f);
+    }
+  }
+}
+function severHand(f,part,point){
+  if(!f.state.hands[part])return;
+  const grp=part==='rightHand'?f.rightHand:f.leftHand;
+  cloneDetached(grp,point);grp.visible=false;f.state.hands[part]=false;
+  reconcileLostSaberGrip(f);
+}
+function severLimb(f,part,point){
+  if(!f.state.limbs[part])return;
+  const map={leftArm:f.leftArm,rightArm:f.rightArm,leftLeg:f.leftLeg,rightLeg:f.rightLeg},grp=map[part];if(!grp)return;
+  // Detach the live saber before duplicating the severed limb's mesh.
+  f.state.limbs[part]=false;
+  if(part==='leftArm'||part==='rightArm')reconcileLostSaberGrip(f);
+  cloneDetached(grp,point);grp.visible=false;
+  if(part.includes('Leg'))f.state.limp=999;
+}
 function applyZoneDamage(f,part,amount,point){if(part==='leftHand'||part==='rightHand'){severHand(f,part,point);return;}if(['leftArm','rightArm','leftLeg','rightLeg'].includes(part)){f.limbHp[part]-=amount;if(part.includes('Leg'))f.state.limp=Math.max(f.state.limp,4);bloodBurst(point,10,.8);if(f.limbHp[part]<=0)severLimb(f,part,point);}else if(part==='head')bloodBurst(point,8,.65);}
 
 function resetDamage(f){f.saberInFlight=false;f.reactionUntil=0;f.specialDefenseUntil=0;f.state={hands:{leftHand:true,rightHand:true},limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},saberHand:'right',forceSaberDropped:false,attackDisabled:false,guardDisabled:false,limp:0};f.limbHp={leftArm:28,rightArm:32,leftLeg:34,rightLeg:34};f.head.visible=true;f.root.visible=true;f.leftArm.visible=f.rightArm.visible=f.leftForearm.visible=f.rightForearm.visible=f.leftHand.visible=f.rightHand.visible=f.leftLeg.visible=f.rightLeg.visible=true;if(f.saberPivot.parent!==f.rightForearm){f.saberPivot.parent?.remove(f.saberPivot);f.rightForearm.add(f.saberPivot);}f.saberPivot.position.set(0,-.39,.055);f.saberPivot.rotation.set(.08,0,-.35);f.saberPivot.visible=true;f.forceSaberWakeAt=0;syncSaberVisual(f);}
@@ -907,6 +932,7 @@ function updateTabsPhysics(f,dt,now,isEnemy=false){
   // A scripted leap owns the root's altitude, tilt and limb poses until landing.
   // The balance layer previously wrote root.position.y every frame, flattening P2's arc.
   if(!f?.tabs||f.ragdoll?.active||game.execution||game.assaultActive||
+     now<(f.specialDefenseUntil||0)||
      (f===anakin&&game.forceLeapActive)||(f===obiwan&&now<game.enemyForceLeapUntil))return;
   const t=f.tabs,p=f.physics;const foe=isEnemy?anakin:obiwan;
   const speed=Math.hypot(p.velocity.x,p.velocity.z),yaw=f.root.rotation.y;
@@ -1186,7 +1212,7 @@ function captureTransform(o){return [o.position.x,o.position.y,o.position.z,o.qu
 function captureFighter(f){
   const n={};for(const k of NET_NODES)n[k]=captureTransform(f[k]);
   const ragActive=!!f.ragdoll.active,ragPivot=(ragActive&&f.ragdoll.pivot)?captureTransform(f.ragdoll.pivot):null;
-  return {n,vel:[f.physics.velocity.x,f.physics.velocity.y,f.physics.velocity.z],vis:{leftArm:f.leftArm.visible,rightArm:f.rightArm.visible,leftHand:f.leftHand.visible,rightLeg:f.rightLeg.visible,leftLeg:f.leftLeg.visible,saber:f.saberPivot.visible,hair:f.hair.visible,vader:f.vader.visible,sith:f.sith.visible},state:{saberHand:f.state.saberHand,forceSaberDropped:!!f.state.forceSaberDropped,saberInFlight:!!f.saberInFlight},rag:{active:ragActive,phase:f.ragdoll.phase||'',pivot:ragPivot}};
+  return {n,vel:[f.physics.velocity.x,f.physics.velocity.y,f.physics.velocity.z],vis:{leftArm:f.leftArm.visible,rightArm:f.rightArm.visible,leftHand:f.leftHand.visible,rightHand:f.rightHand.visible,rightLeg:f.rightLeg.visible,leftLeg:f.leftLeg.visible,saber:f.saberPivot.visible,hair:f.hair.visible,vader:f.vader.visible,sith:f.sith.visible},state:{saberHand:f.state.saberHand,forceSaberDropped:!!f.state.forceSaberDropped,saberInFlight:!!f.saberInFlight,hands:{...f.state.hands},limbs:{...f.state.limbs}},rag:{active:ragActive,phase:f.ragdoll.phase||'',pivot:ragPivot}};
 }
 function makeSnapshot(now){
   return {t:now,a:captureFighter(anakin),o:captureFighter(obiwan),cam:{p:[camera.position.x,camera.position.y,camera.position.z],t:[game.cineTarget.x,game.cineTarget.y,game.cineTarget.z],f:camera.fov},g:{playerHp:game.playerHp,playerMax:game.playerMax,enemyHp:game.enemyHp,enemyMax:game.enemyMax,playerHealthBars:game.playerHealthBars,enemyHealthBars:game.enemyHealthBars,playerHealthGatePending:game.playerHealthGatePending,enemyHealthGatePending:game.enemyHealthGatePending,stamina:game.stamina,enemyStamina:game.enemyStamina,force:game.force,enemyForce:game.enemyForce,dark:game.dark,enemyRage:game.enemyRage,vader:game.vader,enemySith:game.enemySith,guard:game.guard,enemyGuard:game.enemyGuard,over:game.over,execution:game.execution,assaultActive:game.assaultActive,enemyState:ui.enemyState?.textContent||'',q:Math.max(0,game.cooldowns.q-now),e:Math.max(0,game.cooldowns.e-now),x:Math.max(0,game.cooldowns.x-now),f:Math.max(0,game.guardBreakCooldown-now),rq:Math.max(0,net.remoteCooldowns.q-now),re:Math.max(0,net.remoteCooldowns.e-now),rx:Math.max(0,game.enemySpecialCooldown-now),rf:Math.max(0,net.remoteCooldowns.f-now),rd:Math.max(0,net.remoteCooldowns.dodge-now),rp:Math.max(0,net.remoteCooldowns.parry-now),epr:Math.max(0,game.enemyParryReadyUntil-now),pgb:Math.max(0,game.playerGuardBrokenUntil-now),egb:Math.max(0,game.enemyGuardBrokenUntil-now),pst:Math.max(0,game.playerStaggerUntil-now),est:Math.max(0,game.enemyStaggerUntil-now),pex:Math.max(0,game.playerExhaustUntil-now),eex:Math.max(0,game.enemyExhaustUntil-now),ebusy:Math.max(0,game.enemyBusyUntil-now),arenaExpanded:arenaOptions.expanded,lethalLava:arenaOptions.lethalLava,ascensionCinematic:game.ascensionCinematic,playerAscended:game.playerAscended,enemyAscended:game.enemyAscended,playerAscendUsed:game.playerAscendUsed,enemyAscendUsed:game.enemyAscendUsed,paRem:Math.max(0,game.playerAscendUntil-now),eaRem:Math.max(0,game.enemyAscendUntil-now),pAcRem:Math.max(0,game.playerAscendCooldownUntil-now),eAcRem:Math.max(0,game.enemyAscendCooldownUntil-now),eLeapRem:Math.max(0,game.enemyForceLeapUntil-now),pDefRem:Math.max(0,(anakin.specialDefenseUntil||0)-now),eDefRem:Math.max(0,(obiwan.specialDefenseUntil||0)-now),pTransformAge:Math.max(0,now-game.playerTransformAt),eTransformAge:Math.max(0,now-game.enemyTransformAt)}};
@@ -1214,6 +1240,10 @@ function applyFighterSnapshot(f,a,b=null,k=1,opts=null){
   if(ragActive&&!f.ragdoll.pivot)ensureRagdollPivot(f);
   else if(!ragActive&&f.ragdoll.pivot)restoreRagdollRig(f);
   const skipNodes=opts?.skipNodes||null;
+  // Limb ownership is authoritative: P2 must know about severed hands as well
+  // as arms, or local blade/hand visibility and Force wielding diverge.
+  for(const key of ['leftHand','rightHand'])if(typeof late.state?.hands?.[key]==='boolean')f.state.hands[key]=late.state.hands[key];
+  for(const key of ['leftArm','rightArm','leftLeg','rightLeg'])if(typeof late.state?.limbs?.[key]==='boolean')f.state.limbs[key]=late.state.limbs[key];
   // Local transforms mean nothing if the saber changes from an arm to the body.
   if(late.state?.saberHand==='force')enableForceSaber(f);
   else if((late.state?.saberHand==='left'||late.state?.saberHand==='right')&&late.state.saberHand!==f.state.saberHand)setSaberHand(f,late.state.saberHand,false);
@@ -1482,11 +1512,54 @@ function maybeDashTumble(f,velocity,wantedDistance,actualDistance,now){
   },115);
   return true;
 }
+function animateOrdinaryDodge(f,direction,destination,now){
+  // LAN gameplay: the host owns the whole action, not just its destination.
+  // Snapshots contain the root and every articulated joint, while the P2 client
+  // suspends movement prediction until this authored motion has finished.
+  const duration=370,lead=75,evade=170,recover=duration-lead-evade;
+  cancelAnimations(f);
+  f.specialDefenseUntil=now+duration+55;
+  f.reactionUntil=Math.max(f.reactionUntil||0,now+duration+55);
+  f.physics.velocity.set(0,0,0);
+  const start=f.root.position.clone(),foe=f===anakin?obiwan:anakin;
+  const toward=foe.root.position.clone().sub(start).setY(0).normalize();
+  const side=toward.x*direction.z-toward.z*direction.x;
+  const sign=Math.sign(side)||1;
+  anime({targets:f.root.position,keyframes:[
+    {x:start.x+.08*(destination.x-start.x),z:start.z+.08*(destination.z-start.z),duration:lead},
+    {x:destination.x,z:destination.z,duration:evade},
+    {x:destination.x,z:destination.z,duration:recover}],easing:'easeInOutCubic'});
+  anime({targets:f.body.position,keyframes:[
+    {y:-.14,duration:lead},{y:-.10,duration:evade},{y:0,duration:recover}],easing:'easeInOutSine'});
+  anime({targets:f.torsoRig.rotation,keyframes:[
+    {x:.15,y:-sign*.15,z:-sign*.13,duration:lead},
+    {x:-.12,y:sign*.22,z:sign*.17,duration:evade},
+    {x:0,y:0,z:0,duration:recover}],easing:'easeInOutCubic'});
+  anime({targets:f.leftLeg.rotation,keyframes:[
+    {x:sign>0?-.32:.28,duration:lead},{x:sign>0?.38:-.20,duration:evade},
+    {x:0,duration:recover}],easing:'easeInOutQuad'});
+  anime({targets:f.rightLeg.rotation,keyframes:[
+    {x:sign>0?.28:-.32,duration:lead},{x:sign>0?-.20:.38,duration:evade},
+    {x:0,duration:recover}],easing:'easeInOutQuad'});
+  if(f.state.saberHand!=='force'){
+    const arm=f.state.saberHand==='left'?f.leftArm:f.rightArm;
+    const fore=f.state.saberHand==='left'?f.leftForearm:f.rightForearm;
+    anime({targets:arm.rotation,keyframes:[
+      {x:-.64,z:-sign*.25,duration:lead},{x:-.42,z:sign*.42,duration:evade},
+      {x:-.32,z:0,duration:recover}],easing:'easeInOutQuad'});
+    anime({targets:fore.rotation,keyframes:[
+      {x:-.76,duration:lead},{x:-.55,duration:evade},
+      {x:-.50,duration:recover}],easing:'easeInOutQuad'});
+  }
+}
 function remoteDodge(){
   const now=performance.now();if(trySpecialReaction(true,'dodge',now))return;if(game.assaultActive)return;if(now<net.remoteCooldowns.dodge){remoteFeedback('DODGE RECHARGING','#d9f4ff',`${((net.remoteCooldowns.dodge-now)/1000).toFixed(1)}s`);return;}if(game.enemyStamina<12){remoteFeedback('LOW STAMINA','#ffd36f','DODGE NEEDS 12 STAMINA');return;}if(obiwan.ragdoll.active){remoteFeedback('DODGE UNAVAILABLE','#d9f4ff','OBI-WAN IS DOWN');return;}net.remoteCooldowns.dodge=now+460;game.enemyStamina-=12;game.enemyInvuln=now+340;stopRemoteManualSaber(false);game.enemyGuard=false;
   const to=V3A.copy(anakin.root.position).sub(obiwan.root.position).setY(0).normalize(),right=V3B.set(-to.z,0,to.x),v=V3C.set(0,0,0),keys=net.remote.keys;
   const dx=clamp((keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+(net.remote.moveX||0),-1,1),dy=clamp((keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)+(net.remote.moveY||0),-1,1);if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>.18)v.addScaledVector(right,dx>0?1:-1);else if(Math.abs(dy)>.18)v.addScaledVector(to,dy>0?1:-1);else v.sub(to);v.normalize();
-  const dest=obiwan.root.position.clone().addScaledVector(v,1.30);resolveArena(dest);maybeDashTumble(obiwan,v,1.30,obiwan.root.position.distanceTo(dest),now);anime({targets:obiwan.root.position,x:dest.x,z:dest.z,duration:205,easing:'easeOutQuad',complete:()=>obiwan.physics.velocity.copy(v).multiplyScalar(1.15)});toast('DODGE','#d9f4ff','SORESU EVADE');
+  const dest=obiwan.root.position.clone().addScaledVector(v,1.30);resolveArena(dest);
+  animateOrdinaryDodge(obiwan,v,dest,now);
+  maybeDashTumble(obiwan,v,1.30,obiwan.root.position.distanceTo(dest),now);
+  remoteFeedback('DODGE','#d9f4ff','SORESU EVADE');
 }
 function computeForceLeapLanding(source,target,forward,backward){
   const dist=source.root.position.distanceTo(target.root.position);
@@ -3244,7 +3317,7 @@ function updateLocomotion(dt,now){
   if(game.over||game.execution)return;
   if(game.assaultActive){anakin.physics.velocity.multiplyScalar(Math.exp(-12*dt));obiwan.physics.velocity.multiplyScalar(Math.exp(-12*dt));if(!anakin.ragdoll.active)faceTarget(anakin,obiwan,.95);if(!obiwan.ragdoll.active)faceTarget(obiwan,anakin,.95);return;}
   const p=anakin.root.position,e=obiwan.root.position,to=V3A.copy(e).sub(p).setY(0),dist=Math.max(.001,to.length());to.divideScalar(dist);const right=V3B.set(-to.z,0,to.x),move=V3C.set(0,0,0);
-  if(!anakin.ragdoll.active){
+  if(!anakin.ragdoll.active&&now>=(anakin.specialDefenseUntil||0)){
     const cpu=soloAsObiWan(),inX=cpu?(dist<2.65?Math.sin(now*.0011)*.32:0):clamp((game.keys.has('KeyD')?1:0)-(game.keys.has('KeyA')?1:0)+(game.padMoveX||0),-1,1),inY=cpu?(dist>1.55?1:dist<1.10?-.62:0):clamp((game.keys.has('KeyW')?1:0)-(game.keys.has('KeyS')?1:0)+(game.padMoveY||0),-1,1),inputMag=Math.min(1,Math.hypot(inX,inY));
     move.addScaledVector(to,inY).addScaledVector(right,inX);
     const legFactor=(anakin.state.limbs.leftLeg&&anakin.state.limbs.rightLeg)?1:(anakin.state.limbs.leftLeg||anakin.state.limbs.rightLeg)?.58:.25,locked=(game.playerMove&&now<game.playerRecoveryEnd-100)||(game.manualSaber.active&&game.manualSaber.swingEnergy>3.8);
@@ -3253,7 +3326,7 @@ function updateLocomotion(dt,now){
     p.addScaledVector(anakin.physics.velocity,dt);constrainFighterPhysics(anakin);
   }
   // Keep locomotion and its velocity integration off the authored leap path.
-  if(!obiwan.ragdoll.active&&now>=game.enemyForceLeapUntil&&now>game.enemyStaggerUntil&&now>game.enemyBusyUntil-120){
+  if(!obiwan.ragdoll.active&&now>=(obiwan.specialDefenseUntil||0)&&now>=game.enemyForceLeapUntil&&now>game.enemyStaggerUntil&&now>game.enemyBusyUntil-120){
     const remoteControlled=controlledObiWanHost(),v=V3D.set(0,0,0);
     let remoteInputMag=1;
     if(remoteControlled){
@@ -3271,7 +3344,7 @@ function updateLocomotion(dt,now){
       const hs=Math.hypot(obiwan.physics.velocity.x,obiwan.physics.velocity.z);if(hs>maxSpeed){obiwan.physics.velocity.x*=maxSpeed/hs;obiwan.physics.velocity.z*=maxSpeed/hs;}obiwan.motion.stride+=dt*hs*(remoteControlled?4.1:3.2);
     }else{const drag=Math.exp(-obiwan.physics.groundDrag*dt);obiwan.physics.velocity.x*=drag;obiwan.physics.velocity.z*=drag;obiwan.motion.stride*=.9;}
     e.addScaledVector(obiwan.physics.velocity,dt);constrainFighterPhysics(obiwan);
-  }else if(!obiwan.ragdoll.active&&now>=game.enemyForceLeapUntil){
+  }else if(!obiwan.ragdoll.active&&now>=(obiwan.specialDefenseUntil||0)&&now>=game.enemyForceLeapUntil){
     const drag=Math.exp(-obiwan.physics.groundDrag*dt);obiwan.physics.velocity.x*=drag;obiwan.physics.velocity.z*=drag;obiwan.motion.stride*=.9;e.addScaledVector(obiwan.physics.velocity,dt);constrainFighterPhysics(obiwan);
   }
   anakin.physics.balance=Math.min(1,anakin.physics.balance+dt*.16);obiwan.physics.balance=Math.min(1,obiwan.physics.balance+dt*.16);
