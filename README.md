@@ -1,3 +1,25 @@
+# Duel of Mustafar Elite v1.73 — Darth Kenobi Ascendant Choreography
+
+## What changed
+
+- **Fallen Mirror (Q)** is a measured reposition-and-cross-cut with a wind-up, follow-through, two readable impacts and recovery. Its fatal variation receives a longer staged duel finish instead of a single sudden strike.
+- **Abyssal Singularity (E)** now has a rooted Force-casting pose, sustained airborne suspension, tightening energy rings and a distinct final ground-slam. Its execution version has an extended build and collapse.
+- **Perfect Ruin (F)** now has a planted Soresu catch, guarded weapon redirection and a two-part retaliatory cut. Guard/stamina penalties are applied **after** the defender's special-counter window, not before it; a successful dodge/parry avoids both damage and guard break.
+- **Eclipse Judgment (X)** retains its **final-bar ≤45% HP execution restriction**. Its ten sabers materialise as opposing crescents, rotate into an aimed ring, hold around the suspended target, then converge together on Obi-Wan's two-arm Force gesture. The aftermath is staged for visibility rather than being a sudden cut. This uses the existing 10 saber objects and fewer impact sparks than before.
+- **LAN and resource consistency:** Host-authored character motion still travels through state snapshots. Player 2's supplemental VFX now follow the changed move beats; temporary saber-array projectiles are tracked and disposed on rematch/menu reset.
+
+## Combat compatibility
+
+Damage totals, the 3-stock health gates, costs, cooldowns, special-counter timing, the 20-second Ascendant duration and 40-second reuse cooldown are preserved. Vader's Ascendant Arsenal and the Performance-mode green Death Star beam are unchanged. The existing limited secondary instant-finisher conditions for Mirror/Singularity/Ruin also remain.
+
+## Verification and limitation
+
+Run `npm test` for the complete historical regression suite and the new v1.73 move-level tests, including normal and avoided damage, guard-penalty protection, Eclipse's 45% execution gate, projectile orientation and FX count, finale pacing, multiplayer effect parity, and cleanup. These are code-level checks, **not a live GPU/LAN visual benchmark**. Inspect the choreography on both PCs, especially Player 2 camera behaviour and FPS during Eclipse Judgment.
+
+**Installation:** Extract into a fresh folder and use `START_LAN_GAME.bat` (or the provided shell launcher). Hard-refresh both browsers with Ctrl+F5. Avoid mixing files with earlier versions.
+
+---
+
 # Duel of Mustafar Elite v1.72 — Performance Death Star Beam
 
 ## What changed

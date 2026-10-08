@@ -2395,13 +2395,19 @@ function transformationShockwave(source,target,color=0xff4c4c,power=1){
 // ---------------------------------------------------------------------------
 function broadcastAscendantSpecialFx(move,isEnemy,lethal=false){if(multiplayerActive())netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'ascendant_special_fx',move,isEnemy,lethal}});}
 function playRemoteAscendantSpecialFx(move,isEnemy,lethal=false){
-  const source=isEnemy?obiwan:anakin,target=isEnemy?anakin:obiwan,color=isEnemy?0xff2456:0xff263e,start=worldPoint(source.saberPivot,new THREE.Vector3()),chest=worldPoint(target.markers.chest,new THREE.Vector3()),head=worldPoint(target.markers.head,new THREE.Vector3()),remoteFinisherScale=lethal&&(move==='death_star'||move==='eclipse')?1.65:1,rd=n=>n*remoteFinisherScale;
-  if(move==='saber_reaper'||move==='fallen_mirror'){
-    const proj=makeAscendantSaberProjectile(color);proj.position.copy(start);if(move==='saber_reaper')beginSaberFlight(source);anime({targets:proj.position,x:(move==='saber_reaper'?head:chest).x,y:(move==='saber_reaper'?head:chest).y,z:(move==='saber_reaper'?head:chest).z,duration:480,easing:'easeInQuad',update:()=>{proj.rotation.x+=.24;proj.rotation.y+=.31;}});later(()=>{sparkBurst(lethal?head:chest,color,lethal?65:38,1.4);flashLight(lethal?head:chest,color,24);if(lethal&&move==='saber_reaper'){cloneDetached(target.head,head);target.head.visible=false;}},460);later(()=>{if(move==='saber_reaper')endSaberFlight(source);removeAscendantObject(proj);},1120);
-  }else if(move==='cataclysm'||move==='singularity'){
-    for(let i=0;i<7;i++)later(()=>forceRing(chest.clone(),color),i*100);later(()=>ascendantForceDetonation(chest,color,lethal?2.7:1.7),780);if(lethal&&move==='singularity')later(()=>target.root.visible=false,1220);
-  }else if(move==='rupture'||move==='perfect_ruin'){
+  const source=isEnemy?obiwan:anakin,target=isEnemy?anakin:obiwan,color=isEnemy?0xff2456:0xff263e,start=worldPoint(source.saberPivot,new THREE.Vector3()),chest=worldPoint(target.markers.chest,new THREE.Vector3()),head=worldPoint(target.markers.head,new THREE.Vector3()),remoteFinisherScale=lethal&&['death_star','eclipse','fallen_mirror','singularity','perfect_ruin'].includes(move)?1.65:1,rd=n=>n*remoteFinisherScale;
+  if(move==='fallen_mirror'){
+    const a=start.clone(),b=chest.clone();telegraphLine(a,b,0xa82b63,600);later(()=>{const hit=worldPoint(target.markers.chest,new THREE.Vector3());forceRing(hit,0xb02460);sparkBurst(hit,0xff7a9e,18,1.0);},rd(lethal?1030:805));
+  }else if(move==='saber_reaper'){
+    const proj=makeAscendantSaberProjectile(color);proj.position.copy(start);beginSaberFlight(source);anime({targets:proj.position,x:head.x,y:head.y,z:head.z,duration:480,easing:'easeInQuad',update:()=>{proj.rotation.x+=.24;proj.rotation.y+=.31;}});later(()=>{sparkBurst(lethal?head:chest,color,lethal?65:38,1.4);flashLight(lethal?head:chest,color,24);if(lethal){cloneDetached(target.head,head);target.head.visible=false;}},460);later(()=>{endSaberFlight(source);removeAscendantObject(proj);},1120);
+  }else if(move==='cataclysm'){
+    for(let i=0;i<7;i++)later(()=>forceRing(chest.clone(),color),i*100);later(()=>ascendantForceDetonation(chest,color,lethal?2.7:1.7),780);
+  }else if(move==='singularity'){
+    for(let i=0;i<5;i++)later(()=>forceRing(worldPoint(target.markers.chest,new THREE.Vector3()),color),rd(320+i*190));later(()=>ascendantForceDetonation(worldPoint(target.markers.chest,new THREE.Vector3()),color,lethal?2.7:1.7),rd(lethal?2110:1740));if(lethal)later(()=>target.root.visible=false,rd(2110));
+  }else if(move==='rupture'){
     later(()=>ascendantForceDetonation(chest,color,lethal?2.5:1.55),300);
+  }else if(move==='perfect_ruin'){
+    later(()=>ascendantForceDetonation(worldPoint(target.markers.chest,new THREE.Vector3()),color,lethal?2.1:1.25),rd(lethal?1940:1130));
   }else if(move==='death_star'){
     anime.remove(lavaMat.uniforms.uIntensity);
     if(lethal){requestCinematicPerformanceBoost(rd(11000));
@@ -2418,11 +2424,11 @@ function playRemoteAscendantSpecialFx(move,isEnemy,lethal=false){
     }
   }else if(move==='eclipse'){
     ui.darkFlash.style.background='radial-gradient(circle,rgba(150,0,54,.10),rgba(0,0,0,.97))';
-    if(lethal){requestCinematicPerformanceBoost(rd(6600));
+    if(lethal){requestCinematicPerformanceBoost(rd(7600));
       anime({targets:ui.darkFlash,keyframes:[{opacity:.26,duration:rd(500)},{opacity:.52,duration:rd(1000)},{opacity:.72,duration:rd(800)},{opacity:.22,duration:rd(900)},{opacity:0,duration:rd(1100)}]});const blades=[];
-      for(let i=0;i<10;i++)later(()=>{const ang=i*Math.PI*2/10,p=chest.clone().add(new THREE.Vector3(Math.cos(ang)*2.05,(i%2)*.52-.08,Math.sin(ang)*2.05)),proj=makeAscendantSaberProjectile(i%2?0xff1749:0x7f1648);proj.scale.setScalar(.58);proj.position.copy(p);proj.lookAt(chest);blades[i]=proj;anime({targets:proj.position,x:chest.x+Math.cos(ang+.40)*2.05,z:chest.z+Math.sin(ang+.40)*2.05,y:p.y+.10,duration:rd(1080),easing:'easeInOutCubic'});},rd(520+i*95));
-      later(()=>{for(const proj of blades){if(!proj)continue;anime({targets:proj.position,x:chest.x,y:chest.y,z:chest.z,duration:rd(980),easing:'easeInExpo',complete:()=>removeAscendantObject(proj)});}},rd(3050));
-      later(()=>{ascendantForceDetonation(chest,0x821040,3.0);target.root.visible=false;},rd(4250));
+      for(let i=0;i<10;i++)later(()=>{const ang=(i%2?Math.PI:0)+Math.floor(i/2)*Math.PI*2/10,p=chest.clone().add(new THREE.Vector3(Math.cos(ang)*2.15,(i%3)*.28-.22,Math.sin(ang)*2.15)),proj=makeAscendantSaberProjectile(i%2?0xff204d:0x9c2d63);proj.scale.setScalar(.60);proj.position.copy(p);aimAscendantProjectile(proj,chest);blades[i]=proj;anime({targets:proj.position,x:chest.x+Math.cos(ang+.75)*2.2,z:chest.z+Math.sin(ang+.75)*2.2,y:p.y+.14,duration:rd(1450),easing:'easeInOutCubic',update:()=>aimAscendantProjectile(proj,chest)});},rd(630+i*105));
+      later(()=>{for(const proj of blades){if(!proj)continue;anime({targets:proj.position,x:chest.x,y:chest.y,z:chest.z,duration:rd(1030),easing:'easeInExpo',update:()=>aimAscendantProjectile(proj,chest),complete:()=>removeAscendantObject(proj)});}},rd(3540));
+      later(()=>{ascendantForceDetonation(chest,0x821040,3.0);target.root.visible=false;},rd(4820));
     }else{
       anime({targets:ui.darkFlash,keyframes:[{opacity:.35,duration:350},{opacity:.76,duration:620},{opacity:.12,duration:500},{opacity:0,duration:700}]});for(let i=0;i<10;i++)later(()=>{const ang=i*Math.PI*2/10,p=chest.clone().add(new THREE.Vector3(Math.cos(ang)*1.8,(i%2)*.55-.15,Math.sin(ang)*1.8)),proj=makeAscendantSaberProjectile(i%2?0xff1749:0x7f1648);proj.scale.setScalar(.58);proj.position.copy(p);anime({targets:proj.position,x:chest.x,y:chest.y,z:chest.z,duration:650,easing:'easeInExpo',complete:()=>removeAscendantObject(proj)});},650+i*70);later(()=>ascendantForceDetonation(chest,0x821040,2.35),1670);
     }
@@ -2434,13 +2440,18 @@ function ascendantFeedback(isEnemy,text,color='#ff6a75',sub=''){
   if(isEnemy){if(multiplayerActive())remoteFeedback(text,color,sub);return;}
   toast(text,color,sub,false);
 }
+const activeAscendantProjectiles=new Set();
+const ASCENDANT_BLADE_AXIS=new THREE.Vector3(0,1,0);
+function aimAscendantProjectile(blade,target){
+  const dir=target.clone().sub(blade.position);if(dir.lengthSq()>1e-6)blade.quaternion.setFromUnitVectors(ASCENDANT_BLADE_AXIS,dir.normalize());
+}
 function makeAscendantSaberProjectile(color=0xff1836){
   const g=new THREE.Group();
   const hiltMat=matStandard(0x17191e,.24,.86),coreMat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}),glowMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.62,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
   const h=cyl(.055,.045,.36,14,hiltMat,[0,0,0]);const core=cyl(.025,.025,1.65,12,coreMat,[0,.96,0]);const glow=cyl(.082,.082,1.68,12,glowMat,[0,.96,0]);
-  g.add(h,glow,core);g.rotation.z=Math.PI/2;world.add(g);return g;
+  g.add(h,glow,core);g.rotation.z=Math.PI/2;world.add(g);activeAscendantProjectiles.add(g);return g;
 }
-function removeAscendantObject(o){if(!o)return;o.parent?.remove(o);o.traverse?.(n=>{n.geometry?.dispose?.();if(n.material&&!Array.isArray(n.material))n.material.dispose?.();});}
+function removeAscendantObject(o){if(!o)return;activeAscendantProjectiles.delete(o);anime.remove(o.position);anime.remove(o.rotation);anime.remove(o.quaternion);o.parent?.remove(o);o.traverse?.(n=>{n.geometry?.dispose?.();if(n.material&&!Array.isArray(n.material))n.material.dispose?.();});}
 // Lightweight, recognisable TIE Advanced x1. Angular solar wings, cockpit
 // framing and separated cross-bracing keep its silhouette readable at 3/4 angles.
 function makeVaderEvacuationTIE(position){
@@ -2732,67 +2743,180 @@ function vaderAscendantDeathStar(){
 
 }
 
+// Obi-Wan's second form: restrained Soresu footwork builds into violent, readable
+// counterattacks. All consequential movement is authored by the host, with P2
+// receiving the same poses in fighter snapshots; remote FX remain visual only.
+function kenobiAscendantWard(f,duration=630,kind='cast'){
+  const sign=f.state.saberHand==='left'?-1:1;
+  const weapon=f.state.saberHand==='left'?f.leftArm:f.rightArm;
+  const free=f.state.saberHand==='left'?f.rightArm:f.leftArm;
+  const freeFore=f.state.saberHand==='left'?f.rightForearm:f.leftForearm;
+  const d1=duration*.30,d2=duration*.43,d3=duration*.27;
+  // A visibly planted first beat, an open-hand Force gesture, then a recovery.
+  anime({targets:free.rotation,keyframes:[
+    {x:-.45,z:-.22*sign,y:.10*sign,duration:d1},
+    {x:kind==='parry'?-1.14:-1.37,z:-.34*sign,y:-.07*sign,duration:d2},
+    {x:-.36,z:-.06*sign,y:0,duration:d3}],easing:'easeInOutCubic'});
+  anime({targets:freeFore.rotation,keyframes:[{x:-.48,duration:d1},{x:-.14,duration:d2},{x:-.32,duration:d3}],easing:'easeInOutCubic'});
+  anime({targets:weapon.rotation,keyframes:[{x:-.70,z:.25*sign,duration:d1},{x:-.94,z:.38*sign,duration:d2},{x:-.35,z:.08*sign,duration:d3}],easing:'easeInOutQuart'});
+  anime({targets:f.torsoRig.rotation,keyframes:[
+    {x:-.13,y:-.12*sign,duration:d1},{x:-.24,y:.15*sign,duration:d2},{x:0,y:0,duration:d3}],easing:'easeInOutSine'});
+  anime({targets:f.body.position,keyframes:[{y:-.07,duration:d1},{y:-.12,duration:d2},{y:0,duration:d3}],easing:'easeInOutSine'});
+  anime({targets:f.leftLeg.rotation,keyframes:[{x:.14,z:-.07,duration:d1},{x:.22,z:-.05,duration:d2},{x:0,z:0,duration:d3}],easing:'easeInOutSine'});
+  anime({targets:f.rightLeg.rotation,keyframes:[{x:-.12,z:.05,duration:d1},{x:-.18,z:.04,duration:d2},{x:0,z:0,duration:d3}],easing:'easeInOutSine'});
+}
 function kenobiAscendantMirror(){
-  const r=ascendantReadyCommon(true,'q',16,6.5,'FALLEN MIRROR');if(!r)return;const{now,source,target}=r;if(now<net.remoteCooldowns.q){ascendantFeedback(true,'FALLEN MIRROR RECHARGING','#ff6686',`${((net.remoteCooldowns.q-now)/1000).toFixed(1)}s`);return;}game.enemyForce-=16;net.remoteCooldowns.q=now+2300;const lethal=game.playerHealthBars===1&&!game.playerHealthGatePending&&game.playerHp/game.playerMax<=.32;broadcastAscendantSpecialFx('fallen_mirror',true,lethal);if(lethal){const f=beginAscendantFatality(true,'FALLEN MIRROR — LAST REFLECTION','PRECISION SABER FATALITY');if(!f)return;const s=f.source,t=f.target,to=t.root.position.clone().sub(s.root.position).setY(0).normalize(),right=new THREE.Vector3(to.z,0,-to.x),head=worldPoint(t.markers.head,new THREE.Vector3());cineCut(head.clone().addScaledVector(right,-2.4).add(new THREE.Vector3(0,.7,1.8)),head);animateExecutionWeapon(s,[{x:-.48,z:.86,duration:180},{x:.28,z:-.94,duration:260}],440);later(()=>{executionImpact(worldPoint(t.markers.chest,new THREE.Vector3()),0xff4266,1.8,18);executionVictimRecoil(t,-1,true);},390);later(()=>{animateExecutionWeapon(s,[{x:.22,z:-.82,duration:150},{x:-.18,z:.96,duration:250}],400);},650);later(()=>ascendantDecapitate(t,to,0xff244b),970);later(()=>beginRagdoll(t,new THREE.Vector3(to.x*1.8,1.1,to.z*1.8),{recoverDelay:99999,allowExecution:true,shake:.26,downY:-.82}),1120);finishAscendantFatality(true,1950);return;}
-  const a=beginAscendantAbility(true,'FALLEN MIRROR',1280);if(!a)return;const to=target.root.position.clone().sub(source.root.position).setY(0).normalize(),right=new THREE.Vector3(to.z,0,-to.x),mid=source.root.position.clone().lerp(target.root.position,.5);cinematicCue('VANISH','REPOSITION BEHIND TARGET','#ff87a5',520);cineShot(mid.clone().addScaledVector(right,-3.0).add(new THREE.Vector3(0,1.8,1.4)),mid.clone().add(new THREE.Vector3(0,1.0,0)),320);const behind=target.root.position.clone().addScaledVector(to,1.15),dashFrom=source.root.position.clone().add(new THREE.Vector3(0,1.0,0)),dashTo=behind.clone().add(new THREE.Vector3(0,1.0,0));resolveArena(behind,.54);telegraphLine(dashFrom,dashTo,0xb91d57,260);anime({targets:source.root.position,x:behind.x,z:behind.z,duration:180,easing:'easeInExpo'});later(()=>{cinematicCue('CROSS-CUT','STRIKE FROM THE BLIND SIDE','#ff9bb4',560);faceTarget(source,target,1);animateExecutionWeapon(source,[{x:-.44,z:.92,duration:125},{x:.30,z:-.96,duration:210}],335);},180);later(()=>{const p=worldPoint(target.markers.chest,new THREE.Vector3());game.playerInvuln=0;damagePlayer(21,'chest',p,'ascendant_special',1.17);executionImpact(p,0xff456a,1.45,9);},470);later(()=>{if(!target.ragdoll.active)beginRagdoll(target,new THREE.Vector3(-to.x*2.8,1.45,-to.z*2.8),{recoverDelay:720,shake:.22,downY:-.70});},540);later(()=>endAscendantAbility(true),1030);
+  const r=ascendantReadyCommon(true,'q',16,6.5,'FALLEN MIRROR');if(!r)return;
+  const {now,source,target}=r;
+  if(now<net.remoteCooldowns.q){ascendantFeedback(true,'FALLEN MIRROR RECHARGING','#ff6686',`${((net.remoteCooldowns.q-now)/1000).toFixed(1)}s`);return;}
+  game.enemyForce-=16;net.remoteCooldowns.q=now+2300;
+  const lethal=game.playerHealthBars===1&&!game.playerHealthGatePending&&game.playerHp/game.playerMax<=.32;
+  broadcastAscendantSpecialFx('fallen_mirror',true,lethal);
+  if(lethal){
+    const f=beginAscendantFatality(true,'FALLEN MIRROR — LAST REFLECTION','PRECISION SABER FATALITY');if(!f)return;
+    const s=f.source,t=f.target,to=t.root.position.clone().sub(s.root.position).setY(0).normalize();
+    const behind=t.root.position.clone().addScaledVector(to,1.30);resolveArena(behind,.54);
+    readablePairShot(s,t,-1,5.1,2.5,420);
+    anime({targets:s.root.position,x:behind.x,z:behind.z,duration:570,easing:'easeInOutCubic'});
+    anime({targets:s.torsoRig.rotation,keyframes:[{y:-.38,duration:260},{y:.26,duration:420},{y:0,duration:450}],easing:'easeInOutSine'});
+    telegraphLine(s.root.position.clone().add(new THREE.Vector3(0,1.15,0)),behind.clone().add(new THREE.Vector3(0,1.15,0)),0xa1265e,550);
+    later(()=>{faceTarget(s,t,1);animateExecutionWeapon(s,[{x:-.85,z:.95,duration:360},{x:.34,z:-.92,duration:450}],810);},510);
+    later(()=>{const p=worldPoint(t.markers.chest,new THREE.Vector3());executionImpact(p,0xff4266,1.65,12);executionVictimRecoil(t,-1,true);},1030);
+    later(()=>{readablePairShot(s,t,-1,5.6,2.8,650);animateExecutionWeapon(s,[{x:.32,z:-.72,duration:260},{x:-.28,z:.96,duration:480}],740);},1330);
+    later(()=>{const cut=worldPoint(t.markers.head,new THREE.Vector3());ascendantDecapitate(t,to,0xff244b);forceRing(cut,0x9e235b);},1800);
+    later(()=>beginRagdoll(t,new THREE.Vector3(to.x*1.8,1.1,to.z*1.8),{recoverDelay:99999,allowExecution:true,shake:.26,downY:-.82}),1980);
+    finishAscendantFatality(true,2840);return;
+  }
+  const a=beginAscendantAbility(true,'FALLEN MIRROR',1690);if(!a)return;
+  const to=target.root.position.clone().sub(source.root.position).setY(0);if(to.lengthSq()<.001)to.set(0,0,-1);to.normalize();
+  const behind=target.root.position.clone().addScaledVector(to,1.30);
+  resolveArena(behind,.54);const from=source.root.position.clone();
+  readablePairShot(source,target,-1,5.0,2.5,440);
+  telegraphLine(from.clone().add(new THREE.Vector3(0,1.0,0)),behind.clone().add(new THREE.Vector3(0,1.0,0)),0xb91d57,510);
+  anime({targets:source.torsoRig.rotation,keyframes:[{x:-.22,y:-.26,duration:270},{x:.10,y:.36,duration:420},{x:0,y:0,duration:480}],easing:'easeInOutCubic'});
+  anime({targets:source.root.position,x:behind.x,z:behind.z,duration:560,easing:'easeInOutCubic'});
+  anime({targets:source.body.position,keyframes:[{y:-.10,duration:220},{y:-.17,duration:310},{y:0,duration:420}],easing:'easeInOutSine'});
+  later(()=>{forceRing(from.clone().add(new THREE.Vector3(0,.9,0)),0xb52861);faceTarget(source,target,1);},500);
+  later(()=>{animateExecutionWeapon(source,[{x:-.78,z:.96,duration:200},{x:.23,z:-1.02,duration:300},{x:-.22,z:.68,duration:340}],840);},570);
+  later(()=>{const p=worldPoint(target.markers.chest,new THREE.Vector3());game.playerInvuln=0;damagePlayer(11,'chest',p,'ascendant_special',1.12);executionImpact(p,0xff456a,1.10,6);},805);
+  later(()=>{const p=worldPoint(target.markers.chest,new THREE.Vector3());damagePlayer(10,'chest',p,'ascendant_special',1.12);flashLight(p,0xff659b,13);if(!isAscendantSpecialEvaded(target)&&!target.ragdoll.active)beginRagdoll(target,new THREE.Vector3(-to.x*2.8,1.45,-to.z*2.8),{recoverDelay:720,shake:.22,downY:-.70});},1140);
+  later(()=>endAscendantAbility(true),1570);
 }
 function kenobiAscendantSingularity(){
-  const r=ascendantReadyCommon(true,'e',28,5.8,'ABYSSAL SINGULARITY');if(!r)return;const{now,source,target}=r;if(now<net.remoteCooldowns.e){ascendantFeedback(true,'ABYSSAL SINGULARITY RECHARGING','#ff6686',`${((net.remoteCooldowns.e-now)/1000).toFixed(1)}s`);return;}game.enemyForce-=28;net.remoteCooldowns.e=now+3000;const lethal=game.playerHealthBars===1&&!game.playerHealthGatePending&&game.playerHp/game.playerMax<=.38;broadcastAscendantSpecialFx('singularity',true,lethal);if(lethal){const f=beginAscendantFatality(true,'ABYSSAL SINGULARITY — EVENT HORIZON','FORCE IMPLOSION FATALITY');if(!f)return;const s=f.source,t=f.target,center=t.root.position.clone().add(new THREE.Vector3(0,1.3,0)),right=new THREE.Vector3(1,0,0);cineCut(center.clone().add(new THREE.Vector3(-3.8,2.1,3.2)),center);anime({targets:t.root.position,y:2.55,duration:520,easing:'easeOutQuart'});for(let i=0;i<8;i++)later(()=>{forceRing(center.clone(),0x9e1449);sparkBurst(center.clone(),0xff3c70,10+i*3,.72);},150+i*105);later(()=>{cineShot(center.clone().addScaledVector(right,4.6).add(new THREE.Vector3(0,3.4,0)),center,400);anime({targets:t.root.scale,x:.72,y:.88,z:.72,duration:360,easing:'easeInExpo'});},880);later(()=>{ascendantForceDetonation(center,0x8f1241,3.0);t.root.visible=false;},1230);finishAscendantFatality(true,2100);return;}
-  const a=beginAscendantAbility(true,'ABYSSAL SINGULARITY',1760);if(!a)return;const center=target.root.position.clone().add(new THREE.Vector3(0,1.15,0)),forceArm=source.state.saberHand==='left'?source.rightArm:source.leftArm;cinematicCue('SUSPEND','SINGULARITY FORMS AROUND TARGET','#ff87a5',620);cineShot(center.clone().add(new THREE.Vector3(-3.5,2.5,3.5)),center,390);anime({targets:forceArm.rotation,keyframes:[{x:-.42,y:-.08,z:.20,duration:120},{x:-1.02,y:-.12,z:.14,duration:310},{x:-.94,y:-.08,z:.08,duration:500}],easing:'easeInOutQuart'});anime({targets:target.root.position,y:2.05,duration:430,easing:'easeOutCubic'});for(let i=0;i<5;i++)later(()=>forceRing(center.clone(),0x9b174e),250+i*120);later(()=>{cinematicCue('IMPLODE','RINGS COLLAPSE → TARGET DROPS','#ffadc1',600);anime({targets:forceArm.rotation,x:-.18,z:.02,duration:230,easing:'easeInQuart'});game.playerInvuln=0;damagePlayer(23,'chest',center,'ascendant_special',1.15);anime({targets:target.root.position,y:0,duration:260,easing:'easeInExpo'});ascendantForceDetonation(center,0x9b174e,1.7);},980);later(()=>beginRagdoll(target,new THREE.Vector3(0,2.6,0),{recoverDelay:860,shake:.32,downY:-.73}),1210);later(()=>endAscendantAbility(true),1490);
+  const r=ascendantReadyCommon(true,'e',28,5.8,'ABYSSAL SINGULARITY');if(!r)return;
+  const {now,source,target}=r;if(now<net.remoteCooldowns.e){ascendantFeedback(true,'ABYSSAL SINGULARITY RECHARGING','#ff6686',`${((net.remoteCooldowns.e-now)/1000).toFixed(1)}s`);return;}
+  game.enemyForce-=28;net.remoteCooldowns.e=now+3000;
+  const lethal=game.playerHealthBars===1&&!game.playerHealthGatePending&&game.playerHp/game.playerMax<=.38;
+  broadcastAscendantSpecialFx('singularity',true,lethal);
+  if(lethal){
+    const f=beginAscendantFatality(true,'ABYSSAL SINGULARITY — EVENT HORIZON','FORCE IMPLOSION FATALITY');if(!f)return;
+    const s=f.source,t=f.target,baseY=t.root.position.y;
+    readablePairShot(s,t,-1,5.8,3.0,580);kenobiAscendantWard(s,1250);
+    anime({targets:t.root.position,y:baseY+2.45,duration:1050,easing:'easeOutCubic'});
+    for(let i=0;i<5;i++)later(()=>{const p=t.root.position.clone().add(new THREE.Vector3(0,1.0,0));forceRing(p,0x9e1449);},420+i*260);
+    later(()=>{const p=t.root.position.clone().add(new THREE.Vector3(0,1.0,0));cineShot(p.clone().add(new THREE.Vector3(-5,3.5,2.1)),p,640);anime({targets:t.torsoRig.rotation,x:.32,z:-.25,duration:500,easing:'easeInCubic'});},1360);
+    later(()=>{anime({targets:t.root.position,y:baseY,duration:430,easing:'easeInExpo'});},1640);
+    later(()=>{const p=t.root.position.clone().add(new THREE.Vector3(0,.45,0));ascendantForceDetonation(p,0x8f1241,2.9);t.root.visible=false;},2110);
+    finishAscendantFatality(true,2980);return;
+  }
+  const a=beginAscendantAbility(true,'ABYSSAL SINGULARITY',2210);if(!a)return;
+  const baseY=target.root.position.y;
+  kenobiAscendantWard(source,1170);readablePairShot(source,target,-1,5.5,3.0,520);
+  anime({targets:target.root.position,y:baseY+2.20,duration:640,easing:'easeOutCubic'});
+  for(let i=0;i<5;i++)later(()=>{const p=target.root.position.clone().add(new THREE.Vector3(0,.82,0));forceRing(p,0x9b174e);},470+i*190);
+  later(()=>{const p=target.root.position.clone().add(new THREE.Vector3(0,1.0,0));cineShot(p.clone().add(new THREE.Vector3(-4.8,3.8,2.6)),p,650);anime({targets:target.torsoRig.rotation,x:.20,z:-.15,duration:510,easing:'easeInOutSine'});},930);
+  later(()=>{anime({targets:target.root.position,y:baseY,duration:390,easing:'easeInExpo'});anime({targets:source.rightArm.rotation,x:-.18,duration:280,easing:'easeInCubic'});},1370);
+  later(()=>{const p=worldPoint(target.markers.chest,new THREE.Vector3());game.playerInvuln=0;damagePlayer(23,'chest',p,'ascendant_special',1.15);ascendantForceDetonation(target.root.position.clone().add(new THREE.Vector3(0,.42,0)),0x9b174e,1.7);},1740);
+  later(()=>{if(!isAscendantSpecialEvaded(target)&&!target.ragdoll.active)beginRagdoll(target,new THREE.Vector3(0,2.6,0),{recoverDelay:860,shake:.32,downY:-.73});},1810);
+  later(()=>endAscendantAbility(true),2060);
 }
 function kenobiAscendantPerfectRuin(){
-  const r=ascendantReadyCommon(true,'f',10,3.6,'PERFECT RUIN');if(!r)return;const{now,source,target}=r;if(now<net.remoteCooldowns.f){ascendantFeedback(true,'PERFECT RUIN RECHARGING','#ff6686',`${((net.remoteCooldowns.f-now)/1000).toFixed(1)}s`);return;}game.enemyForce-=10;net.remoteCooldowns.f=now+2600;const lethal=game.playerHealthBars===1&&!game.playerHealthGatePending&&game.playerHp/game.playerMax<=.27;broadcastAscendantSpecialFx('perfect_ruin',true,lethal);if(lethal){const f=beginAscendantFatality(true,'PERFECT RUIN — ABSOLUTE FORM','SORESU EXECUTION');if(!f)return;const s=f.source,t=f.target,p=worldPoint(t.markers.chest,new THREE.Vector3());cineCut(p.clone().add(new THREE.Vector3(-2.5,1.1,2.8)),p);animateExecutionWeapon(s,[{x:-.72,z:.18,duration:220},{x:-.08,z:.02,duration:230}],450);later(()=>{executionImpact(p,0xff5c80,2.2,22);ascendantForceDetonation(p,0xa21848,1.9);},430);later(()=>beginRagdoll(t,new THREE.Vector3(0,2.4,5.2),{recoverDelay:99999,allowExecution:true,shake:.36,downY:-.82}),610);finishAscendantFatality(true,1650);return;}
-  const a=beginAscendantAbility(true,'PERFECT RUIN',1000);if(!a)return;game.guard=false;game.parryWindowUntil=0;game.stamina=Math.max(0,game.stamina-55);game.playerGuardBrokenUntil=Math.max(game.playerGuardBrokenUntil,now+1700);game.playerStaggerUntil=Math.max(game.playerStaggerUntil,now+1350);const p=worldPoint(target.markers.chest,new THREE.Vector3());cinematicCue('ABSOLUTE DEFENCE','CATCH → BREAK → PUNISH','#ff91ae',680);readablePairShot(source,target,-1,4.2,2.15,300);animateExecutionWeapon(source,[{x:-.78,z:.34,duration:180},{x:.20,z:-.18,duration:270}],450);anime({targets:source.torsoRig.rotation,keyframes:[{x:-.10,y:.12,duration:170},{x:.12,y:-.08,duration:250}],easing:'easeInOutQuart'});later(()=>{game.playerInvuln=0;damagePlayer(15,'chest',p,'ascendant_special',1.1);executionImpact(p,0xff5375,1.5,8);if(!isAscendantSpecialEvaded(target))staggerPush(target,source,.72,{knockdown:false});},300);later(()=>endAscendantAbility(true),790);
+  const r=ascendantReadyCommon(true,'f',10,3.6,'PERFECT RUIN');if(!r)return;
+  const {now,source,target}=r;if(now<net.remoteCooldowns.f){ascendantFeedback(true,'PERFECT RUIN RECHARGING','#ff6686',`${((net.remoteCooldowns.f-now)/1000).toFixed(1)}s`);return;}
+  game.enemyForce-=10;net.remoteCooldowns.f=now+2600;
+  const lethal=game.playerHealthBars===1&&!game.playerHealthGatePending&&game.playerHp/game.playerMax<=.27;
+  broadcastAscendantSpecialFx('perfect_ruin',true,lethal);
+  if(lethal){
+    const f=beginAscendantFatality(true,'PERFECT RUIN — ABSOLUTE FORM','SORESU EXECUTION');if(!f)return;
+    const s=f.source,t=f.target;
+    readablePairShot(s,t,-1,4.9,2.35,460);kenobiAscendantWard(s,820,'parry');
+    later(()=>{animateExecutionWeapon(s,[{x:-1.06,z:.32,duration:290},{x:.22,z:-.83,duration:500}],790);},620);
+    later(()=>{const p=worldPoint(t.markers.chest,new THREE.Vector3());executionVictimRecoil(t,1,true);executionImpact(p,0xff5c80,1.55,12);},1170);
+    later(()=>{readablePairShot(s,t,-1,5.1,2.7,530);animateExecutionWeapon(s,[{x:.28,z:-.92,duration:230},{x:-.83,z:.85,duration:540}],770);},1430);
+    later(()=>{const p=worldPoint(t.markers.chest,new THREE.Vector3());executionImpact(p,0xff5c80,2.2,18);ascendantForceDetonation(p,0xa21848,1.9);},1940);
+    later(()=>beginRagdoll(t,new THREE.Vector3(0,2.4,5.2),{recoverDelay:99999,allowExecution:true,shake:.36,downY:-.82}),2080);
+    finishAscendantFatality(true,2860);return;
+  }
+  const a=beginAscendantAbility(true,'PERFECT RUIN',1670);if(!a)return;
+  readablePairShot(source,target,-1,4.7,2.15,450);kenobiAscendantWard(source,680,'parry');
+  // Apply guard damage after the counter window, never at the opening frame.
+  later(()=>{animateExecutionWeapon(source,[{x:-1.00,z:.28,duration:230},{x:.18,z:-.82,duration:340},{x:-.48,z:.75,duration:370}],940);},410);
+  later(()=>{if(isAscendantSpecialEvaded(target))return;game.guard=false;game.parryWindowUntil=0;game.stamina=Math.max(0,game.stamina-55);game.playerGuardBrokenUntil=Math.max(game.playerGuardBrokenUntil,now+1700);game.playerStaggerUntil=Math.max(game.playerStaggerUntil,now+1350);const p=worldPoint(target.markers.chest,new THREE.Vector3());game.playerInvuln=0;damagePlayer(7,'chest',p,'ascendant_special',1.1);executionImpact(p,0xff5375,1.05,4);},750);
+  later(()=>{if(isAscendantSpecialEvaded(target))return;const p=worldPoint(target.markers.chest,new THREE.Vector3());damagePlayer(8,'chest',p,'ascendant_special',1.1);flashLight(p,0xff5375,15);staggerPush(target,source,.72,{knockdown:false});},1130);
+  later(()=>endAscendantAbility(true),1550);
 }
 function kenobiAscendantEclipse(){
-  const r=ascendantReadyCommon(true,'x',48,7.0,'ECLIPSE JUDGMENT');if(!r)return;const{now,source,target}=r;if(now<game.enemySpecialCooldown){ascendantFeedback(true,'ECLIPSE JUDGMENT SPENT','#ff6686','ASCENDANT JUDGMENT IS NOT READY');return;}
-  const finalBar=game.playerHealthBars===1&&!game.playerHealthGatePending,executeReady=finalBar&&(game.playerHp/game.playerMax)<=.45;if(!executeReady){ascendantFeedback(true,'ECLIPSE JUDGMENT LOCKED','#ff8aa6','FINAL HEALTH BAR · TARGET MUST BE AT 45% HP OR LOWER');return;}
-  game.enemyForce-=48;game.enemySpecialCooldown=now+60000;broadcastAscendantSpecialFx('eclipse',true,true);const center=target.root.position.clone().add(new THREE.Vector3(0,1.15,0)),to=target.root.position.clone().sub(source.root.position).setY(0).normalize(),right=new THREE.Vector3(to.z,0,-to.x);
-  if(!finalBar){
-    const a=beginAscendantAbility(true,'ECLIPSE JUDGMENT',3350);if(!a)return;cinematicCue('SABER ARRAY','TEN BLADES · TRACK THE RING','#ff83a3',760);cineCut(center.clone().addScaledVector(right,-5.0).add(new THREE.Vector3(0,3.6,3.0)),center);telegraphTarget(target,0x9e174a,720);ui.darkFlash.style.background='radial-gradient(circle,rgba(150,0,54,.08),rgba(0,0,0,.88))';anime({targets:ui.darkFlash,keyframes:[{opacity:.28,duration:330},{opacity:.58,duration:560},{opacity:.10,duration:500},{opacity:0,duration:620}]});
-    const arrayBlades=[];for(let i=0;i<10;i++)later(()=>{const ang=i*Math.PI*2/10,p=center.clone().add(new THREE.Vector3(Math.cos(ang)*1.8,(i%2)*.55-.15,Math.sin(ang)*1.8)),proj=makeAscendantSaberProjectile(i%2?0xff1749:0x7f1648);proj.scale.setScalar(.58);proj.position.copy(p);proj.lookAt(center);arrayBlades[i]=proj;},420+i*42);
-    later(()=>{cinematicCue('CONVERGENCE','ALL BLADES → CENTER','#ff9ab4',680);cineShot(center.clone().addScaledVector(to,-4.8).add(new THREE.Vector3(0,4.8,0)),center,500);for(const proj of arrayBlades){if(!proj)continue;anime({targets:proj.position,x:center.x,y:center.y,z:center.z,duration:610,easing:'easeInExpo',complete:()=>removeAscendantObject(proj)});}},1030);
-    later(()=>{cinematicCue('HEALTH BAR BREAK','NEXT BAR PROTECTED UNTIL THE CINEMATIC ENDS','#ffafc1',820);game.playerInvuln=0;damagePlayer(game.playerHp+game.playerMax+50,'chest',center,'ascendant_special',1.0);ascendantForceDetonation(center,0x821040,2.5);sparkBurst(center,0xffffff,70,1.65);const away=target.root.position.clone().sub(source.root.position).setY(0).normalize();if(!target.ragdoll.active)beginRagdoll(target,new THREE.Vector3(away.x*3.8,2.1,away.z*3.8),{recoverDelay:1050,shake:.34,downY:-.75});sfx('clash',1.6);},1710);later(()=>endAscendantAbility(true),3040);return;
-  }
-  const f=beginAscendantFatality(true,'ECLIPSE JUDGMENT — NO DAWN','FALLEN MASTER ANNIHILATION');if(!f)return;requestCinematicPerformanceBoost(10800);
-  // Deliberate weapon ward -> open-hand Force cast -> airborne target -> two-arm
-  // convergence -> restrained victorious pose. The remote client receives the
-  // resulting limb transforms in authoritative snapshots, not duplicate FX.
-  const weaponArm=source.state.saberHand==='left'?source.leftArm:source.rightArm;
-  const offArm=source.state.saberHand==='left'?source.rightArm:source.leftArm;
-  const weaponFore=source.state.saberHand==='left'?source.leftForearm:source.rightForearm;
-  const offFore=source.state.saberHand==='left'?source.rightForearm:source.leftForearm;
-  const m=source.state.saberHand==='left'?-1:1;
-  const wardFrom=source.root.position.clone(),wardTo=target.root.position.clone().sub(wardFrom).setY(0);
-  const wardDistance=wardTo.length();if(wardDistance>.001)wardTo.multiplyScalar(Math.min(.65,Math.max(0,wardDistance-1.45))/wardDistance);
-  anime({targets:source.root.position,x:wardFrom.x+wardTo.x,z:wardFrom.z+wardTo.z,duration:920,easing:'easeInOutCubic'});
-  anime({targets:weaponArm.rotation,keyframes:[{x:-.98,z:.65*m,duration:540},{x:-1.20,z:.32*m,duration:920},{x:-.48,z:-.58*m,duration:910},{x:-.22,z:.18*m,duration:1050},{x:-.38,z:.1*m,duration:1200}],easing:'easeInOutCubic'});
-  anime({targets:weaponFore.rotation,keyframes:[{x:-.95,z:.28*m,duration:550},{x:-.82,z:.13*m,duration:900},{x:-.42,z:-.32*m,duration:1000},{x:-.58,z:0,duration:1120}],easing:'easeInOutCubic'});
-  anime({targets:offArm.rotation,keyframes:[{x:-.15,z:-.22*m,duration:370},{x:-1.28,z:-.43*m,duration:1050},{x:-1.05,z:-.12*m,duration:1260},{x:-.26,z:-.05*m,duration:1520}],easing:'easeInOutQuart'});
-  anime({targets:offFore.rotation,keyframes:[{x:-.34,duration:400},{x:-.18,duration:960},{x:-.45,duration:1120},{x:-.30,duration:1500}],easing:'easeInOutCubic'});
-  anime({targets:source.torsoRig.rotation,keyframes:[{x:-.15,y:-.20*m,duration:700},{x:-.28,y:.16*m,duration:1000},{x:.18,y:-.12*m,duration:1420},{x:0,y:0,duration:1550}],easing:'easeInOutSine'});
-  cineCut(center.clone().addScaledVector(right,-5.6).add(new THREE.Vector3(0,3.8,3.4)),center);
-  anime.remove(lavaMat.uniforms.uIntensity);anime({targets:lavaMat.uniforms.uIntensity,keyframes:[{value:.25,duration:850},{value:2.2,duration:1100},{value:4.2,duration:1200},{value:6.0,duration:520},{value:2.4,duration:1100},{value:1.8,duration:1000}],easing:'easeInOutQuad'});
-  ui.darkFlash.style.background='radial-gradient(circle,rgba(150,0,54,.10),rgba(0,0,0,.97))';anime({targets:ui.darkFlash,keyframes:[{opacity:.26,duration:500},{opacity:.52,duration:1000},{opacity:.72,duration:800},{opacity:.22,duration:900},{opacity:0,duration:1100}],easing:'easeInOutQuad'});
-  cinematicCue('SABER ARRAY','FINAL HEALTH BAR · TEN BLADES DEPLOY','#ff83a3',980);
-  const arrayBlades=[];
-  // Beat 1 — deploy and HOLD the complete ring so the player can actually read the formation.
+  const r=ascendantReadyCommon(true,'x',48,7.0,'ECLIPSE JUDGMENT');if(!r)return;
+  const {now,source,target}=r;if(now<game.enemySpecialCooldown){ascendantFeedback(true,'ECLIPSE JUDGMENT SPENT','#ff6686','ASCENDANT JUDGMENT IS NOT READY');return;}
+  const executeReady=game.playerHealthBars===1&&!game.playerHealthGatePending&&(game.playerHp/game.playerMax)<=.45;
+  if(!executeReady){ascendantFeedback(true,'ECLIPSE JUDGMENT LOCKED','#ff8aa6','FINAL HEALTH BAR · TARGET MUST BE AT 45% HP OR LOWER');return;}
+  game.enemyForce-=48;game.enemySpecialCooldown=now+60000;broadcastAscendantSpecialFx('eclipse',true,true);
+  const f=beginAscendantFatality(true,'ECLIPSE JUDGMENT — NO DAWN','FALLEN MASTER ANNIHILATION');if(!f)return;
+  requestCinematicPerformanceBoost(12500);
+  const s=f.source,t=f.target,m=s.state.saberHand==='left'?-1:1;
+  const to=t.root.position.clone().sub(s.root.position).setY(0);if(to.lengthSq()<.001)to.set(0,0,-1);to.normalize();
+  const right=new THREE.Vector3(to.z,0,-to.x),base=s.root.position.clone(),center=t.root.position.clone().add(new THREE.Vector3(0,1.15,0));
+  const K=n=>n; // anime.speed and later() already apply finisher pacing
+  const weapon=s.state.saberHand==='left'?s.leftArm:s.rightArm,off=s.state.saberHand==='left'?s.rightArm:s.leftArm;
+  const step=t.root.position.clone().sub(base).setY(0),distance=step.length();
+  if(distance>.001)step.multiplyScalar(Math.min(.70,Math.max(0,distance-1.55))/distance);
+  // Move into a planted guard instead of sliding straight into an idle pose.
+  anime({targets:s.root.position,x:base.x+step.x,z:base.z+step.z,duration:K(950),easing:'easeInOutCubic'});
+  kenobiAscendantWard(s,K(1570),'cast');
+  cineCut(center.clone().addScaledVector(right,-5.8).addScaledVector(to,-.9).add(new THREE.Vector3(0,3.0,0)),center);
+  anime.remove(lavaMat.uniforms.uIntensity);anime({targets:lavaMat.uniforms.uIntensity,keyframes:[{value:.35,duration:K(920)},{value:2.2,duration:K(1150)},{value:3.5,duration:K(1160)},{value:5.0,duration:K(640)},{value:1.8,duration:K(1500)}],easing:'easeInOutQuad'});
+  ui.darkFlash.style.background='radial-gradient(circle,rgba(124,0,50,.14),rgba(0,0,0,.92))';
+  anime({targets:ui.darkFlash,keyframes:[{opacity:.25,duration:K(860)},{opacity:.51,duration:K(1200)},{opacity:.13,duration:K(950)},{opacity:.48,duration:K(940)},{opacity:0,duration:K(1000)}],easing:'easeInOutSine'});
+  const blades=[];
+  // 10 blades materialise as TWO opposed crescents, then rotate into one ring.
   for(let i=0;i<10;i++)later(()=>{
-    const ang=i*Math.PI*2/10,p=center.clone().add(new THREE.Vector3(Math.cos(ang)*2.05,(i%2)*.52-.08,Math.sin(ang)*2.05));
-    const proj=makeAscendantSaberProjectile(i%2?0xff1749:0x7f1648);
-    proj.scale.setScalar(.58);proj.position.copy(p);proj.lookAt(center);arrayBlades[i]=proj;
-    // The entire ring visibly rotates into its locked position rather than
-    // placing ten static props around an otherwise motionless target.
-    anime({targets:proj.position,x:center.x+Math.cos(ang+.40)*2.05,z:center.z+Math.sin(ang+.40)*2.05,y:p.y+.10,duration:1080,easing:'easeInOutCubic'});
-    flashLight(p,i%2?0xff1749:0x7f1648,7);
-  },520+i*95);
-  later(()=>{cinematicCue('JUDGMENT LOCK','TEN BLADES · TARGET SURROUNDED','#ff91ae',1050);telegraphTarget(target,0x9e174a,900);anime({targets:target.root.position,y:.83,duration:1080,easing:'easeOutCubic'});anime({targets:target.torsoRig.rotation,x:-.21,z:.18,duration:900,easing:'easeInOutSine'});cineShot(center.clone().addScaledVector(right,5.9).addScaledVector(to,-1.2).add(new THREE.Vector3(0,4.7,0)),center,1000,'easeInOutQuart');},1750);
-  // Beat 2 — convergence is a single readable action, not ten unrelated projectile motions.
-  later(()=>{cinematicCue('CONVERGENCE','ALL BLADES → CENTER','#ffb0c5',1050);anime({targets:offArm.rotation,x:-1.70,z:0,duration:460,easing:'easeInQuart'});anime({targets:weaponArm.rotation,x:.34,z:-.88*m,duration:680,easing:'easeInQuart'});anime({targets:target.torsoRig.rotation,x:.35,z:-.22,duration:810,easing:'easeInQuad'});cineShot(center.clone().addScaledVector(to,-5.6).addScaledVector(right,-2.0).add(new THREE.Vector3(0,5.1,0)),center,1050,'easeInOutCubic');for(const proj of arrayBlades){if(!proj)continue;anime({targets:proj.position,x:center.x,y:center.y,z:center.z,duration:980,easing:'easeInExpo',complete:()=>removeAscendantObject(proj)});}},3050);
-  // Beat 3 — impact, then a readable aftermath rather than immediately ending the scene.
-  later(()=>{cinematicCue('NO DAWN','ECLIPSE IMPACT','#ffffff',1000);ascendantForceDetonation(center,0x821040,3.2);sparkBurst(center,0xffffff,100,2.2);ui.darkFlash.style.background='white';anime({targets:ui.darkFlash,keyframes:[{opacity:.95,duration:120},{opacity:.28,duration:720},{opacity:0,duration:900}]});target.root.visible=false;game.cameraShake=.85;sfx('clash',1.9);},4250);
-  later(()=>{cinematicCue('AFTERMATH','JUDGMENT COMPLETE','#ff9ab4',900);anime({targets:source.root.position,x:wardFrom.x,z:wardFrom.z,duration:920,easing:'easeOutCubic'});const focus=source.root.position.clone().add(new THREE.Vector3(0,1.2,0));cineShot(focus.clone().addScaledVector(right,-5.4).add(new THREE.Vector3(0,3.2,4.8)),focus,1200,'easeInOutCubic');},5000);
-  finishAscendantFatality(true,6500);
+    const angle=(i%2?Math.PI:0)+Math.floor(i/2)*Math.PI*2/10;
+    const p=center.clone().add(new THREE.Vector3(Math.cos(angle)*2.15,(i%3)*.28-.22,Math.sin(angle)*2.15));
+    const blade=makeAscendantSaberProjectile(i%2?0xff204d:0x9c2d63);
+    blade.scale.setScalar(.60);blade.position.copy(p);aimAscendantProjectile(blade,center);blades[i]=blade;
+    anime({targets:blade.position,x:center.x+Math.cos(angle+.75)*2.2,y:p.y+.14,z:center.z+Math.sin(angle+.75)*2.2,duration:K(1450),easing:'easeInOutCubic',update:()=>aimAscendantProjectile(blade,center)});
+  },630+i*105);
+  later(()=>{const p=t.root.position.clone().add(new THREE.Vector3(0,.5,0));forceRing(p,0x9c2254);},1100);
+  later(()=>{const p=t.root.position.clone().add(new THREE.Vector3(0,.9,0));forceRing(p,0xff5b92);},1860);
+  later(()=>{
+    anime({targets:t.root.position,y:.98,duration:K(980),easing:'easeOutCubic'});
+    anime({targets:t.torsoRig.rotation,x:-.23,z:.16,duration:K(880),easing:'easeInOutSine'});
+    cineShot(center.clone().addScaledVector(right,-6.0).addScaledVector(to,-2.2).add(new THREE.Vector3(0,4.4,0)),center,K(830));
+    // Pull back his free arm for a distinct final cast, visible next to the suspended target.
+    anime({targets:off.rotation,keyframes:[{x:-.75,z:-.35*m,duration:K(450)},{x:-1.42,z:-.22*m,duration:K(670)}],easing:'easeInOutQuart'});
+  },2150);
+  later(()=>{
+    const p=t.root.position.clone().add(new THREE.Vector3(0,1.05,0));forceRing(p,0xff4c81);
+    anime({targets:off.rotation,x:-1.72,z:0,duration:K(480),easing:'easeInQuart'});
+    anime({targets:weapon.rotation,x:.28,z:-.86*m,duration:K(710),easing:'easeInQuart'});
+    anime({targets:s.torsoRig.rotation,x:.17,y:-.22*m,duration:K(520),easing:'easeInQuart'});
+    cineShot(center.clone().addScaledVector(right,-5.4).addScaledVector(to,-2.3).add(new THREE.Vector3(0,4.6,0)),center,K(930));
+    for(const blade of blades){if(!blade)continue;
+      anime({targets:blade.position,x:center.x,y:center.y,z:center.z,duration:K(1030),easing:'easeInExpo',update:()=>aimAscendantProjectile(blade,center),complete:()=>removeAscendantObject(blade)});
+    }
+  },3540);
+  later(()=>{
+    ascendantForceDetonation(center,0x821040,3.0);sparkBurst(center,0xffbfd7,52,1.65);
+    ui.darkFlash.style.background='radial-gradient(circle,rgba(255,255,255,.95),rgba(255,90,162,.58),rgba(8,0,12,.15))';
+    anime({targets:ui.darkFlash,keyframes:[{opacity:.88,duration:K(110)},{opacity:.20,duration:K(570)},{opacity:0,duration:K(810)}]});
+    t.root.visible=false;game.cameraShake=Math.max(game.cameraShake,.43);sfx('clash',1.65);
+  },4820);
+  later(()=>{const focus=s.root.position.clone().add(new THREE.Vector3(0,1.2,0));
+    cineShot(focus.clone().addScaledVector(right,-5.5).addScaledVector(to,-1.0).add(new THREE.Vector3(0,2.7,0)),focus,K(1250));
+    anime({targets:weapon.rotation,x:-.32,z:.12*m,duration:K(650),easing:'easeOutCubic'});
+    anime({targets:off.rotation,x:-.26,z:0,duration:K(650),easing:'easeOutCubic'});
+  },5590);
+  finishAscendantFatality(true,7120);
 }
 function usePlayerAscendantAbility(key){if(!game.playerAscended)return false;if(key==='q')vaderAscendantSaberReaper();else if(key==='e')vaderAscendantCataclysm();else if(key==='f')vaderAscendantRupture();else if(key==='x')vaderAscendantDeathStar();else return false;return true;}
 function useEnemyAscendantAbility(key){if(!game.enemyAscended)return false;if(key==='q')kenobiAscendantMirror();else if(key==='e')kenobiAscendantSingularity();else if(key==='f')kenobiAscendantPerfectRuin();else if(key==='x')kenobiAscendantEclipse();else return false;return true;}
@@ -3644,7 +3768,7 @@ function updateHUD(now=performance.now()){
 }
 function resetFighterVisual(f,player=false){f._lavaDeath=false;forceEndRagdoll(f);resetDamage(f);cancelAnimations(f);if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=1;f.physics.mass=f.physics.baseMass;}if(f.tabs){Object.assign(f.tabs,{tiltX:0,tiltZ:0,velX:0,velZ:0,kickX:0,kickZ:0,impact:0,limbKick:0});f.tabs.jointOffsets?.clear?.();}f.root.rotation.set(0,0,0);f.root.position.y=0;f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);f.torsoRig.rotation.set(0,0,0);f.leftArm.rotation.set(0,0,0);f.rightArm.rotation.set(0,0,0);f.leftForearm.rotation.set(0,0,0);f.rightForearm.rotation.set(0,0,0);f.leftLeg.rotation.set(0,0,0);f.rightLeg.rotation.set(0,0,0);f.vader.visible=false;f.sith.visible=false;f.hair.visible=true;f.torso.material=f.robe;f.skirt.material=f.robe2;setBladeColor(f.saber,player?0x42bfff:0x68c8ff);}
 function resetDuel(){
-  setPlanetDestroyed(false);clearTimers();clearOrbitalBeamFX();endFinisherPacing();endCinematicCameraLock();for(const craft of game.cinematicCrafts||[])removeAscendantObject(craft);game.cinematicCrafts=[];game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
+  setPlanetDestroyed(false);clearTimers();clearOrbitalBeamFX();for(const blade of [...activeAscendantProjectiles])removeAscendantObject(blade);endFinisherPacing();endCinematicCameraLock();for(const craft of game.cinematicCrafts||[])removeAscendantObject(craft);game.cinematicCrafts=[];game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
   ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}document.body.classList.remove('vader-mode','enemy-sith','player-ascendant','enemy-ascendant','execution','manual-swing','manual-guard');resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,ascensionCinematic:false,vader:false,enemySith:false,playerAscended:false,enemyAscended:false,playerAscendUsed:false,enemyAscendUsed:false,playerAscendUntil:0,enemyAscendUntil:0,playerAscendCooldownUntil:0,enemyAscendCooldownUntil:0,playerTransformAt:0,enemyTransformAt:0,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,playerHealthBars:3,enemyHealthBars:3,playerHealthGatePending:false,enemyHealthGatePending:false,playerHealthGateUntil:0,enemyHealthGateUntil:0,playerHealthSwitches:0,enemyHealthSwitches:0,stamina:100,enemyStamina:100,force:100,enemyForce:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,specialCounter:null,enemySpecialCooldown:0,cineVariant:'',forceLeapActive:false,forceLeapEnds:0,forceLeapBackward:false,enemyForceLeapUntil:0,leapCameraHold:null,parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0,enemyGuardBrokenUntil:0,playerGuardBrokenUntil:0,enemyChokeUntil:0,enemyChokeRecoveryUntil:0,playerExhaustUntil:0,enemyExhaustUntil:0,playerStaminaRegenDelayUntil:0,enemyStaminaRegenDelayUntil:0,localStaminaWarnUntil:0,padMoveX:0,padMoveY:0});game.cooldowns={q:0,e:0,x:0};Object.assign(game.manualSaber,{active:false,pointerId:null,prevX:game.mouseX,prevY:game.mouseY,controlX:game.mouseX*.68,controlY:game.mouseY*.68,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});Object.assign(game.enemyManualSaber,{active:false,prevX:net.remote.mx||0,prevY:net.remote.my||0,controlX:0,controlY:0,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});
   game.assaultToken=0;game.cameraRecoverUntil=0;game.cineTarget.set(0,1.25,0);anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,game.playerBasePrev,game.playerTipPrev);saberSegment(obiwan,game.enemyBasePrev,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';if(ui.playerTag)ui.playerTag.textContent='CHOSEN ONE';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap · S+E Backleap';ui.xName.textContent='Djem So Assault · Counterable';ui.vName.textContent='Become Vader';ui.moveName.textContent='ACTIVE RAGDOLL';ui.roundLabel.textContent='PHYSICS TEST';updateHUD();
 }
