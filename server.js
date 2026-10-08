@@ -47,7 +47,13 @@ function lobby(){const {p1,p2}=players();broadcast({type:'lobby',p1:!!p1,p2:!!p2
 function removePeer(p){if(!p||!peers.has(p.socket))return;peers.delete(p.socket);if(p.role==='p1')broadcast({type:'host_left'});lobby();}
 function handleMessage(p,text){
   let msg;try{msg=JSON.parse(text);}catch{return;}if(!msg||typeof msg.type!=='string')return;
-  if(p.role==='p2'&&msg.type==='input')broadcast({type:'remote_input',input:msg.input||{},seq:msg.seq||0},q=>q.role==='p1');
+  if(p.role==='p2'&&msg.type==='input'){
+    // Critical actions retain their identity for de-duplication and ACK.
+    broadcast({type:'remote_input',input:msg.input||{},seq:msg.seq||0},q=>q.role==='p1');
+  }
+  else if(p.role==='p1'&&msg.type==='input_ack'){
+    broadcast({type:'input_ack',actionId:msg.actionId||0},q=>q.role==='p2');
+  }
   else if(p.role==='p1'&&msg.type==='snapshot'){snapshotSeq++;broadcast({type:'snapshot',seq:snapshotSeq,snapshot:msg.snapshot},q=>(q.role==='p2'||q.role==='spectator')&&(q.socket.writableLength||0)<262144);}
   else if(p.role==='p1'&&msg.type==='match')broadcast({type:'match',action:msg.action||''},q=>q.role!=='p1');
   else if(p.role==='p1'&&msg.type==='combat_event')broadcast({type:'combat_event',seq:msg.seq||0,event:msg.event||{}},q=>q.role!=='p1');
@@ -109,7 +115,7 @@ server.listen(PORT,'0.0.0.0',()=>{
   for(const [name,group] of Object.entries(os.networkInterfaces()))for(const n of group||[])if(n.family==='IPv4'&&!n.internal)nets.push({name,address:n.address,score:scoreInterface(name,n.address)});
   nets.sort((a,b)=>b.score-a.score);
   const preferred=nets.find(n=>n.score>0)||nets[0];
-  console.log('\nDuel of Mustafar v1.74 — Character Selection');
+  console.log('\nDuel of Mustafar v1.76 — Rendering & Input Optimisation');
   console.log(`HOST / Player 1: http://localhost:${PORT}/?role=p1`);
   if(preferred)console.log(`PLAYER 2 (preferred): http://${preferred.address}:${PORT}/?role=p2`);
   if(nets.length){

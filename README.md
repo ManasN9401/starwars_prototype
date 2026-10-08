@@ -1,3 +1,46 @@
+# v1.76 — Rendering and LAN responsiveness audit
+
+This build is based on v1.75 and preserves the graphics, fighters, visual effects,
+Cinematic/post-processing pipeline, LAN roles, and existing abilities.
+
+## Confirmed optimisations
+
+- **Static scenery batching:** merges suitable non-animated environment geometry that uses
+  identical materials, reducing draw calls while preserving mesh geometry, original material
+  properties, lighting and shadow behaviour. Dynamic platforms, interactive pylons, lava,
+  and effects are excluded.
+- **Shadow update scheduling:** keeps the original 4096×4096 PCFSoft shadow map but
+  refreshes it at up to ~24 Hz in Cinematic and ~18 Hz in Performance. Character animation
+  and image rendering are NOT capped to these rates. Moving shadows may update a frame later.
+- **Cinematic adaptive pixel scaling:** after sustained low FPS on a remote laptop, internal
+  resolution gradually reduces to avoid stalls, then restores after sustained high FPS.
+  The original preset resolution is used while performance has sufficient headroom. This
+  is the one fidelity tradeoff; it activates only when necessary, unlike a blanket reduction.
+- **No redundant SSAO resize:** avoid allocating the SSAO pass twice during a scale change.
+- **LAN input reliability:** priority actions (including X, dodge, Force Leap) now have
+  IDs, host acknowledgements, deduplication and limited retransmission. Movement/aim
+  packets are coalesced to <=30 Hz; release events remain immediate. P2 receives a
+  95-millisecond LAN-only reaction grace to compensate for timing jitter.
+- **Diagnostics:** open the P2 URL with `&profile=1` to see on-screen frame rate, internal
+  render scale, draw calls, main-thread CPU update and render-submission time, snapshot rate,
+  ping and input acknowledgements. Submission time is NOT equivalent to GPU execution time.
+
+## Play and verify
+
+Start `START_LAN_GAME.bat` on the host and use the printed P2 URL on the laptop.
+Add `&profile=1` to that URL (for example, `http://HOST:8080/?role=p2&profile=1`).
+Run one full-screen match in each preset and note FPS, draw calls, render scale, update
+and submission time, ping, and snapshot rate. Test a dodge during X, then a Force Leap.
+
+The existing test suite plus v1.76 smoke and genuine two-socket action/ACK relay tests
+are available with `npm test` on a computer with Node.js installed.
+
+**Limitations:** Neither sustained FPS improvement nor exact 3D animation quality can
+be certified without testing on the actual Iris Xe GPU. This update is intended to
+reduce real work and expose measurable bottlenecks instead of assuming the GPU is at fault.
+
+---
+
 # Duel of Mustafar Elite v1.75 — Special Defense Choreography
 
 This build extends v1.74 without changing special damage, health stocks, counter reaction windows, ability costs, character selection, or X cooldowns.

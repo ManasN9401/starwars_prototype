@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -26,6 +27,12 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.86;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// v1.76: keep the full-quality PCF shadows but do not regenerate the 4096px
+// shadow atlas for every single display refresh. Characters are still rendered
+// every frame; only their shadows update at a bounded rate.
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+renderer.info.autoReset = false;
 app.appendChild(renderer.domElement);
 
 const composer = new EffectComposer(renderer);
@@ -176,6 +183,39 @@ for(let i=0;i<emberCount;i++){eM.makeTranslation((Math.random()-.5)*30,Math.rand
 // Sky dome
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{uTime:{value:0}},vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 vP;uniform float uTime;float h(vec2 p){return fract(sin(dot(p,vec2(31.7,57.3)))*41758.13);}void main(){float y=normalize(vP).y;vec3 c=mix(vec3(.18,.018,.008),vec3(.012,.004,.004),smoothstep(-.1,.72,y));float q=h(floor(vP.xz*.11+uTime*.01));c+=vec3(.12,.025,.006)*smoothstep(.82,.98,q)*(1.-smoothstep(.1,.8,y));gl_FragColor=vec4(c,1.);}`});
 ENV.add(mesh(new THREE.SphereGeometry(90,32,20),skyMat,[0,14,0],[0,0,0],false,false));
+
+// v1.76: batch static arena details that already share an identical material.
+// Baking each object's local matrix into a merged geometry preserves all
+// positions, colours, materials, lighting and shadows while reducing draw calls.
+// Dynamic pylons (which fade), changing platforms, lava and animated effects
+// are intentionally excluded. Avoid mixing indexed and non-indexed geometries.
+function batchStaticArenaDetails(group){
+  const buckets=new Map();
+  for(const o of group.children){
+    if(!o.isMesh||!o.geometry||!o.material||Array.isArray(o.material)||o.userData?.lavaFall||o.userData?.occlusionPylon)continue;
+    if(o===platform||o===platformTop||o===lava||o.material.isShaderMaterial||o.geometry.groups.length>1)continue;
+    const attributeNames=Object.keys(o.geometry.attributes).sort().join(',');
+    const key=[o.material.uuid,o.castShadow?1:0,o.receiveShadow?1:0,o.geometry.index?1:0,attributeNames].join('|');
+    if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(o);
+  }
+  let combined=0,removed=0;
+  for(const members of buckets.values()){
+    if(members.length<3)continue;
+    const geometries=[];
+    for(const o of members){o.updateMatrix();geometries.push(o.geometry.clone().applyMatrix4(o.matrix));}
+    const joined=mergeGeometries(geometries,false);
+    for(const g of geometries)g.dispose();
+    if(!joined)continue; // Some atypical attribute layouts cannot be merged.
+    const original=members[0];
+    const unified=new THREE.Mesh(joined,original.material);
+    unified.castShadow=original.castShadow;unified.receiveShadow=original.receiveShadow;
+    unified.name='Batched Static Arena Details';
+    for(const o of members)group.remove(o);
+    group.add(unified);removed+=members.length;combined++;
+  }
+  return {removed,combined};
+}
+const staticBatchStats=batchStaticArenaDetails(ENV);
 
 // The Death Star leaves no ground, lava, rock, structures or volcanic sky.
 // This environment is a single persistent starfield (one Points draw call) with
@@ -950,6 +990,10 @@ const net={
   snapshots:[],lastSnapshotSeq:0,snapshotHz:0,snapshotCount:0,snapshotWindowStart:performance.now(),clockOffset:null,stale:false,
   snapshotInterval:40,snapshotJitter:0,lastSnapshotRecv:0,renderDelay:72,
   renderFps:0,frameCount:0,frameWindowStart:performance.now(),
+  // v1.76: acknowledgements ensure discrete combat inputs are not silently lost
+  // behind lower-priority movement snapshots. Continuous movement is coalesced.
+  pendingActions:new Map(),nextActionId:0,recentRemoteActions:new Set(),
+  lastInputAck:0,inputRetries:0,lastActionLatency:0,
   local:{mx:0,my:0,lmb:false,rmb:false,moveX:0,moveY:0,keys:new Set()},
   p2Prediction:{initialized:false,px:0,py:0,pz:0,vx:0,vz:0,yaw:0,yawInit:false},
   p2Saber:{prevX:0,prevY:0,controlX:0,controlY:0,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,lastSample:0,lastMotion:0},
@@ -973,7 +1017,11 @@ function setLANStatus(){
   ui.lanPeers.textContent=net.connected?(net.peerConnected?'2 PLAYERS':'WAITING'):'OFFLINE';
   ui.lanPing.textContent=net.ping?`${Math.round(net.ping)} ms`:'-- ms';
   if(ui.lanSnap)ui.lanSnap.textContent=netRemoteClient()?`${Math.round(net.snapshotHz)} state/s${net.stale?' · STALE':''}`:'HOST';
-  if(ui.lanFps)ui.lanFps.textContent=`${Math.round(net.renderFps)} fps`;
+  if(ui.lanFps){
+    ui.lanFps.textContent=`${Math.round(net.renderFps)} fps`;
+    const d=typeof renderDiagnostics!=='undefined'?renderDiagnostics:{pixelRatio:1,drawCalls:0,triangles:0,updateMs:0,renderMs:0};
+    ui.lanFps.title=`Rendering ${d.pixelRatio.toFixed(2)}x · ${d.drawCalls} draw calls · ${d.triangles} triangles · JS simulation ${d.updateMs.toFixed(1)} ms · render submission ${d.renderMs.toFixed(1)} ms (excludes GPU time) · action ACK ${Math.round(net.lastActionLatency)} ms · ${net.inputRetries} retries`;
+  }
   ui.lanStatus.classList.toggle('stale',!!net.stale);
   if(ui.menuNetworkText){ui.menuNetworkText.textContent=net.connected?(net.peerConnected?'LAN · 2 PLAYERS':'LAN · ONLINE'):'LAN · OFFLINE';ui.menuNetworkText.closest('.menu-network-chip')?.classList.toggle('online',!!net.connected);}
   if(ui.menuLobbyRole)ui.menuLobbyRole.textContent=net.role==='p1'?'PLAYER 1 · HOST':net.role==='p2'?'PLAYER 2 · OBI-WAN':net.role==='spectator'?'SPECTATOR':'CONNECTING';
@@ -1007,11 +1055,11 @@ function connectLAN(){
   if(!['p1','p2','spectator'].includes(requested))requested='spectator';net.requestedRole=requested;
   try{net.ws=new WebSocket(`${proto}://${location.host}/ws?role=${encodeURIComponent(requested)}`);}catch{return;}
   net.ws.addEventListener('open',()=>{net.connected=true;setLANStatus();net.pingSent=performance.now();netSend({type:'ping',t:net.pingSent});});
-  net.ws.addEventListener('close',()=>{net.connected=false;net.peerConnected=false;net.snapshots.length=0;resetP2Prediction();net.stale=true;setLANStatus();toast('LAN DISCONNECTED','#ff8c7a','RESTART SERVER / REFRESH');});
+  net.ws.addEventListener('close',()=>{net.pendingActions.clear();net.connected=false;net.peerConnected=false;net.snapshots.length=0;resetP2Prediction();net.stale=true;setLANStatus();toast('LAN DISCONNECTED','#ff8c7a','RESTART SERVER / REFRESH');});
   net.ws.addEventListener('message',ev=>{
     let msg;try{msg=JSON.parse(ev.data);}catch{return;}
     if(msg.type==='hello'){net.role=msg.role;net.id=msg.id;if(net.role==='p2')showMenuPanel('multiplayer');if(net.role!==net.requestedRole&&net.requestedRole!=='spectator')toast('LAN ROLE BUSY','#ffb07a',`${net.requestedRole.toUpperCase()} ALREADY CONNECTED · SPECTATING`);setLANStatus();if(PAD.connected)updateControllerUI(getActiveGamepad());}
-    else if(msg.type==='lobby'){net.peerConnected=!!msg.p2;setLANStatus();if(netHost()&&net.peerConnected)sendArenaSettings();if(multiplayerActive()&&game.active)netSend({type:'match',action:'start'});}
+    else if(msg.type==='lobby'){const hadPeer=net.peerConnected;net.peerConnected=!!msg.p2;if(netHost()&&!hadPeer&&net.peerConnected)net.recentRemoteActions.clear();setLANStatus();if(netHost()&&net.peerConnected)sendArenaSettings();if(multiplayerActive()&&game.active)netSend({type:'match',action:'start'});}
     else if(msg.type==='remote_input'&&netHost())receiveRemoteInput(msg.input||{});
     else if(msg.type==='snapshot'&&netRemoteClient()){receiveNetworkSnapshot(msg);if(!game.active)startRemoteGame();}
     else if(msg.type==='match'&&netRemoteClient()){if(msg.action==='start')startRemoteGame();else if(msg.action==='reset')resetRemoteGame();else if(msg.action==='menu')returnRemoteToMenu();}
@@ -1024,6 +1072,10 @@ function connectLAN(){
       else if(msg.event?.kind==='ascension_fx')playAscensionScreenFx(String(msg.event.side||'player')==='enemy');
       else if(msg.event?.kind==='ascendant_special_fx')playRemoteAscendantSpecialFx(String(msg.event.move||''),!!msg.event.isEnemy,!!msg.event.lethal);
       else if(msg.event?.kind==='cinematic_cue')cinematicCue(String(msg.event.text||''),String(msg.event.sub||''),String(msg.event.color||'#fff'),Number(msg.event.duration||720),false);
+    }
+    else if(msg.type==='input_ack'&&net.role==='p2'){
+      const id=Number(msg.actionId)||0,entry=net.pendingActions.get(id);
+      if(entry){net.lastActionLatency=performance.now()-entry.started;net.pendingActions.delete(id);net.lastInputAck=id;}
     }
     else if(msg.type==='pong'){net.ping=Math.max(0,performance.now()-Number(msg.t||performance.now()));setLANStatus();}
     else if(msg.type==='host_left'){toast('HOST LEFT','#ff8c7a','REFRESH TO CREATE A NEW ROOM');game.paused=true;}
@@ -1058,33 +1110,65 @@ function updateRemoteManualInput(mx,my,now=performance.now()){
 }
 function receiveRemoteInput(inp){
   const now=performance.now(),oldLmb=net.remote.lmb;
+  // Ack commands independently from movement. A retransmitted command must
+  // NEVER execute twice, even if a delayed ACK causes P2 to resend it.
+  const commandId=Number(inp.actionId)||0;
+  let newCommand=true;
+  if(commandId>0&&netHost()){
+    newCommand=!net.recentRemoteActions.has(commandId);
+    if(newCommand){
+      net.recentRemoteActions.add(commandId);
+      if(net.recentRemoteActions.size>96){
+        const oldest=net.recentRemoteActions.values().next().value;
+        net.recentRemoteActions.delete(oldest);
+      }
+    }
+    netSend({type:'input_ack',actionId:commandId});
+  }
   const mx=clamp(Number(inp.mx)||0,-1,1),my=clamp(Number(inp.my)||0,-1,1);updateRemoteManualInput(mx,my,now);net.remote.mx=mx;net.remote.my=my;
   if(Array.isArray(inp.viewQ)&&inp.viewQ.length===4&&inp.viewQ.every(Number.isFinite))net.remote.viewQ=inp.viewQ.slice(0,4);
   net.remote.lmb=!!inp.lmb;net.remote.rmb=!!inp.rmb;net.remote.moveX=clamp(Number(inp.moveX)||0,-1,1);net.remote.moveY=clamp(Number(inp.moveY)||0,-1,1);net.remote.keys=new Set(Array.isArray(inp.keys)?inp.keys:[]);
   if(net.remote.lmb&&!oldLmb)beginRemoteManualSaber(now);else if(!net.remote.lmb&&oldLmb)stopRemoteManualSaber(false);
   net.remote.lastLmb=net.remote.lmb;
-  if(inp.action)handleRemoteAction(inp.action);
+  if(inp.action&&newCommand)handleRemoteAction(inp.action);
 }
-function sendP2Input(action=''){
+function sendP2Input(action='',retryId=0){
   if(!localObiWanControls()||(net.role==='p2'&&!net.connected))return;
-  // P2 keyboard, controller and touchscreen actions all share this input path.
-  if(action==='e'&&!game.enemyAscended)holdLeapCamera(1080);
-  net.lastInputSend=performance.now();net.inputDirty=false;net.lastInputHeartbeat=net.lastInputSend;
+  if(action==='e'&&!retryId&&!game.enemyAscended)holdLeapCamera(1080);
+  const now=performance.now(),solo=soloAsObiWan();
+  // Never accumulate an unbounded queue of stale aim/movement packets behind
+  // a critical dodge/parry input. Only the newest continuous state is useful.
+  if(!solo&&!action&&(net.ws?.bufferedAmount||0)>16384){net.inputDirty=true;return;}
+  net.lastInputSend=now;net.inputDirty=false;net.lastInputHeartbeat=now;
   const q=camera.quaternion;
   const msg={mx:net.local.mx,my:net.local.my,lmb:net.local.lmb,rmb:net.local.rmb,moveX:net.local.moveX,moveY:net.local.moveY,keys:[...net.local.keys],viewQ:[q.x,q.y,q.z,q.w],action};
-  if(soloAsObiWan())receiveRemoteInput(msg);else netSend({type:'input',seq:++net.seq,input:msg});
+  if(!solo&&action){
+    net.pendingActions??=new Map();net.nextActionId??=0;
+    const id=retryId||(++net.nextActionId);
+    msg.actionId=id;
+    if(!retryId)net.pendingActions.set(id,{action,started:now,lastSent:now,attempts:1});
+    else {const pending=net.pendingActions.get(id);if(pending){pending.lastSent=now;pending.attempts++;net.inputRetries++;}}
+  }
+  if(solo)receiveRemoteInput(msg);else netSend({type:'input',seq:++net.seq,input:msg});
 }
 function markP2InputDirty(){if(localObiWanControls())net.inputDirty=true;}
 function flushP2Input(now=performance.now()){
   if(!localObiWanControls()||(net.role==='p2'&&!net.connected))return;
-  if((net.inputDirty&&now-net.lastInputSend>=14)||now-net.lastInputHeartbeat>=100)sendP2Input();
+  // High-priority command retry; deduplicated and ACK'd by the host.
+  if(net.role==='p2')for(const [id,pending] of net.pendingActions){
+    if(now-pending.started>1250||pending.attempts>7){net.pendingActions.delete(id);continue;}
+    if(now-pending.lastSent>=135){sendP2Input(pending.action,id);break;}
+  }
+  // 30 Hz cap for continuous inputs; immediate event actions and button
+  // releases still send synchronously from their own handlers.
+  if((net.inputDirty&&now-net.lastInputSend>=33)||now-net.lastInputHeartbeat>=160)sendP2Input();
 }
 function startRemoteGame(){
   if(!netRemoteClient())return;net.mode='multiplayer';net.stale=false;
   ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;ui.pauseBtn.style.display='none';
   if(net.role==='p2'){ui.moveName.textContent='OBI-WAN CONTROL';ui.roundLabel.textContent='LAN PLAYER 2';toast('PLAYER 2','#ffd0bd','OBI-WAN KENOBI');}
 }
-function resetRemoteGame(){net.snapshots.length=0;net.targetSnapshot=null;net.lastSnapshotAt=0;net.lastSnapshotSeq=0;resetP2Prediction();net.local.moveX=0;net.local.moveY=0;game.over=false;game.execution=false;ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}if(net.role==='p2')toast('DUEL RESET','#d9f4ff','WAIT FOR HOST STATE');}
+function resetRemoteGame(){net.pendingActions.clear();net.snapshots.length=0;net.targetSnapshot=null;net.lastSnapshotAt=0;net.lastSnapshotSeq=0;resetP2Prediction();net.local.moveX=0;net.local.moveY=0;game.over=false;game.execution=false;ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}if(net.role==='p2')toast('DUEL RESET','#d9f4ff','WAIT FOR HOST STATE');}
 function receiveNetworkSnapshot(msg){
   const snap=msg?.snapshot;if(!snap)return;const recv=performance.now(),seq=Number(msg.seq||0);
   if(seq&&seq<=net.lastSnapshotSeq)return;if(seq)net.lastSnapshotSeq=seq;
@@ -1556,7 +1640,10 @@ function animateSpecialCounterChoreography(defender,attacker,mode,now,kind){
 }
 function trySpecialReaction(isEnemy,mode,now=performance.now()){
   const sc=game.specialCounter;
-  if(!sc||sc.countered||!game.assaultActive||game.execution||game.over||now<sc.from||now>sc.until)return false;
+  // Short LAN-only grace compensates for the P2 -> host network/frame boundary.
+  // It does not grant an extra counter window to AI or local single player.
+  const networkGrace=isEnemy&&multiplayerActive()?95:0;
+  if(!sc||sc.countered||!game.assaultActive||game.execution||game.over||now<sc.from||now>sc.until+networkGrace)return false;
   if(isEnemy?!(sc.owner==='player'||sc.owner==='ascendant-player-special'):!(sc.owner==='enemy'||sc.owner==='ascendant-enemy-special'))return false;
   const defender=isEnemy?obiwan:anakin,attacker=isEnemy?anakin:obiwan;
   if(defender.ragdoll.active)return false;
@@ -3973,25 +4060,54 @@ function showMenuPanel(name){
 // Menu handlers are bound by index.html before the WebGL module loads.
 let renderPerfBoostApplied=false,renderPerfRatioApplied=0,renderPerfRemoteDirect=false;
 const perfGovernor={scale:1,lowFor:0,highFor:0,lastSample:performance.now()};
+// Render instrumentation measures main-thread time, not actual GPU duration.
+const renderDiagnostics={pixelRatio:1,drawCalls:0,triangles:0,updateMs:0,renderMs:0};
+// Open ?role=p2&profile=1 to compare rendering and input traffic on the laptop.
+// CPU timings are measured; renderer submission time is NOT GPU execution time.
+const showPerformanceProfile=new URLSearchParams(location.search).has('profile');
+const performanceOverlay=showPerformanceProfile?document.createElement('pre'):null;
+if(performanceOverlay){
+  performanceOverlay.style.cssText='position:absolute;right:10px;top:54px;z-index:20;pointer-events:none;background:rgba(0,0,0,.78);color:#e5f2ff;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:8px;font:11px/1.4 monospace;white-space:pre;max-width:330px';
+  document.body.appendChild(performanceOverlay);
+}
+function updatePerformanceOverlay(){
+  if(!performanceOverlay)return;
+  const d=renderDiagnostics;
+  performanceOverlay.textContent=`FPS: ${Math.round(net.renderFps)} | mode: ${game.quality}\nRender scale: ${d.pixelRatio.toFixed(2)}x | ${innerWidth}x${innerHeight}\nDraw calls: ${d.drawCalls} | tris: ${d.triangles}\nJS update: ${d.updateMs.toFixed(2)} ms | render submit: ${d.renderMs.toFixed(2)} ms\nSnapshot: ${net.snapshotHz.toFixed(1)} Hz | ping: ${net.ping.toFixed(0)} ms\nAction ACK: ${net.lastActionLatency.toFixed(0)} ms | retries: ${net.inputRetries}\nBatched arena: ${staticBatchStats.removed} meshes -> ${staticBatchStats.combined} draws\nGPU timing not measured`;
+}
+const shadowRefresh={last:0};
 function renderPixelRatio(boosted=false){
-  const base=game.quality==='cinematic'?2.0:1.25,cap=boosted?(game.quality==='cinematic'?1.25:1.0):base;
+  // Preserve the previous preset's full resolution when the machine has
+  // headroom. Adaptive resolution now ALSO works in Cinematic mode.
+  const base=game.quality==='cinematic'?2.0:1.25;
+  const cap=boosted?(game.quality==='cinematic'?1.25:1.0):base;
   const clientBudget=net.role==='p2'&&game.quality==='performance'?.9:cap;
-  return Math.max(.55,Math.min(devicePixelRatio,cap,clientBudget)*perfGovernor.scale);
+  return Math.max(.50,Math.min(devicePixelRatio,cap,clientBudget)*perfGovernor.scale);
 }
 function useDirectRemoteRendering(){return net.role==='p2'&&game.quality==='performance';}
 function updateFrameBudget(now){
-  // Hysteresis prevents framebuffer resize thrashing when FPS hovers near a threshold.
-  // Frame count is local; no network metrics are incorrectly interpreted as GPU FPS.
-  const elapsed=Math.max(0,(now-perfGovernor.lastSample)/1000);perfGovernor.lastSample=now;
-  if(!game.active||game.paused||net.role!=='p2'||game.quality!=='performance'){
+  const elapsed=Math.max(0,Math.min(.25,(now-perfGovernor.lastSample)/1000));perfGovernor.lastSample=now;
+  if(!game.active||game.paused||(net.role!=='p2'&&net.role!=='spectator')){
     perfGovernor.lowFor=perfGovernor.highFor=0;return;
   }
   const fps=net.renderFps;
-  if(fps>0&&fps<43){perfGovernor.lowFor+=elapsed;perfGovernor.highFor=0;}
-  else if(fps>57){perfGovernor.highFor+=elapsed;perfGovernor.lowFor=0;}
-  else{perfGovernor.lowFor=Math.max(0,perfGovernor.lowFor-elapsed);perfGovernor.highFor=0;}
-  if(perfGovernor.lowFor>=2){perfGovernor.scale=Math.max(.65,Math.round((perfGovernor.scale-.10)*100)/100);perfGovernor.lowFor=0;}
-  if(perfGovernor.highFor>=8){perfGovernor.scale=Math.min(1,Math.round((perfGovernor.scale+.05)*100)/100);perfGovernor.highFor=0;}
+  // High-quality settings remain unchanged at healthy FPS. Downscale only
+  // after a sustained deficit, and recover slowly to prevent GPU reallocs.
+  if(fps>0&&fps<40){perfGovernor.lowFor+=elapsed;perfGovernor.highFor=0;}
+  else if(fps>55){perfGovernor.highFor+=elapsed;perfGovernor.lowFor=0;}
+  else{perfGovernor.lowFor=Math.max(0,perfGovernor.lowFor-elapsed*.5);perfGovernor.highFor=0;}
+  if(perfGovernor.lowFor>=2.5){
+    perfGovernor.scale=Math.max(.55,Math.round((perfGovernor.scale-.08)*100)/100);perfGovernor.lowFor=0;
+  }
+  if(perfGovernor.highFor>=9){
+    perfGovernor.scale=Math.min(1,Math.round((perfGovernor.scale+.04)*100)/100);perfGovernor.highFor=0;
+  }
+}
+function refreshShadowAtlas(now){
+  // Preserve the original 4096 x 4096 shadow quality; limit the expensive
+  // shadow redraw to 24 Hz (Cinematic) or 18 Hz (Performance).
+  const interval=game.quality==='cinematic'?42:55;
+  if(now-shadowRefresh.last>=interval){renderer.shadowMap.needsUpdate=true;shadowRefresh.last=now;}
 }
 let postProcessingFailed=false;
 function applyRenderPipeline(boosted=false,force=false){
@@ -4010,9 +4126,9 @@ function applyRenderPipeline(boosted=false,force=false){
       bloom.strength=game.quality==='cinematic'?.92:.62;
       bloom.radius=game.quality==='cinematic'?(boosted?.22:.30):(boosted?.13:.18);
       composer.setSize(innerWidth,innerHeight);
-      ssao.setSize?.(innerWidth,innerHeight);
     }
     renderPerfBoostApplied=boosted;renderPerfRatioApplied=ratio;renderPerfRemoteDirect=direct;
+    if(typeof renderDiagnostics!=='undefined')renderDiagnostics.pixelRatio=ratio;
   }catch(err){
     // Broken shader/framebuffer allocation must not crash the UI or the input loop.
     postProcessingFailed=true;
@@ -4167,7 +4283,7 @@ addEventListener('keydown',e=>{
     net.local.keys.add(e.code);
     if(!e.repeat){
       if(e.code==='KeyQ')sendP2Input('q');else if(e.code==='KeyE')sendP2Input('e');else if(e.code==='KeyX')sendP2Input('x');else if(e.code==='KeyV')sendP2Input('v');else if(e.code==='KeyF')sendP2Input('f');else if(e.code==='ShiftLeft'||e.code==='ShiftRight')sendP2Input('dodge');else sendP2Input();
-    }else sendP2Input();
+    }else markP2InputDirty();
     return;
   }
   if(net.role==='spectator')return;
@@ -4331,15 +4447,25 @@ function frame(now){
   if(fatalRenderError)return;
   try{
     const dt=Math.min(.035,(now-last)/1000);last=now;
+    renderer.info.reset();
     pollGamepad(now);flushP2Input(now);net.frameCount++;
     const fpsElapsed=now-net.frameWindowStart;
-    if(fpsElapsed>=500){net.renderFps=net.frameCount*1000/fpsElapsed;net.frameCount=0;net.frameWindowStart=now;setLANStatus();}
+    if(fpsElapsed>=500){net.renderFps=net.frameCount*1000/fpsElapsed;net.frameCount=0;net.frameWindowStart=now;setLANStatus();updatePerformanceOverlay();}
+    const updateBegin=performance.now();
     updateFrameBudget(now);updateRenderPerformance(now);tickPerformanceBeamFX(now);updateAtmosphere(dt,now);
     if(game.active)updateGame(dt,now);else{updateFX(dt);updateCamera(dt,now);}
     updateTrails();
+    refreshShadowAtlas(now);
+    const renderBegin=performance.now();
     if(postProcessingFailed||useDirectRemoteRendering()){renderer.render(scene,camera);}else{
       try{composer.render();}catch(err){postProcessingFailed=true;console.warn('Composer failed; falling back to WebGLRenderer.',err);renderer.render(scene,camera);}
     }
+    const frameEnd=performance.now();
+    // Exponential average prevents instrumentation itself from allocating.
+    renderDiagnostics.updateMs=renderDiagnostics.updateMs*.9+(renderBegin-updateBegin)*.1;
+    renderDiagnostics.renderMs=renderDiagnostics.renderMs*.9+(frameEnd-renderBegin)*.1;
+    renderDiagnostics.drawCalls=renderer.info.render.calls;
+    renderDiagnostics.triangles=renderer.info.render.triangles;
   }catch(err){
     fatalRenderError=true;console.error('Fatal game renderer error',err);
     window.MustafarMenu?.fail(err?.message||String(err));
