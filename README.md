@@ -1,3 +1,23 @@
+## v1.66 — Moving Cinematic Camera, Vader TIE Escape and Combat Flow
+
+**Camera (all X attacks and special cinematics):** Camera positions and targets are now relative to the *live midpoint* between the fighters, rather than the midpoint at the moment the move started. During a dash, lunge, knockback or ragdoll, the camera follows the choreography on every rendered frame. The aim stays close to the two fighters' centre, with additional framing distance and a wider FOV when they separate. The camera keeps the previously established 180° axis until the cinematic ends, after which control returns to the gameplay camera. X attacks use a wider initial shot for legibility.
+
+**Djem So/Vader X:** Approach time now accounts for actual distance; damage beats do not occur while Anakin is still closing the gap. Removed the confusing full-body mid-combo spin and replaced it with a compact, legible pivot. Distinct RANGE CLOSE, CROSS-CUT and FINAL CLEAVE cues communicate the attack sequence. Shorter hit-stop and recovery allow faster chaining of ordinary moves.
+
+**Obi-Wan's X:** Reduced excessive mid-combo victim knockback so the riposte and final overhead swing remain near the defender rather than striking empty space. Added clear SORESU COUNTER and FINAL RIPOSTE cues.
+
+**Death Star Protocol:** Before the strike, Vader runs to and boards a low-polygon TIE fighter. The camera follows its launch and the sequence confirms that Vader has cleared the planet before the green Death Star superlaser activates. The green beam and flash are also present on the LAN client; the host remains authoritative for camera choreography. The previously introduced batched FX and adaptive cinematic rendering are retained. The finale remains long and dramatic. The opponent's final-bar ≤45% HP restriction remains unchanged.
+
+**Player-specific failure messages:** Failed Eclipse Judgment input is delivered only to Obi-Wan's (P2) client in LAN. An AI-controlled Obi-Wan's failed input no longer appears on Anakin's single-player HUD. Anakin's failed Death Star input remains local to P1. Global cinematic cues continue to be displayed to both players.
+
+**Preserved:** Three health bars and per-combo damage gates, 11-second normal X cooldown, fast ragdoll recovery and chance of physics-conditioned dash ragdoll, 20-second reusable Ascendant with 40-second cooldown and disabled super tiles.
+
+**Tests:** Run `npm test` for the 14 HUD, five prior combat/camera and seven new camera-follow/privacy/Death Star/flow checks. These are isolated and source-based tests; visually validate the movement, GPU FPS and LAN sync on two gaming PCs before treating the release as fully playtested.
+
+**Install:** Extract v1.66 into a new directory, launch `START_LAN_GAME.bat`, and hard-refresh both game browsers (Ctrl+F5). Don't mix code from old versions. Three.js and anime.js are loaded from internet CDNs.
+
+---
+
 ## v1.65 — Stable X cameras, combat pacing and reusable Ascendant
 
 - **Camera director:** fixed the cinematic 180-degree action axis at attack start rather than recalculating it while fighters spin/cross. X specials enter with a stable side-on cut instead of a disorienting tracking sweep. All remaining camera tweens are cancelled when a cinematic ends. Existing authored attack choreography and long superweapon finishers are preserved.

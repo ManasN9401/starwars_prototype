@@ -1,11 +1,11 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.65.0",
+  "version": "1.66.0",
   "private": true,
-  "description": "LAN and single-player lightsaber duel with fixed X cameras, 11-second specials, fast ragdoll recovery, dash stumbles, visible super locks and reusable 20-second Ascendant.",
+  "description": "Tracked X choreography camera, green Death Star strike with TIE evacuation, private feedback and fluid combo transitions.",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs"
+    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs"
   }
 }
