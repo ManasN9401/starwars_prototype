@@ -916,3 +916,13 @@ body.enemy-ascendant.net-p2 .ultimate-center{filter:drop-shadow(0 0 18px rgba(25
 /* v1.63: independently functioning menu and nonblocking boot-error message. */
 .menu-boot-status:not([hidden]) { display:block; margin:10px 16px 16px; padding:12px 14px; border:1px solid rgba(255,160,120,.55); border-radius:9px; background:rgba(47,15,12,.90); color:#ffdecd; font:600 12px/1.55 system-ui,sans-serif; overflow-wrap:anywhere; }
 .menu-boot-status[hidden] { display:none !important; }
+
+/* v1.65: true disabled state for final-bar instant-win supers, overriding
+   .right-combat-hud's generic opacity:1!important rule. */
+.right-combat-hud .ability-tile.locked {
+  opacity:.33!important; filter:grayscale(1) brightness(.62)!important;
+}
+.right-combat-hud .ability-tile.locked .ability-icon {
+  border-color:rgba(130,140,148,.22)!important; box-shadow:none!important;
+}
+.right-combat-hud .ability-tile.locked .cooldown-text {color:#a8adb2!important;}

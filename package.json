@@ -1,11 +1,11 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.64.0",
+  "version": "1.65.0",
   "private": true,
-  "description": "LAN and single-player lightsaber duel with corrected HUD startup order and regression-tested ascension UI, fail-safe menu, health stocks and cinematic superweapons.",
+  "description": "LAN and single-player lightsaber duel with fixed X cameras, 11-second specials, fast ragdoll recovery, dash stumbles, visible super locks and reusable 20-second Ascendant.",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/smoke-hud.cjs"
+    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs"
   }
 }

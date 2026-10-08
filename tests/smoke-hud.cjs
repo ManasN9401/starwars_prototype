@@ -37,7 +37,7 @@ function runCase(description,role,overrides,expected){
   const nodes={};const ui=new Proxy({}, {get(_t,k){return nodes[k]??(nodes[k]=node());}});
   const game=Object.assign(makeGame(),overrides);
   const net={role,local:{rmb:false,lmb:false,keys:new Set()}};
-  const ctx={ui,game,net,anakin:{ragdoll:{active:false}},obiwan:{ragdoll:{active:false}},
+  const ctx={X_SPECIAL_COOLDOWN_MS:11000,ui,game,net,anakin:{ragdoll:{active:false},root:{position:{distanceTo:()=>3}}},obiwan:{ragdoll:{active:false},root:{position:{distanceTo:()=>3}}},
     performance:{now:()=>10000},Math,
     clamp:(x,lo,hi)=>Math.max(lo,Math.min(hi,x)),
     renderHealthStack:()=>{},toast:()=>{},
@@ -60,4 +60,8 @@ runCase('P1 ascended, target final bar at 45 HP','p1',{playerAscended:true,enemy
 runCase('P2 ascended, target final bar at 45 HP','p2',{enemyAscended:true,playerHealthBars:1,playerHp:45},{locked:false,status:'READY'});
 runCase('P1 ascended, target final bar transition pending','p1',{playerAscended:true,enemyHealthBars:1,enemyHp:25,enemyHealthGatePending:true},{locked:true,status:'LOCKED'});
 runCase('P2 ascended, target final bar transition pending','p2',{enemyAscended:true,playerHealthBars:1,playerHp:25,playerHealthGatePending:true},{locked:true,status:'LOCKED'});
+runCase('P1 ascended, target vulnerable but not enough Force','p1',{playerAscended:true,enemyHealthBars:1,enemyHp:20,force:30},{locked:true,status:'FORCE'});
+runCase('P2 ascended, target vulnerable but not enough Force','p2',{enemyAscended:true,playerHealthBars:1,playerHp:20,enemyForce:30},{locked:true,status:'FORCE'});
+runCase('P1 ascended, target vulnerable, super on cooldown','p1',{playerAscended:true,enemyHealthBars:1,enemyHp:20,cooldowns:{q:0,e:0,x:14000}},{locked:true,status:'4.0'});
+runCase('P2 ascended, target vulnerable, super on cooldown','p2',{enemyAscended:true,playerHealthBars:1,playerHp:20,cooldowns:{q:0,e:0,x:14000}},{locked:true,status:'4.0'});
 console.log(`SUCCESS: ${passed} production HUD cases passed.`);

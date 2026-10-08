@@ -1,3 +1,18 @@
+## v1.65 — Stable X cameras, combat pacing and reusable Ascendant
+
+- **Camera director:** fixed the cinematic 180-degree action axis at attack start rather than recalculating it while fighters spin/cross. X specials enter with a stable side-on cut instead of a disorienting tracking sweep. All remaining camera tweens are cancelled when a cinematic ends. Existing authored attack choreography and long superweapon finishers are preserved.
+- **11-second X cooldown** for Anakin/Darth Vader and Obi-Wan/Darth Kenobi's regular X special combos, for LAN host and AI. The in-game local cooldown HUD uses the same duration.
+- **Faster ragdoll recovery:** ordinary knockdowns recover after ~68% of the previous floor delay, with a 1.02–1.10-second get-up pose instead of 1.58–1.68 seconds. Lava deaths and execution ragdolls remain unrecoverable.
+- **Dash stumbles:** both human players can rarely tumble on a dodge/dash when off-balance, dodging sideways or bumping into a boundary. The chance increases with instability/blocked distance and has an anti-repeat timer. The ragdoll uses the normal physics and quick recovery, not arbitrary mid-air teleportation.
+- **Locked superweapons:** Death Star Protocol and Eclipse Judgment now visibly grey out with a stronger CSS rule whenever unusable (before final stock at 45%, insufficient Force, range, cooldown, or active cinematic). The rules preventing premature execution remain authoritative server-side.
+- **Reusable Ascendant:** lasts 20 seconds once the awakening cinematic completes; after it ends, the fighter waits 40 seconds before another use. During that wait the meter refills and is primed when the cooldown ends. The first-health-stock and transformed-form prerequisites remain. Timers replicate to LAN player 2. Expiry waits for an ongoing attack cinematic/finisher to finish to avoid interrupting choreography.
+
+Run `npm test` for HUD, timed-ascension, camera-lock, and dash-fall regression checks. This is not a replacement for a two-PC WebGL playtest of the new camera framing.
+
+**Installation:** Extract into a fresh directory, launch `START_LAN_GAME.bat`, and refresh both browsers (Ctrl+F5). Do not mix files with v1.64.
+
+---
+
 ## v1.64 — Critical game boot fix
 
 Fixed the `Cannot access 'ascActive' before initialization` error that prevented v1.63 from starting combat even when launched correctly using `START_LAN_GAME.bat`.

@@ -109,7 +109,7 @@ server.listen(PORT,'0.0.0.0',()=>{
   for(const [name,group] of Object.entries(os.networkInterfaces()))for(const n of group||[])if(n.family==='IPv4'&&!n.internal)nets.push({name,address:n.address,score:scoreInterface(name,n.address)});
   nets.sort((a,b)=>b.score-a.score);
   const preferred=nets.find(n=>n.score>0)||nets[0];
-  console.log('\nDuel of Mustafar v1.64 — Startup HUD Fix');
+  console.log('\nDuel of Mustafar v1.65 — Camera and Combat Update');
   console.log(`HOST / Player 1: http://localhost:${PORT}/?role=p1`);
   if(preferred)console.log(`PLAYER 2 (preferred): http://${preferred.address}:${PORT}/?role=p2`);
   if(nets.length){
