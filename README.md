@@ -1,3 +1,16 @@
+# Duel of Mustafar Elite v1.62 — High-FPS Superweapons + Ascendant Timing
+
+- Reworked high-density cinematic FX for performance. Spark showers are now rendered as **one batched GPU point cloud per burst** instead of creating a separate mesh, geometry and material for every spark. This dramatically reduces draw calls and garbage collection during Death Star, Eclipse and large Force detonations.
+- Force shockwave rings now reuse a shared geometry instead of allocating/discarding a new torus geometry for every ring.
+- Added a temporary **superweapon render boost** during large orbital beams and heavy detonations. Animation/camera updates continue at full `requestAnimationFrame` frequency; only the expensive render-target pixel ratio is temporarily reduced and SSAO is paused during the peak FX window. Bloom remains active. Full selected quality is restored automatically as soon as the heavy effect ends.
+- Fixed the quality toggle so the `EffectComposer` render targets now actually follow the selected pixel ratio. Previously the renderer DPR changed but the post-processing composer could remain at its original high internal resolution, limiting the real performance benefit of Performance Quality.
+- Ascendant can now unlock once a fighter has **lost their first health bar**. If the fighter is already transformed when the first stock switches, the Ascendant meter is primed to 100; if they transform after that stock is already gone, the post-transform meter is primed immediately. Force, stamina, recovery and once-per-round checks still apply.
+- Removed the old `≤45% total health` Ascendant requirement and the mandatory 18-second transformed wait.
+- **Death Star Protocol** and **Eclipse Judgment** are now true execution superweapons: they are locked until the opponent is on the **final health bar at 45% HP or lower**. Using them earlier no longer spends Force/cooldown. Their HUD tiles explicitly show the final-45% requirement.
+- The long v1.61 choreography and camera direction are unchanged; the goal of this build is smoother playback rather than shortening the cinematics.
+
+---
+
 # Duel of Mustafar Elite v1.61 — Locked Cinematic Camera + Extended Finishers
 
 - Added a dedicated **cinematic camera director** for assaults, Ascendant abilities, transformations and executions. Gameplay camera updates are now suspended while an authored cinematic shot is active, so the normal duel camera can no longer fight the scripted camera on the same frame.
