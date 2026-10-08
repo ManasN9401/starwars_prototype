@@ -1,11 +1,11 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.70.0",
+  "version": "1.71.0",
   "private": true,
-  "description": "Obi-Wan choreography, LAN authoritative leap and snapshot sync, and P2 adaptive graphics performance.",
+  "description": "Reactive counters for X/Ascendant abilities and arm-loss Force-controlled saber with host-authoritative LAN state.",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs && node tests/smoke-v167.cjs && node tests/smoke-v168.cjs && node tests/smoke-v169.cjs && node tests/smoke-v170.cjs && node tests/lan-relay-v170.cjs"
+    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs && node tests/smoke-v167.cjs && node tests/smoke-v168.cjs && node tests/smoke-v169.cjs && node tests/smoke-v170.cjs && node tests/lan-relay-v170.cjs && node tests/smoke-v171.cjs"
   }
 }

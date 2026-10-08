@@ -1,3 +1,30 @@
+# Duel of Mustafar Elite v1.71 — Special Counters and Force-Wielded Lightsabers
+
+## New combat mechanic: react to X and non-finishing Ascendant attacks
+
+- **When the incoming special flashes its telegraph**, press **Shift** to dodge or tap **Space** to perfect-parry. This applies to Anakin and Obi-Wan, including LAN Player 2. The host determines which reaction succeeds; the remote client does not award itself immunity.
+- The normal **X special** has a short reaction window (~0.395 s, extended by the time needed for a long-range opening lunge). A successful dodge interrupts the entire combo. A successful perfect parry interrupts it and staggers the attacking fighter, leaving a chance to retaliate. The camera lock is released on either interruption.
+- **Non-finishing Ascendant specials** have a tighter initial reaction window (~0.285 s). A successful reaction avoids their scripted damage and knockdown. Guard-break penalties applied at the start of some moves are restored, minus the reaction cost. Their visual attack sequence finishes rather than cutting away abruptly.
+- **Costs:** dodge 12 stamina; perfect parry 18 stamina, subject to its normal parry cooldown. The attacker still spends the move's resource/cooldown, so these reactions reward good timing.
+- **Final-bar instant-win executions** (including Death Star Protocol and Eclipse Judgment) remain irreversible *once the fatal cinematic starts*. Keep outside the activation range or stop the opponent before their execution conditions are met. Fully interruptible supers would require redesigning their opening and execution commitment, which this patch deliberately does not attempt.
+- In single-player, Obi-Wan occasionally reacts to Anakin's ordinary X opener rather than invariably eating all four hits. On LAN, both players use the same authoritative counter rules.
+
+## New arm-loss mode: telekinetic saber
+
+- Losing both arms no longer permanently disables the lightsaber. The hilt detaches from the missing arm bones and floats in front of the fighter, allowing ordinary freeform saber combat while Force remains sufficient.
+- Maintaining the blade costs **24 Force per second**, offset by the character's usual regeneration. At **10 Force or lower**, the blade extinguishes, attacks/guards are disabled, and the hilt lowers towards the floor.
+- Once Force recovers to **38**, the hilt rises and the blade automatically reignites. Separate drop/recovery thresholds prevent rapid flickering around a single value.
+- The saber's attachment mode and depleted state are included in host snapshots. Player 2 respects the server-authored floating hilt position and does not overwrite it with ordinary hand-control poses.
+- Normal attacks, sword throws, regular health bars, the 20-second Ascendant state and its 40-second reuse cooldown remain in place.
+
+## Testing
+
+Run `npm test` to execute the full regression suite, including new tests for P1/P2 special reactions, reaction stamina/cooldown and camera cleanup, Ascendant counter penalties, Force drain, falling hilt, reignition, correct limb detachment and LAN state replication. These are code-level tests; a real two-PC rendered playtest is still necessary for final animation and network feel.
+
+**Installation:** Extract v1.71 into a new directory. Run `START_LAN_GAME.bat` and hard-refresh both browsers using Ctrl+F5.
+
+---
+
 # Duel of Mustafar Elite v1.70 — Obi-Wan Choreography, LAN Leap Parity and Frame-Time Fixes
 
 ## What changed since v1.69
