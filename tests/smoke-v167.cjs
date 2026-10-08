@@ -47,13 +47,14 @@ assert.equal(env.visible,true);assert.equal(stars.visible,false);assert.equal(sc
 console.log('PASS Planet annihilation removes entire Mustafar and restores it on reset');
 
 assert.match(src,/const starPositions=new Float32Array\(1200\*3\)/);
-assert.match(src,/tie\.scale\.setScalar\(2\.45\)/);
-assert.match(src,/boarding=source\.root\.position\.clone\(\)\.addScaledVector\(right,3\.15\)/);
-assert.match(src,/const boarding=source\.root\.position\.clone\(\)\.addScaledVector\(dsRight,3\.15\)/);
+assert.match(src,/tie\.scale\.setScalar\(1\.18\)/);
+assert.match(src,/new THREE\.ExtrudeGeometry\(panelShape/);
+assert.match(src,/boarding=source\.root\.position\.clone\(\)\.setY\(0\)/);
+assert.match(src,/const boarding=outbound\.multiplyScalar\(ARENA_RADIUS\+2\.25\)/);
 assert.match(pick('vaderAscendantDeathStar'),/setPlanetDestroyed\(true\)/);
 assert.match(pick('playRemoteAscendantSpecialFx'),/setPlanetDestroyed\(true\)/);
 assert.match(pick('resetDuel'),/setPlanetDestroyed\(false\)/);
-console.log('PASS Human-scale TIE and matching host/P2 Death Star aftermath');
+console.log('PASS Detailed TIE solar-panel geometry, offstage evacuation and host/P2 Death Star aftermath');
 
 const title={textContent:''},sub={textContent:'UNCHANGED'},cue={style:{setProperty(){}},querySelector(s){return s==='b'?title:sub;}};
 let animations=0;const anim=Object.assign(()=>{animations++;return{};},{remove(){}});

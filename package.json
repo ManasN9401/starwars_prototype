@@ -1,11 +1,11 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.67.0",
+  "version": "1.68.0",
   "private": true,
-  "description": "TIE-scale correction, full Mustafar annihilation, uncluttered choreography UI and over-target Force Leap with smooth camera tracking.",
+  "description": "Saber throw visibility, detailed 3/4-angle TIE evacuation, grounded-facing lock-on and interrupt-safe X camera.",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs && node tests/smoke-v167.cjs"
+    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs && node tests/smoke-v167.cjs && node tests/smoke-v168.cjs"
   }
 }

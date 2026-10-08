@@ -69,13 +69,15 @@ const sctx=extract(['ascendantFeedback'],{multiplayerActive:()=>false,remoteFeed
 vm.runInContext("ascendantFeedback(true,'ECLIPSE LOCKED')",sctx);
 console.log('PASS Failed AI ability does not appear in single-player host HUD');
 const death=pick('vaderAscendantDeathStar');
-const times=[['board',"cinematicCue('BOARDING'",1120],['liftoff',"cinematicCue('LIFTOFF'",1740],['escape',"cinematicCue('ESCAPE CONFIRMED'",3380],['beam',"cinematicCue('ORBITAL STRIKE'",5150],['impact',"cinematicCue('ZERO HOUR'",6560]];
+const times=[['leap',"cinematicCue('FORCE LEAP'",1010],['liftoff',"cinematicCue('LIFTOFF'",1920],['escape',"cinematicCue('ESCAPE CONFIRMED'",3380],['beam',"cinematicCue('ORBITAL STRIKE'",5150],['impact',"cinematicCue('ZERO HOUR'",6560]];
 for(const [name,marker,t] of times){assert(death.includes(marker),'Missing '+name);assert(death.includes('},'+t+');'),'Unexpected stage timing '+name);}
 assert.match(death,/spawnOrbitalBeam\(center,0x45ff4d,2850,2\.05\)/);
 assert.match(src,/function makeVaderEvacuationTIE\(/);
 const remote=pick('playRemoteAscendantSpecialFx');assert.match(remote,/spawnOrbitalBeam\(arenaPoint,0x45ff4d/);
 assert.match(remote,/launchVaderEvacuationTIE\(tie/);
-console.log('PASS Evacuation precedes orbital strike; green laser present on host and remote');
+assert.match(death,/const boarding=outbound\.multiplyScalar\(ARENA_RADIUS\+2\.25\)/);
+assert.match(death,/keyframes:\[/);
+console.log('PASS Off-arena TIE Force Leap and liftoff precede green orbital strike on host and remote');
 assert.match(src,/game\.playerRecoveryEnd-190/);assert.match(src,/game\.enemyRecoveryEnd-175/);
 assert.match(src,/hitStop\(30\+index\*5/);
 console.log('PASS Faster ordinary attack chaining and less hit-stop');

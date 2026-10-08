@@ -1,3 +1,20 @@
+# Duel of Mustafar Elite v1.68 — Animation and X-camera fixes
+
+Changes since v1.67:
+
+- **No more doubled saber during Saber Reaper:** a dedicated in-flight weapon state hides the hilt, blade, glow and saber trail in the fighter’s hand while the projectile is out, and restores them after the return. The state is included in LAN snapshots and remote special effects.
+- **Vader TIE evacuation:** the craft now uses angular/octagonal solar panels, panel framing, pylons, engines and a more readable cockpit. It waits outside the arena boundary. Vader Force-leaps across to it and disappears only upon boarding. Both boarding and flight are filmed from a three-quarter angle, with the camera following the leap and escaping craft; the green Death Star beam and starfield aftermath remain unchanged.
+- **Facing while ragdolled:** the upright fighter continues tracking the downed opponent instead of looking away. Settled/getting-up fighters turn subtly toward the opponent; airborne physics remain unrestricted.
+- **X camera cancellation:** both players’ X-special delayed attack beats are tied to a specific attack instance, so interruption cancels pending choreography. Knockdown or transformation of the attacker now releases the cinematic camera. A per-frame watchdog releases any stale camera lock, and the normal camera recentres quickly but smoothly.
+
+**Preserved:** 3 health stocks with combo damage gates, 11-second X cooldown, first-stock Ascendant unlocking, reusable 20-second Ascendant with 40-second cooldown, final-bar 45% instant-win unlock, fast ragdoll recovery and conditional dash tumbles, Force Leap crossing, Death Star’s green superlaser and full planet destruction.
+
+**Validation:** Run `npm test` to execute prior gameplay regressions plus five new tests for saber state, LAN replication, downed-target facing, X cancellation and TIE storyboard. JavaScript syntax, LAN server and ZIP integrity are checked in packaging. This does not substitute for GPU-rendered / two-player visual playtesting.
+
+**Install:** Extract v1.68 to a new directory and launch `START_LAN_GAME.bat`. Open the displayed URL, rather than opening `index.html` directly, and refresh both clients using Ctrl+F5.
+
+---
+
 # Duel of Mustafar Elite v1.67 — Death Star Void, TIE Scale & Force Leap
 
 Improvements over v1.66:
