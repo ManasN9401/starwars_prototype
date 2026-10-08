@@ -1,3 +1,18 @@
+## v1.64 — Critical game boot fix
+
+Fixed the `Cannot access 'ascActive' before initialization` error that prevented v1.63 from starting combat even when launched correctly using `START_LAN_GAME.bat`.
+
+- `updateHUD()` now declares the Ascendant status before checking whether its final-stock X ability is locked. This avoids the JavaScript temporal dead zone during the initial `resetDuel()` call.
+- Both fighters retain their three health bars, first-bar Ascendant unlocking, and the final-bar ≤45% instant-win finisher gate.
+- Added `npm test` with ten isolated regression cases covering player 1 and player 2 at initial boot, Ascendant locking/unlocking, and health-bar transitions.
+- Corrected startup version labels in the launcher and server.
+
+**Installation:** Extract v1.64 to a *new folder*, then launch `START_LAN_GAME.bat` in that folder. Don't run the old v1.63 launcher from an older directory. A browser refresh is recommended.
+
+**Verification note:** The JavaScript syntax and extracted production `updateHUD()` function have been tested. Live GPU rendering and CDN imports require verification in an internet-enabled browser.
+
+---
+
 # v1.63 — Menu startup reliability fix
 
 **Fixes v1.62's unresponsive main menu:** The menu's navigation logic loads as ordinary JavaScript before the 3D engine's module imports. It no longer depends on Three.js, WebGL, the compositor, or CDN availability. We also removed the forced compositor resize from `resetDuel()`, added guarded composer/render-fallback logic, and added a visible message if game code fails to load.

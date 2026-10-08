@@ -411,7 +411,7 @@
       gameReady=false;
       bootFailed=true;
       status.hidden=false;
-      status.textContent='GAME INITIALISATION FAILED — The menu still works, but combat cannot start yet. Use START_LAN_GAME.bat (not index.html directly), allow CDN scripts, and ensure hardware-accelerated WebGL is available. '+(message?'Details: '+String(message).slice(0,160):'');
+      status.textContent='GAME INITIALISATION FAILED — The menu still works, but combat cannot start yet. '+(message?'Details: '+String(message).slice(0,220):'Check the developer console for the exact cause.');
       status.classList.add('error');
     }
     window.MustafarMenu = {
