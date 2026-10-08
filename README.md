@@ -1,3 +1,19 @@
+# Duel of Mustafar Elite v1.69 — Single-player AI strikes and correct portraits
+
+Updates since v1.68:
+
+- **AI ordinary attacks:** Obi-Wan closes to an effective saber distance before beginning strikes, advances into contact during wind-up instead of after the hit window, and favours the reaching thrust at longer distances. He attacks more consistently instead of circling outside reach.
+- **Collision accuracy:** A deliberately narrow and single-player-only allowance helps an authored normal strike connect when the physical saber barely misses a hit collider at close range. It requires the opponent to be directly in front during the middle of a valid strike, and does not apply outside reach, behind Obi-Wan, during an invalid window, or to human/LAN attacks. Guard/invulnerability and three-stock damage gates remain in effect.
+- **Correct portrait:** The later shared `.portrait-photo` CSS rule had overridden Vader's initial hidden state, causing the Vader image to cover Anakin. Portrait visibility is now explicit and exclusive for Anakin, Vader, Obi-Wan and Darth Kenobi, including after transformation and rematch.
+
+**Preserved:** The v1.68 TIE evacuation, Death Star cinematic, cinematic camera fixes, saber throw visibility, ragdoll facing, X cooldowns, Ascendant windows, health stocks, and LAN mechanics.
+
+**Validation:** Run `npm test` for the previous regressions plus the new AI timing/contact test. A Chromium CSS computed-style test verified exactly one correct portrait for each form. These checks do not constitute a real GPU-rendered single-player playtest.
+
+**Install:** Extract v1.69 to its own directory, close the previous server, run `START_LAN_GAME.bat`, and hard-refresh your browser using Ctrl+F5.
+
+---
+
 # Duel of Mustafar Elite v1.68 — Animation and X-camera fixes
 
 Changes since v1.67:

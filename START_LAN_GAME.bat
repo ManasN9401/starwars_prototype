@@ -8,6 +8,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo Starting Duel of Mustafar v1.68 LAN server...
+echo Starting Duel of Mustafar v1.69 LAN server...
 node server.js
 pause

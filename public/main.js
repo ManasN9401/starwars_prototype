@@ -1712,7 +1712,15 @@ function animateMove(f,move,isEnemy=false){
     const spinEnd=Math.max(105,Math.min(move.active[0]-18,move.wind+20));
     anime({targets:f.body.rotation,y:spinSign*Math.PI*2,duration:spinEnd,easing:'easeInOutCubic',complete:()=>{f.body.rotation.y=0;faceTarget(f,target,1);}});
   }
-  const dest=moveTowardOpponent(f,target,move.root||0);if(dest)anime({targets:f.root.position,x:dest.x,z:dest.z,duration:move.dur*.56,delay:move.wind*.55,easing:'easeOutQuad'});
+  // AI normal attacks now close the gap during the wind-up, not after the active
+  // hit window. LAN players continue to use their original authored movement.
+  const aiAttack=isEnemy&&!multiplayerActive();
+  const separation=f.root.position.distanceTo(target.root.position);
+  const approach=aiAttack?Math.max(move.root||0,clamp(separation-1.40,0,.92)):(move.root||0);
+  const dest=moveTowardOpponent(f,target,approach);
+  if(dest)anime({targets:f.root.position,x:dest.x,z:dest.z,
+    duration:aiAttack?Math.max(135,move.active[0]+35):move.dur*.56,
+    delay:aiAttack?0:move.wind*.55,easing:aiAttack?'easeOutCubic':'easeOutQuad'});
   if(move.low)anime({targets:f.body.position,keyframes:[{y:-.17,duration:move.wind},{y:-.10,duration:move.dur-move.wind-100},{y:0,duration:100}],easing:'easeInOutSine'});else anime({targets:f.body.position,y:0,duration:120});
   if(move.thrust){anime({targets:f.saberPivot.rotation,y:[0,.02,-.02,0],duration:move.dur,easing:'easeInOutSine'});}
   return now;
@@ -1733,12 +1741,32 @@ function playerAttack(){const dir=directionFromPointer();const move=selectPlayer
 function chooseEnemyMove(){
   const dist=anakin.root.position.distanceTo(obiwan.root.position),sith=game.enemySith;
   if(sith&&Math.random()<.42)return ENEMY_MOVES.sith;
-  if(dist>2.65&&Math.random()<.55)return ENEMY_MOVES.precise;
+  if(dist>2.05&&Math.random()<.72)return ENEMY_MOVES.precise;
   const r=Math.random();if(r<.28)return ENEMY_MOVES.riposte;if(r<.55)return ENEMY_MOVES.guardian;if(r<.76)return ENEMY_MOVES.precise;return ENEMY_MOVES.wheel;
 }
 function startEnemyMove(move){
   const now=performance.now();if(game.over||game.paused||game.execution||game.assaultActive||obiwan.ragdoll.active||obiwan.state.attackDisabled||now<game.enemyStaggerUntil||now<game.enemyGuardBrokenUntil||now<game.enemyChokeUntil||now<game.enemyChokeRecoveryUntil)return false;if(game.enemyMove&&now<game.enemyRecoveryEnd-175)return false;
   const cost=move.stamina*(game.enemySith?.74:1);if(game.enemyStamina<cost)return false;game.enemyStamina-=cost;game.enemyGuard=false;game.enemyAttackDir=move.dir;game.enemyMove=move;game.enemyMoveStarted=now;game.enemyActiveStart=now+move.active[0];game.enemyActiveEnd=now+move.active[1];game.enemyRecoveryEnd=now+move.dur;game.enemyHitLock=0;game.enemyBusyUntil=game.enemyRecoveryEnd+(game.enemySith?140:260);animateMove(obiwan,move,true);sfx('swing',game.enemySith?.58:.40);return true;
+}
+
+// Narrow collision forgiveness for authored single-player AI attacks only.
+// A near-miss counts only at close range, while the saber is visibly crossing
+// the centre of its active strike, and the opponent is in front of Obi-Wan.
+// Dodging out of range, sidestepping behind him, and LAN combat are unchanged.
+function aiTimedStrikeContact(now,previousHit){
+  if(multiplayerActive()||previousHit.hit||!game.enemyMove||anakin.ragdoll.active)return previousHit;
+  const move=game.enemyMove,start=game.enemyActiveStart,end=game.enemyActiveEnd;
+  if(now<start||now>end||end<=start)return previousHit;
+  const progress=(now-start)/(end-start);
+  if(progress<.22||progress>.83)return previousHit;
+  const dx=anakin.root.position.x-obiwan.root.position.x;
+  const dz=anakin.root.position.z-obiwan.root.position.z;
+  const dist=Math.hypot(dx,dz),reach=move.thrust?1.94:1.78;
+  if(dist<.65||dist>reach)return previousHit;
+  const forward=(Math.sin(obiwan.root.rotation.y)*dx+Math.cos(obiwan.root.rotation.y)*dz)/dist;
+  if(forward<.78)return previousHit;
+  if(previousHit.distance>.34&&dist>1.48)return previousHit;
+  return {hit:true,part:'chest',point:worldPoint(anakin.markers.chest,new THREE.Vector3()),distance:0,assisted:true};
 }
 
 function cameraImpact(amount=.13){game.cameraShake=Math.max(game.cameraShake,amount);}
@@ -2061,7 +2089,8 @@ function updateSaberCombat(now,dt){
     }
   }
   if(enemyActive&&now>game.enemyHitLock&&!obiwan.state.attackDisabled&&!clashEvent){
-    const h=sweptBladeHit(game.enemyBasePrev,game.enemyTipPrev,ea,eb,anakin);
+    const bladeHit=sweptBladeHit(game.enemyBasePrev,game.enemyTipPrev,ea,eb,anakin);
+    const h=remoteManualSwinging?bladeHit:aiTimedStrikeContact(now,bladeHit);
     if(h.hit){
       if(remoteManualSwinging){
         if(remoteManualCanDamage){
@@ -2633,11 +2662,12 @@ function updateLocomotion(dt,now){
       const keys=net.remote.keys,inX=clamp((keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+(net.remote.moveX||0),-1,1),inY=clamp((keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)+(net.remote.moveY||0),-1,1);remoteInputMag=Math.min(1,Math.hypot(inX,inY));
       v.addScaledVector(to,-inY).addScaledVector(right,-inX);
     }else{
-      const desired=game.enemySith?1.72:2.0;
-      if(dist>desired+.38)v.copy(to).multiplyScalar(-1);else if(dist<desired-.25)v.copy(to);else v.set(to.z,0,-to.x).multiplyScalar(Math.sin(now*.0013)>0?1:-1);
+      // Close to actual striking distance instead of circling just beyond reach.
+      const desired=game.enemySith?1.45:1.55;
+      if(dist>desired+.17)v.copy(to).multiplyScalar(-1);else if(dist<desired-.20)v.copy(to);else v.set(to.z,0,-to.x).multiplyScalar((Math.sin(now*.0013)>0?1:-1)*.42);
     }
     const lf=(obiwan.state.limbs.leftLeg&&obiwan.state.limbs.rightLeg)?1:(obiwan.state.limbs.leftLeg||obiwan.state.limbs.rightLeg)?.62:.28;
-    const remoteLocked=remoteControlled&&game.enemyManualSaber.active&&game.enemyManualSaber.swingEnergy>3.8,maxSpeed=(remoteControlled?(remoteLocked?1.05:obiwan.physics.maxSpeed):(game.enemySith?1.72:1.38))*(game.enemyAscended?1.16:1)*lf*(remoteControlled&&remoteInputMag>.06?Math.max(.32,remoteInputMag):1);
+    const remoteLocked=remoteControlled&&game.enemyManualSaber.active&&game.enemyManualSaber.swingEnergy>3.8,maxSpeed=(remoteControlled?(remoteLocked?1.05:obiwan.physics.maxSpeed):(game.enemySith?1.88:1.68))*(game.enemyAscended?1.16:1)*lf*(remoteControlled&&remoteInputMag>.06?Math.max(.32,remoteInputMag):1);
     if(v.lengthSq()>.0036){
       v.normalize();obiwan.physics.velocity.addScaledVector(v,obiwan.physics.accel*(remoteControlled?(remoteLocked?.55:1):.72)*(remoteControlled?remoteInputMag:1)*dt);
       const hs=Math.hypot(obiwan.physics.velocity.x,obiwan.physics.velocity.z);if(hs>maxSpeed){obiwan.physics.velocity.x*=maxSpeed/hs;obiwan.physics.velocity.z*=maxSpeed/hs;}obiwan.motion.stride+=dt*hs*(remoteControlled?4.1:3.2);
@@ -2749,7 +2779,7 @@ function updateEnemyAI(now){
     else{const d=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),side=V3B.set(d.z,0,-d.x).multiplyScalar(Math.random()>.5?1:-1),dest=obiwan.root.position.clone().addScaledVector(side,.95);resolveArena(dest);anime({targets:obiwan.root.position,x:dest.x,z:dest.z,duration:190,easing:'easeOutQuad'});game.enemyBusyUntil=now+230;}
     game.enemyNextAction=now+330;return;
   }
-  if(dist<3.15){const r=Math.random();if(r<(game.enemySith?.73:.58)){const first=chooseEnemyMove();if(startEnemyMove(first)&&Math.random()<(game.enemySith?.50:.29)){const follow=chooseEnemyMove(),delay=Math.max(350,first.dur-80);later(()=>{if(game.active&&!game.over&&!game.execution){game.enemyMove=null;game.enemyRecoveryEnd=0;startEnemyMove(follow);}},delay);}}else if(r<.90){game.enemyGuard=true;game.enemyGuardDir=game.attackDir;game.enemyGuardUntil=now+480+Math.random()*420;game.enemyBusyUntil=game.enemyGuardUntil;}else{const dest=obiwan.root.position.clone().addScaledVector(V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),-.55);resolveArena(dest);anime({targets:obiwan.root.position,x:dest.x,z:dest.z,duration:190,easing:'easeOutSine'});game.enemyBusyUntil=now+220;}}
+  if(dist<2.48){const r=Math.random();if(r<(game.enemySith?.77:.72)){const first=chooseEnemyMove();if(startEnemyMove(first)&&Math.random()<(game.enemySith?.46:.26)){const follow=chooseEnemyMove(),delay=Math.max(350,first.dur-80);later(()=>{if(game.active&&!game.over&&!game.execution&&!obiwan.ragdoll.active&&anakin.root.position.distanceTo(obiwan.root.position)<2.5){game.enemyMove=null;game.enemyRecoveryEnd=0;startEnemyMove(follow);}},delay);}}else if(r<.90){game.enemyGuard=true;game.enemyGuardDir=game.attackDir;game.enemyGuardUntil=now+350+Math.random()*290;game.enemyBusyUntil=game.enemyGuardUntil;}else{const dest=obiwan.root.position.clone().addScaledVector(V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0).normalize(),-.32);resolveArena(dest);anime({targets:obiwan.root.position,x:dest.x,z:dest.z,duration:180,easing:'easeOutSine'});game.enemyBusyUntil=now+205;}}
   game.enemyNextAction=now+(game.enemySith?330:500)+Math.random()*(game.enemySith?380:620);
 }
 
