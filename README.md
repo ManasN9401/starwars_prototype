@@ -1,3 +1,21 @@
+# Duel of Mustafar Elite v1.72 — Performance Death Star Beam
+
+## What changed
+
+**Performance Quality beam:** The Death Star's green laser now has an animated plasma sheath with moving vertical energy filaments, a brighter pale-green central core, and a soft green-white glow around the impact. The effects work in Player 2's direct WebGL renderer, which deliberately does not run the expensive bloom/SSAO post-processing passes. The longer Death Star evacuation and strike choreography are unchanged.
+
+**Performance safeguards:** The beam uses two low-poly cylinders (16 and 12 radial segments) and a single camera-facing glow sprite. The 64×64 glow texture is generated once and reused for later shots; there are no extra spark emitters, real lights, new shadows or full-screen shader passes. Its animated plasma changes a uniform in the existing `requestAnimationFrame` loop. Existing resolution scaling remains in place. The regular Cinematic Quality beam has not been modified.
+
+**Resource cleanup:** If the player restarts or returns to the menu while a beam is active, temporary beam materials, geometry and glow sprites are now released immediately. This avoids lingering effects from cancelled timers.
+
+## Verification and limits
+
+Run `npm test` for the existing game regression tests plus the new v1.72 effect tests, which verify Performance/Cinematic beam selection, animation uniform updates, limited mesh counts, texture reuse, and normal/rematch resource cleanup. JavaScript syntax and package checks should also pass. **These tests do not constitute a measured GPU FPS benchmark.** Verify the actual Death Star scene on both machines and watch the in-game FPS meter; browser/GPU differences can still affect performance.
+
+**Installation:** Extract v1.72 into a new folder, run `START_LAN_GAME.bat`, and hard-refresh both players' pages with Ctrl+F5. Use Performance Quality for reduced post-processing cost.
+
+---
+
 # Duel of Mustafar Elite v1.71 — Special Counters and Force-Wielded Lightsabers
 
 ## New combat mechanic: react to X and non-finishing Ascendant attacks

@@ -2476,16 +2476,126 @@ function launchVaderEvacuationTIE(tie,from,dir,duration=1100){
   anime({targets:tie.position,x:dest.x,y:dest.y,z:dest.z,duration,easing:'easeInCubic'});
   anime({targets:tie.rotation,x:[0,-.23],z:[0,.11],duration:duration*.8,easing:'easeInOutCubic'});
 }
-function spawnOrbitalBeam(pos,color=0xff3346,duration=1600,radius=1.25){
-  // Beam windows are the most expensive post-processing moments: temporarily lower only render-target resolution/SSAO, never animation frequency.
-  if(radius>=1.0)requestCinematicPerformanceBoost(duration*Math.max(1,Number(game.finisherPace)||1)+620);
-  const outerMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),coreMat=new THREE.MeshBasicMaterial({color:new THREE.Color(color).lerp(new THREE.Color(0xffffff),.68),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const outer=cyl(radius,radius,86,24,outerMat,[pos.x,42,pos.z]),core=cyl(radius*.24,radius*.24,86,20,coreMat,[pos.x,42,pos.z]);world.add(outer,core);
-  outer.scale.set(.12,1,.12);core.scale.set(.08,1,.08);
-  anime({targets:outer.scale,x:[.12,1.55,.72],z:[.12,1.55,.72],duration,easing:'easeOutExpo'});anime({targets:core.scale,x:[.08,1,.48],z:[.08,1,.48],duration,easing:'easeOutExpo'});
-  anime({targets:outerMat,keyframes:[{opacity:.0,duration:80},{opacity:.72,duration:180},{opacity:.38,duration:duration-520},{opacity:0,duration:260}],easing:'linear'});anime({targets:coreMat,keyframes:[{opacity:0,duration:60},{opacity:1,duration:130},{opacity:.92,duration:duration-410},{opacity:0,duration:220}],easing:'linear'});
-  later(()=>{removeAscendantObject(outer);removeAscendantObject(core);},duration+80);return{outer,core};
+// One small material animation per active beam. No extra particle system and no
+// post-processing dependency: Player 2's direct-render Performance mode retains
+// the green plasma ribbons, bright interior and an impact halo at native FPS.
+const activePerformanceBeams=new Set();
+const activeOrbitalBeamObjects=new Set();
+let performanceBeamFlareTexture=null;
+function getPerformanceBeamFlareTexture(){
+  if(!performanceBeamFlareTexture){
+    performanceBeamFlareTexture=canvasTexture(64,64,(ctx,w,h)=>{
+      const gradient=ctx.createRadialGradient(w/2,h/2,1,w/2,h/2,w/2);
+      gradient.addColorStop(0,'rgba(255,255,255,1)');
+      gradient.addColorStop(.16,'rgba(205,255,205,.94)');
+      gradient.addColorStop(.43,'rgba(70,255,92,.48)');
+      gradient.addColorStop(1,'rgba(12,180,35,0)');
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+    });
+    performanceBeamFlareTexture.wrapS=performanceBeamFlareTexture.wrapT=THREE.ClampToEdgeWrapping;
+    performanceBeamFlareTexture.anisotropy=1;
+    performanceBeamFlareTexture.generateMipmaps=false;
+    performanceBeamFlareTexture.minFilter=THREE.LinearFilter;
+  }
+  return performanceBeamFlareTexture;
 }
+function tickPerformanceBeamFX(now){
+  // Shared RAF update: only the active ShaderMaterial uniforms are touched.
+  if(!activePerformanceBeams.size)return;
+  const t=now*.001;
+  for(const material of activePerformanceBeams)material.uniforms.uTime.value=t;
+}
+function spawnOrbitalBeam(pos,color=0xff3346,duration=1600,radius=1.25){
+  // Keep performance-cap rendering during major impacts; do not reduce FPS.
+  if(radius>=1.0)requestCinematicPerformanceBoost(duration*Math.max(1,Number(game.finisherPace)||1)+620);
+  const performanceBeam=game.quality==='performance'||postProcessingFailed||useDirectRemoteRendering();
+  let outerMat,outer,flare=null;
+  if(performanceBeam){
+    // Low-poly cylinder with procedural axial energy and moving filaments.
+    // This substitutes for bloom and adds ZERO full-screen post-process passes.
+    outerMat=new THREE.ShaderMaterial({
+      uniforms:{uColor:{value:new THREE.Color(color)},uTime:{value:0},uAlpha:{value:0}},
+      vertexShader:`varying vec2 vBeamUv;
+        void main(){vBeamUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader:`uniform vec3 uColor;uniform float uTime;uniform float uAlpha;
+        varying vec2 vBeamUv;
+        void main(){
+          float stream=.5+.5*sin(vBeamUv.y*43.0-uTime*12.0);
+          float filament=smoothstep(.44,.92,sin(vBeamUv.x*30.0+vBeamUv.y*8.0+uTime*3.6));
+          float energy=.28+.42*filament+.30*stream;
+          vec3 plasma=uColor*(.57+.77*energy)+vec3(.10,.25,.09)*filament;
+          gl_FragColor=vec4(plasma,uAlpha*(.24+.45*energy));
+        }`,
+      transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false
+    });
+    outer=cyl(radius,radius,86,16,outerMat,[pos.x,42,pos.z]);
+    activePerformanceBeams.add(outerMat);
+    // Radial glow imitates an impact bloom in the direct renderer using ONE
+    // cached 64x64 sprite texture, without SSAO, post FX or burst particles.
+    const glowMaterial=new THREE.SpriteMaterial({
+      map:getPerformanceBeamFlareTexture(),color,transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false
+    });
+    flare=new THREE.Sprite(glowMaterial);
+    flare.position.set(pos.x,.75,pos.z);
+    flare.scale.set(radius*3.0,radius*3.0,1);
+    flare.renderOrder=7;
+    world.add(flare);
+    anime({targets:glowMaterial,keyframes:[
+      {opacity:0,duration:60},{opacity:.68,duration:200},
+      {opacity:.42,duration:Math.max(1,duration-500)},{opacity:0,duration:240}
+    ],easing:'linear'});
+    anime({targets:flare.scale,x:[radius*1.6,radius*4.3],y:[radius*1.6,radius*4.3],duration,easing:'easeOutCubic'});
+  }else{
+    outerMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+    outer=cyl(radius,radius,86,24,outerMat,[pos.x,42,pos.z]);
+  }
+  const coreMat=new THREE.MeshBasicMaterial({
+    color:new THREE.Color(color).lerp(new THREE.Color(0xffffff),performanceBeam?.82:.68),
+    transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false
+  });
+  const core=cyl(radius*(performanceBeam?.22:.24),radius*(performanceBeam?.22:.24),86,
+    performanceBeam?12:20,coreMat,[pos.x,42,pos.z]);
+  outer.castShadow=outer.receiveShadow=core.castShadow=core.receiveShadow=false;
+  outer.frustumCulled=core.frustumCulled=false;
+  world.add(outer,core);
+  outer.scale.set(.12,1,.12);core.scale.set(.08,1,.08);
+  anime({targets:outer.scale,x:[.12,1.55,.72],z:[.12,1.55,.72],duration,easing:'easeOutExpo'});
+  anime({targets:core.scale,x:[.08,1,.48],z:[.08,1,.48],duration,easing:'easeOutExpo'});
+  const outerOpacity=performanceBeam?outerMat.uniforms.uAlpha:outerMat;
+  const key=performanceBeam?'value':'opacity';
+  anime({targets:outerOpacity,keyframes:[
+    {[key]:0,duration:80},{[key]:performanceBeam?.92:.72,duration:180},
+    {[key]:performanceBeam?.70:.38,duration:Math.max(1,duration-520)},
+    {[key]:0,duration:260}
+  ],easing:'linear'});
+  anime({targets:coreMat,keyframes:[
+    {opacity:0,duration:60},{opacity:1,duration:130},
+    {opacity:.92,duration:Math.max(1,duration-410)},{opacity:0,duration:220}
+  ],easing:'linear'});
+  const effect={outer,core,flare,outerMat,coreMat,outerOpacity,performanceBeam};
+  activeOrbitalBeamObjects.add(effect);
+  later(()=>disposeOrbitalBeam(effect),duration+80);
+  return{outer,core,flare};
+}
+function disposeOrbitalBeam(effect){
+  if(!activeOrbitalBeamObjects.delete(effect))return;
+  activePerformanceBeams.delete(effect.outerMat);
+  anime.remove(effect.outer.scale);anime.remove(effect.core.scale);
+  anime.remove(effect.outerOpacity);anime.remove(effect.coreMat);
+  removeAscendantObject(effect.outer);removeAscendantObject(effect.core);
+  if(effect.flare){
+    anime.remove(effect.flare.material);anime.remove(effect.flare.scale);
+    world.remove(effect.flare);effect.flare.material.dispose();
+  }
+}
+function clearOrbitalBeamFX(){
+  // clearTimers() prevents scheduled cleanup from running on rematch/menu.
+  // Explicit disposal avoids stale plasma shaders and leaked materials on reset.
+  for(const effect of [...activeOrbitalBeamObjects])disposeOrbitalBeam(effect);
+}
+
 function beginAscendantAbility(isEnemy,label,duration=1700){
   const now=performance.now(),source=isEnemy?obiwan:anakin,target=isEnemy?anakin:obiwan;
   if(game.over||game.execution||game.assaultActive||source.ragdoll.active||target.ragdoll.active)return null;
@@ -3534,7 +3644,7 @@ function updateHUD(now=performance.now()){
 }
 function resetFighterVisual(f,player=false){f._lavaDeath=false;forceEndRagdoll(f);resetDamage(f);cancelAnimations(f);if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=1;f.physics.mass=f.physics.baseMass;}if(f.tabs){Object.assign(f.tabs,{tiltX:0,tiltZ:0,velX:0,velZ:0,kickX:0,kickZ:0,impact:0,limbKick:0});f.tabs.jointOffsets?.clear?.();}f.root.rotation.set(0,0,0);f.root.position.y=0;f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);f.torsoRig.rotation.set(0,0,0);f.leftArm.rotation.set(0,0,0);f.rightArm.rotation.set(0,0,0);f.leftForearm.rotation.set(0,0,0);f.rightForearm.rotation.set(0,0,0);f.leftLeg.rotation.set(0,0,0);f.rightLeg.rotation.set(0,0,0);f.vader.visible=false;f.sith.visible=false;f.hair.visible=true;f.torso.material=f.robe;f.skirt.material=f.robe2;setBladeColor(f.saber,player?0x42bfff:0x68c8ff);}
 function resetDuel(){
-  setPlanetDestroyed(false);clearTimers();endFinisherPacing();endCinematicCameraLock();for(const craft of game.cinematicCrafts||[])removeAscendantObject(craft);game.cinematicCrafts=[];game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
+  setPlanetDestroyed(false);clearTimers();clearOrbitalBeamFX();endFinisherPacing();endCinematicCameraLock();for(const craft of game.cinematicCrafts||[])removeAscendantObject(craft);game.cinematicCrafts=[];game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
   ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}document.body.classList.remove('vader-mode','enemy-sith','player-ascendant','enemy-ascendant','execution','manual-swing','manual-guard');resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,ascensionCinematic:false,vader:false,enemySith:false,playerAscended:false,enemyAscended:false,playerAscendUsed:false,enemyAscendUsed:false,playerAscendUntil:0,enemyAscendUntil:0,playerAscendCooldownUntil:0,enemyAscendCooldownUntil:0,playerTransformAt:0,enemyTransformAt:0,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,playerHealthBars:3,enemyHealthBars:3,playerHealthGatePending:false,enemyHealthGatePending:false,playerHealthGateUntil:0,enemyHealthGateUntil:0,playerHealthSwitches:0,enemyHealthSwitches:0,stamina:100,enemyStamina:100,force:100,enemyForce:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,specialCounter:null,enemySpecialCooldown:0,cineVariant:'',forceLeapActive:false,forceLeapEnds:0,forceLeapBackward:false,enemyForceLeapUntil:0,leapCameraHold:null,parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0,enemyGuardBrokenUntil:0,playerGuardBrokenUntil:0,enemyChokeUntil:0,enemyChokeRecoveryUntil:0,playerExhaustUntil:0,enemyExhaustUntil:0,playerStaminaRegenDelayUntil:0,enemyStaminaRegenDelayUntil:0,localStaminaWarnUntil:0,padMoveX:0,padMoveY:0});game.cooldowns={q:0,e:0,x:0};Object.assign(game.manualSaber,{active:false,pointerId:null,prevX:game.mouseX,prevY:game.mouseY,controlX:game.mouseX*.68,controlY:game.mouseY*.68,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});Object.assign(game.enemyManualSaber,{active:false,prevX:net.remote.mx||0,prevY:net.remote.my||0,controlX:0,controlY:0,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});
   game.assaultToken=0;game.cameraRecoverUntil=0;game.cineTarget.set(0,1.25,0);anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,game.playerBasePrev,game.playerTipPrev);saberSegment(obiwan,game.enemyBasePrev,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';if(ui.playerTag)ui.playerTag.textContent='CHOSEN ONE';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap · S+E Backleap';ui.xName.textContent='Djem So Assault · Counterable';ui.vName.textContent='Become Vader';ui.moveName.textContent='ACTIVE RAGDOLL';ui.roundLabel.textContent='PHYSICS TEST';updateHUD();
 }
@@ -3926,7 +4036,7 @@ function frame(now){
     pollGamepad(now);flushP2Input(now);net.frameCount++;
     const fpsElapsed=now-net.frameWindowStart;
     if(fpsElapsed>=500){net.renderFps=net.frameCount*1000/fpsElapsed;net.frameCount=0;net.frameWindowStart=now;setLANStatus();}
-    updateFrameBudget(now);updateRenderPerformance(now);updateAtmosphere(dt,now);
+    updateFrameBudget(now);updateRenderPerformance(now);tickPerformanceBeamFX(now);updateAtmosphere(dt,now);
     if(game.active)updateGame(dt,now);else{updateFX(dt);updateCamera(dt,now);}
     updateTrails();
     if(postProcessingFailed||useDirectRemoteRendering()){renderer.render(scene,camera);}else{
