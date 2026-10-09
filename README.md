@@ -1,3 +1,17 @@
+# v1.80 — Force-Saber Special Activation and Readable Blade Pose
+
+Based on v1.79, without changes to the render pipeline, LAN tick rate, textures or shaders.
+
+- **CPU and both player slots:** Scripted X and Ascendant specials explicitly request the Force-controlled saber during the opening attack beats. Previously these cinematics cleared ordinary move state, so the CPU could execute a special with no ignited weapon even when no hands remained.
+- **Clear Force-wielding:** During attacks/parries, the hilt moves outside normal hand reach, orbiting visibly in front of the chest. The blade now points upward and forward. This corrects the inverted visual orientation caused by its local -Y blade axis. The ordinary arm/idle pose solver no longer drives a telekinetically wielded blade.
+- **Economy unchanged:** Idle hilt parks unlit with zero Force drain; active weapon usage consumes 68 Force/sec, shuts down at <=10, and becomes available at >=38. A fighter with insufficient Force cannot sustain a long telekinetic strike or special.
+- **Scope of special effects:** This changes the fighter's existing lightsaber during opening strike/activation, not any independently spawned saber projectiles or additional blades used by cinematic finishers. It doesn't add glow meshes or extra GPU passes.
+- **LAN:** Host drives the weapon pose and already transmits saber parent/mode and pivot transforms. No new network packet fields are required.
+
+`npm test` includes `tests/smoke-v180.cjs` to check CPU specials, both actor slots, blade direction, recovery and special-function hookups. Browser GPU framing and two-PC timing remain unverified.
+
+---
+
 # v1.79 — Force Saber Economy and LAN Character Selection
 
 **What is new in this build:**

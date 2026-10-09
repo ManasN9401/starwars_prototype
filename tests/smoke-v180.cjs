@@ -1,0 +1,52 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const code=fs.readFileSync(path.resolve(__dirname,'../public/main.js'),'utf8');
+function pick(name){const st=code.indexOf('function '+name+'(');assert(st>=0,name);const beg=code.indexOf('{',st);let depth=0,q='',slash=false,esc=false,block=false,line=false;for(let i=beg;i<code.length;i++){const c=code[i],n=code[i+1];if(line){if(c==='\n')line=false;continue;}if(block){if(c==='*'&&n==='/'){block=false;i++;}continue;}if(q){if(esc){esc=false;continue;}if(c==='\\'){esc=true;continue;}if(c===q)q='';continue;}if(c==='/'&&n==='/'){line=true;i++;continue;}if(c==='/'&&n==='*'){block=true;i++;continue;}if(c==='"'||c==="'"||c==='`'){q=c;continue;}if(c==='{')depth++;else if(c==='}'&&--depth===0)return code.slice(st,i+1);}throw Error('Unclosed '+name);}
+function fighter(){const f={state:{saberHand:'force',forceSaberEngaged:false,forceSaberDropped:false,attackDisabled:false,guardDisabled:false,hands:{leftHand:false,rightHand:false},limbs:{leftArm:true,rightArm:true}},saberInFlight:false,forceSaberWakeAt:0,forceSaberSpecialUntil:0,saberPivot:{visible:true,position:{x:0,y:1,z:0},rotation:{x:0,y:0,z:0,set(x,y,z){this.x=x;this.y=y;this.z=z;}}},hilt:{visible:true},saber:{visible:false,userData:{core:{},glow:{},haze:{},light:{}}}};return f;}
+const anakin=fighter(),obiwan=fighter();
+const game={force:85,enemyForce:85,playerMove:null,enemyMove:null,manualSaber:{active:false,swingEnergy:0,strokeDistance:0},enemyManualSaber:{active:false,swingEnergy:0,strokeDistance:0},playerRecoveryEnd:0,enemyRecoveryEnd:0,parryWindowUntil:0,enemyParryReadyUntil:0};
+const context=vm.createContext({Math,anakin,obiwan,game,trails:[],soloAsObiWan:()=>false,toast(){},remoteFeedback(){},stopManualSaber(){},stopRemoteManualSaber(){}});
+vm.runInContext('const FORCE_SABER_CUTOFF=10,FORCE_SABER_REIGNITE=38,FORCE_SABER_ACTIVE_DRAIN=68;\n'+['saberHandAvailable','syncSaberVisual','primeForceSaberSpecial','forceSaberRequested','tickForceSaber'].map(pick).join('\n'),context);
+context.tickForceSaber(obiwan,.016,1000,true,true);
+assert.equal(obiwan.saber.visible,false);assert.equal(obiwan.hilt.visible,true);assert.equal(game.enemyForce,85);
+console.log('PASS no-hands AI keeps dormant hilt without passive drain');
+// The failure in v1.79: cinematics clear enemyMove before the visuals play.
+context.primeForceSaberSpecial(obiwan,1100,630);game.enemyMove=null;
+context.tickForceSaber(obiwan,.016,1150,true,true);
+assert.equal(obiwan.state.forceSaberEngaged,true,'special opens telekinetic attack even without normal enemyMove');
+assert.equal(obiwan.saber.visible,true,'blade ignites during the CPU special');
+assert(game.enemyForce<85,'special attack spends force');
+assert(obiwan.saberPivot.position.z>.05,'saber floats in front of the character');
+// Blade's native direction is -Y, and X rotation turns that toward +Y,+Z.
+const x=obiwan.saberPivot.rotation.x,z=obiwan.saberPivot.rotation.z;
+assert(-Math.cos(x)*Math.cos(z)>.60,`blade tip should point upward, pitch=${x}`);
+assert(-Math.sin(x)>.55,'blade tip should aim forward');
+console.log('PASS CPU special raises a lit saber in an upward-facing, forward orbit');
+const forceBefore=game.enemyForce;
+context.tickForceSaber(obiwan,.016,1800,true,true);
+assert.equal(obiwan.saber.visible,false,'saber parks after special opener');assert.equal(game.enemyForce,forceBefore);
+console.log('PASS active special window ends without permanent Force drain');
+game.enemyMove={dir:'left'};game.enemyRecoveryEnd=2450;
+context.tickForceSaber(obiwan,.016,2200,true,true);assert.equal(obiwan.saber.visible,true);
+console.log('PASS normal AI attacks still engage the floating weapon');
+game.enemyMove=null;game.enemyParryReadyUntil=2950;const beforeParry=game.enemyForce;
+context.tickForceSaber(obiwan,.016,2800,true,true);assert.equal(obiwan.saber.visible,true);assert(game.enemyForce<beforeParry);
+console.log('PASS active AI parries engage the blade and drain Force');
+game.enemyParryReadyUntil=0;game.enemyForce=12;context.primeForceSaberSpecial(obiwan,3010,300);
+context.tickForceSaber(obiwan,.12,3070,true,true);
+assert.equal(obiwan.state.forceSaberDropped,true);assert.equal(obiwan.saber.visible,false);
+game.enemyForce=42;context.tickForceSaber(obiwan,.016,3500,true,true);
+assert.equal(obiwan.state.forceSaberDropped,false);assert.equal(obiwan.saber.visible,false);
+console.log('PASS depleted saber drops and recovers without auto-igniting');
+context.primeForceSaberSpecial(anakin,4100,500);context.tickForceSaber(anakin,.016,4200,false,true);
+assert.equal(anakin.saber.visible,true);assert(game.force<85);
+console.log('PASS both host and enemy simulation slots support force-controlled specials');
+assert.match(pick('beginAscendantAbility'),/primeForceSaberSpecial\(source,now/);
+assert.match(pick('beginAscendantFatality'),/primeForceSaberSpecial\(source,performance\.now\(\)/);
+assert.match(pick('djemSoAssault'),/primeForceSaberSpecial\(anakin,now/);
+assert.match(pick('enemyKnockbackCombo'),/primeForceSaberSpecial\(obiwan,now/);
+assert.match(pick('animateMove'),/if\(f\.state\.saberHand!=='force'\)/);
+assert.match(pick('updateIdleRig'),/if\(f\.state\.saberHand!=='force'\)/);
+assert.match(pick('captureFighter'),/forceSaberEngaged:!!f\.state\.forceSaberEngaged/);
+console.log('PASS special activation hooks, rig ownership and LAN force state remain wired');
+console.log('SUCCESS v1.80 CPU specials and floating saber pose');
