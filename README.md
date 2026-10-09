@@ -1,3 +1,18 @@
+# v1.81 — Saber Reaper as a real projectile
+
+Vader's non-lethal Ascendant **Q · Saber Reaper** has been changed from a time-delayed guaranteed hit into a moving, dodgeable/parryable projectile.
+
+- **Live collision:** The thrown lightsaber moves along a fixed world-space trajectory with time-based flight speed (11.8 world units/s). Each frame tests the full segment between the previous and current position against the defender's *current* chest position, preventing skipped collisions at low FPS. Moving out of the path can make it miss completely.
+- **Dodge / parry on approach:** Shift dodges and Space perfect-parries work when the blade is close, rather than only during the casting telegraph. A successful dodge avoids **both health damage and ragdoll**; a perfect parry visibly redirects the projectile and briefly staggers Vader, with an actionable opening for the defender. Ordinary combat stamina costs still apply.
+- **LAN authority:** The host resolves impact, dodge, parry and miss once. Player 2 renders a matching cosmetic projectile from host-provided launch geometry and receives the authoritative outcome. A bounded 115-ms host contact grace accepts late LAN defense inputs, without duplicating damage or granting unlimited invulnerability.
+- **Animation / quality:** Vader performs a readable wind-up before the weapon leaves his hand. It returns after a hit, miss, dodge or deflection and becomes visible in his hand only on catch. One small projectile model is used; no new particles per frame, post-processing or draw-heavy effects. Renderer presets and the v1.76+ optimisations are unchanged.
+- **Scope:** The *final-health-bar* fatality variant retains its committed cinematic execution once triggered, consistent with previous finisher rules. This change affects the regular, counterable Saber Reaper throw.
+- **Cleanup:** Flight animations and replication are stopped on reset/rematch, character weapon visibility is restored, and old throw callbacks cannot interrupt a newer Ascendant move.
+
+Verification: Run `npm test` (including `tests/smoke-v181.cjs`). It tests swept collisions, a moving-target miss, contact-window dodge/parry, no stray knockdown, one-hit resolution, host/client separation, replicated LAN results and cleanup. As before, on-device two-PC camera/latency feel needs playtesting; no measured GPU FPS gain is claimed.
+
+---
+
 # v1.80 — Force-Saber Special Activation and Readable Blade Pose
 
 Based on v1.79, without changes to the render pipeline, LAN tick rate, textures or shaders.

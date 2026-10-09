@@ -74,6 +74,6 @@ assert.equal(b.outer.segments,24);assert.equal(b.core.segments,20);
 assert.equal(b.flare,null);assert.equal(world.objects.size,2);
 laterCalls.shift()();assert.equal(world.objects.size,0);
 console.log('PASS Cinematic Quality keeps original two-cylinder beam and unchanged post-processing');
-assert(main.includes('tickPerformanceBeamFX(now);updateAtmosphere(dt,now)'), 'RAF integration missing');
+assert(main.includes('tickPerformanceBeamFX(now);tickSaberReaperFlights(now);updateAtmosphere(dt,now)'), 'RAF integration missing');
 assert.equal(main.match(/function tickPerformanceBeamFX\(/g).length,1);
 console.log('SUCCESS: v1.72 beam effect regression tests passed');

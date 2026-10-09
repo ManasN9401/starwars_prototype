@@ -35,7 +35,7 @@ assert.match(pick('captureFighter'),/saberInFlight:!!f\.saberInFlight/);
 assert.match(pick('applyFighterSnapshot'),/f\.saberInFlight=late\.state\.saberInFlight/);
 assert.match(pick('playRemoteAscendantSpecialFx'),/beginSaberFlight\(source\)/);
 assert.match(pick('vaderAscendantSaberReaper'),/beginSaberFlight\(s\)/);
-assert.match(pick('vaderAscendantSaberReaper'),/endSaberFlight\(source\)/);
+assert.match(pick('tickSaberReaperFlights'),/endSaberFlight\(source\)/);
 console.log('PASS Both local and LAN replica saber-throw states are propagated');
 const anakin={root:{position:{x:0,z:0},rotation:{y:1.5}},ragdoll:{active:false},},obiwan={root:{position:{x:3,z:0},rotation:{y:3}},ragdoll:{active:true,phase:'down'}};
 const faceCtx=context(['shortestAngle','targetYaw','faceTarget','faceEachOther'],{anakin,obiwan,game:{playerMove:null,enemyMove:null,playerRecoveryEnd:0,enemyRecoveryEnd:0}});
