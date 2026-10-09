@@ -219,7 +219,7 @@
           <header class="menu-topbar">
             <div class="menu-status-copy">
               <span id="menuStatusLine">MUSTAFAR · DUEL READY</span>
-              <small>v1.74 · character select</small>
+              <small>v1.79 · LAN selection + Force saber</small>
             </div>
             <div class="menu-network-chip">
               <i></i>
@@ -296,7 +296,7 @@
                 <p id="soloComputerPowers">Force Push · Soresu Breaker · Darth Kenobi</p>
               </article>
             </div>
-            <p class="fighter-select-note" id="soloSelectNote">This duel uses one of each fighter. Choosing the same fighter for both sides automatically switches the other side. LAN keeps the original Anakin P1 / Obi-Wan P2 setup.</p>
+            <p class="fighter-select-note" id="soloSelectNote">This duel uses one of each fighter. Choosing the same fighter for both sides automatically switches the other side. LAN players can independently select their characters, including mirror pairings.</p>
             <div class="panel-action-row"><div><b>LOCAL SIMULATION</b><small>No second device required.</small></div><button id="singleStartBtn" class="primary-game-btn">START SINGLE PLAYER</button></div>
           </div>
 
@@ -308,14 +308,29 @@
 
             <div class="lan-room">
               <article class="lan-seat">
-                <div class="seat-number">P1</div><div><small>HOST · ANAKIN</small><h3>PLAYER 1</h3><em id="lobbyP1">Waiting…</em></div><span class="seat-light"></span>
+                <div class="seat-number">P1</div><div><small>HOST · PLAYER 1</small><h3>PLAYER 1</h3><em id="lobbyP1">Waiting…</em></div><span class="seat-light"></span>
               </article>
               <div class="lan-link"><span></span><b>LAN</b><span></span></div>
               <article class="lan-seat">
-                <div class="seat-number">P2</div><div><small>REMOTE · OBI-WAN</small><h3>PLAYER 2</h3><em id="lobbyP2">Waiting…</em></div><span class="seat-light"></span>
+                <div class="seat-number">P2</div><div><small>REMOTE · PLAYER 2</small><h3>PLAYER 2</h3><em id="lobbyP2">Waiting…</em></div><span class="seat-light"></span>
               </article>
             </div>
 
+            <div class="lan-character-select" aria-label="LAN fighter selection">
+              <div><label for="lanP1Character">PLAYER 1 · HOST FIGHTER</label>
+                <select id="lanP1Character" class="fighter-choice-select" disabled>
+                  <option value="anakin">ANAKIN SKYWALKER</option>
+                  <option value="obiwan">OBI-WAN KENOBI</option>
+                </select>
+              </div>
+              <div><label for="lanP2Character">PLAYER 2 · REMOTE FIGHTER</label>
+                <select id="lanP2Character" class="fighter-choice-select" disabled>
+                  <option value="obiwan">OBI-WAN KENOBI</option>
+                  <option value="anakin">ANAKIN SKYWALKER</option>
+                </select>
+              </div>
+            </div>
+            <p class="fighter-select-note">Each player chooses their own fighter. Mirror pairings are allowed. Character models follow selections; advanced ability choreography still uses the P1/P2 combat engine.</p>
             <div class="network-info-card">
               <div><small>YOUR ROLE</small><b id="menuLobbyRole">CONNECTING</b></div>
               <div><small>CONNECTION</small><b id="menuLobbyConnection">WAITING</b></div>

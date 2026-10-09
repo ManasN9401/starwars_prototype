@@ -51,6 +51,14 @@ function handleMessage(p,text){
     // Critical actions retain their identity for de-duplication and ACK.
     broadcast({type:'remote_input',input:msg.input||{},seq:msg.seq||0},q=>q.role==='p1');
   }
+  else if(p.role==='p2'&&msg.type==='character_request'){
+    const character=msg.character==='obiwan'?'obiwan':'anakin';
+    broadcast({type:'character_request',character},q=>q.role==='p1');
+  }
+  else if(p.role==='p1'&&msg.type==='character_roster'){
+    const norm=v=>v==='obiwan'?'obiwan':'anakin';
+    broadcast({type:'character_roster',p1:norm(msg.p1),p2:norm(msg.p2)},q=>q.role!=='p1');
+  }
   else if(p.role==='p1'&&msg.type==='input_ack'){
     broadcast({type:'input_ack',actionId:msg.actionId||0},q=>q.role==='p2');
   }
@@ -115,7 +123,7 @@ server.listen(PORT,'0.0.0.0',()=>{
   for(const [name,group] of Object.entries(os.networkInterfaces()))for(const n of group||[])if(n.family==='IPv4'&&!n.internal)nets.push({name,address:n.address,score:scoreInterface(name,n.address)});
   nets.sort((a,b)=>b.score-a.score);
   const preferred=nets.find(n=>n.score>0)||nets[0];
-  console.log('\nDuel of Mustafar v1.76 — Rendering & Input Optimisation');
+  console.log('\nDuel of Mustafar v1.79 — Force Saber & LAN Fighter Selection');
   console.log(`HOST / Player 1: http://localhost:${PORT}/?role=p1`);
   if(preferred)console.log(`PLAYER 2 (preferred): http://${preferred.address}:${PORT}/?role=p2`);
   if(nets.length){

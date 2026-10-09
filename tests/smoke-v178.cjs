@@ -31,12 +31,12 @@ function fighter(pos=0){
 const animeOps=[];const anime=options=>{animeOps.push(options);return options;};anime.remove=()=>{};
 const a=fighter(-2),o=fighter(2),game={force:100,enemyForce:100,enemyStamina:100,enemyInvuln:0,enemyGuard:false,enemyStaggerUntil:0,enemyBusyUntil:0,enemyForceLeapUntil:0,active:true,over:false,execution:false,assaultActive:false,paused:false,playerStaggerUntil:0},net={role:'p1',remoteCooldowns:{dodge:0},remote:{keys:new Set(),moveX:0,moveY:0}};
 let now=5000;let detach=0,forceMessages=0;
-const context=vm.createContext({Math,clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),lerp:(a,b,k)=>a+(b-a)*k,THREE:{Vector3:V},game,net,anakin:a,obiwan:o,anime,performance:{now:()=>now},trails:[],toast(){forceMessages++;},remoteFeedback(){forceMessages++;},multiplayerActive:()=>false,cloneDetached(){detach++;},resolveArena(){},stopRemoteManualSaber(){},maybeDashTumble(){},cancelAnimations(){},trySpecialReaction:()=>false,V3A:new V(),V3B:new V(),V3C:new V(),V3D:new V(),faceEachOther(){}});
-const names=['saberHandAvailable','syncSaberVisual','enableForceSaber','tickForceSaber','setSaberHand','hasUsableSaberGrip','reconcileLostSaberGrip','severHand','severLimb','animateOrdinaryDodge','remoteDodge','updateTabsPhysics','updateLocomotion','captureTransform','captureFighter','applyFighterSnapshot'];
-vm.runInContext('const FORCE_SABER_CUTOFF=10,FORCE_SABER_REIGNITE=38,FORCE_SABER_DRAIN=24; const NET_NODES=[\"root\",\"body\",\"torsoRig\",\"head\",\"leftArm\",\"rightArm\",\"leftForearm\",\"rightForearm\",\"leftLeg\",\"rightLeg\",\"saberPivot\"];\n'+names.map(pick).join('\n'),context);
+const context=vm.createContext({Math,clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),lerp:(a,b,k)=>a+(b-a)*k,THREE:{Vector3:V},game,net,anakin:a,obiwan:o,anime,performance:{now:()=>now},trails:[],toast(){forceMessages++;},remoteFeedback(){forceMessages++;},multiplayerActive:()=>false,soloAsObiWan:()=>false,cloneDetached(){detach++;},resolveArena(){},stopRemoteManualSaber(){},maybeDashTumble(){},cancelAnimations(){},trySpecialReaction:()=>false,V3A:new V(),V3B:new V(),V3C:new V(),V3D:new V(),faceEachOther(){}});
+const names=['saberHandAvailable','syncSaberVisual','enableForceSaber','forceSaberRequested','tickForceSaber','setSaberHand','hasUsableSaberGrip','reconcileLostSaberGrip','severHand','severLimb','animateOrdinaryDodge','remoteDodge','updateTabsPhysics','updateLocomotion','captureTransform','captureFighter','applyFighterSnapshot'];
+vm.runInContext('const FORCE_SABER_CUTOFF=10,FORCE_SABER_REIGNITE=38,FORCE_SABER_ACTIVE_DRAIN=68; const NET_NODES=[\"root\",\"body\",\"torsoRig\",\"head\",\"leftArm\",\"rightArm\",\"leftForearm\",\"rightForearm\",\"leftLeg\",\"rightLeg\",\"saberPivot\"];\n'+names.map(pick).join('\n'),context);
 // Both hands gone while BOTH arms remain attached: the original bug.
 context.severHand(a,'rightHand',new V());assert.equal(a.state.saberHand,'left');assert.equal(a.saberPivot.parent,a.leftForearm);
-context.severHand(a,'leftHand',new V());assert.equal(a.state.saberHand,'force');assert.equal(a.saberPivot.parent,a.body);assert.equal(a.state.attackDisabled,false);assert.equal(a.saber.visible,true);assert.equal(a.hilt.visible,true);
+context.severHand(a,'leftHand',new V());assert.equal(a.state.saberHand,'force');assert.equal(a.saberPivot.parent,a.body);assert.equal(a.state.attackDisabled,false);assert.equal(a.saber.visible,false);assert.equal(a.hilt.visible,true);
 assert.equal(a.state.limbs.leftArm,true);assert.equal(a.state.limbs.rightArm,true);assert.equal(detach,2);
 console.log('PASS Both severed hands trigger Force saber despite both arms remaining');
 // No valid hand+arm pair: one arm severed and the opposite hand severed.
@@ -45,8 +45,8 @@ console.log('PASS Mixed arm/hand loss triggers Force saber; intact off-hand take
 const noArms=fighter();context.severLimb(noArms,'rightArm',new V());assert.equal(noArms.state.saberHand,'left');context.severLimb(noArms,'leftArm',new V());assert.equal(noArms.state.saberHand,'force');assert.equal(noArms.saberPivot.parent,noArms.body);
 console.log('PASS Both severed arms independently activate a floating saber');
 // Exhaustion and later automatic recovery work without the character having hands.
-game.force=12;context.tickForceSaber(a,.20,now,false,true);assert.equal(a.state.forceSaberDropped,true);assert.equal(a.saber.visible,false);assert.equal(a.hilt.visible,true);assert.equal(a.state.attackDisabled,true);
-game.force=45;now+=700;context.tickForceSaber(a,.016,now,false,true);assert.equal(a.state.forceSaberDropped,false);assert.equal(a.saber.visible,true);assert.equal(a.state.attackDisabled,false);
+game.playerMove={};game.playerRecoveryEnd=5300;game.force=12;context.tickForceSaber(a,.20,now,false,true);assert.equal(a.state.forceSaberDropped,true);assert.equal(a.saber.visible,false);assert.equal(a.hilt.visible,true);assert.equal(a.state.attackDisabled,true);
+game.force=45;now+=700;context.tickForceSaber(a,.016,now,false,true);assert.equal(a.state.forceSaberDropped,false);assert.equal(a.saber.visible,false);assert.equal(a.state.attackDisabled,false);
 console.log('PASS Force exhaustion extinguishes only blade, recovery restores control and blade');
 // Verify host normal dodge authoring: movement, body, legs, weapon are all animated,
 // with temporary ownership propagated through the pre-existing snapshot eDefRem field.

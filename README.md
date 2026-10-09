@@ -1,3 +1,18 @@
+# v1.79 — Force Saber Economy and LAN Character Selection
+
+**What is new in this build:**
+
+- **Two missing hands / no usable grip:** The saber is no longer held in a missing hand. It remains parked, unlit, beside the fighter's belt when not needed. When actively striking or executing a timed parry, the blade rises into a short, visible circular orbit in front of the fighter. No passive Force cost; **68 Force per second while engaged**. At 10 Force or less, it drops/shuts off; at 38 or more it is available for the next attack/parry. The host replicates this state to the LAN client. Holding ordinary guard does not itself activate the floating blade.
+- **LAN fighter selection:** Each player has an independent Anakin / Obi-Wan character selector in the multiplayer lobby. The host confirms the roster over WebSocket, and **both players may select the same character**. The selected fighter's 3D model and basic identity/portrait are applied to the appropriate LAN slot. Changes are disabled during active rounds.
+- **Single-player feedback:** When playing Obi-Wan against AI Anakin, the counter warning, resource-exhaustion cues and Force-saber prompts are routed to the human-controlled fighter instead of appearing for the computer.
+- **Rendering:** v1.78 graphics optimisations are preserved. No new particle emitters or post-processing passes were added.
+
+**Important limitation — LAN move sets:** The underlying move/choreography engine still assigns Anakin's kit to host/P1 and Obi-Wan's kit to remote/P2. The new multiplayer selection changes fighter model and visual identity, but **does not yet fully interchange the special-ability movesets**. An Anakin-v-Anakin mirror therefore shows two Anakins but still uses P1 and P2's original combat kits. Correctly sharing the full abilities independently of P1/P2 requires a further refactor. This build intentionally does not claim full move-set parity.
+
+**Tests:** `npm test` runs the existing suites and targeted Force/visual tests, plus a real two-client WebSocket character-roster relay test. Full GPU/LAN gameplay feel still requires on-device verification.
+
+---
+
 # v1.78 — Player 2 Dodge Ownership and Force Saber Recovery
 
 This patch builds on v1.77 without changing the Performance/Cinematic rendering pipelines.

@@ -945,3 +945,20 @@ body.enemy-ascendant.net-p2 .ultimate-center{filter:drop-shadow(0 0 18px rgba(25
 .character-choice .duelist-card p{font-size:12px;line-height:1.55}
 .fighter-select-note{color:#b0c1d1;font-size:12px;line-height:1.5;margin:7px 0 18px}
 @media(max-width:740px){.character-choice{flex-direction:column}.character-choice .duelist-card{width:100%}}
+
+/* v1.79 LAN fighter selectors; no animated backgrounds or expensive effects. */
+.lan-character-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0 4px}
+.lan-character-select>div{min-width:0;background:rgba(8,16,25,.78);border:1px solid rgba(132,178,207,.25);border-radius:12px;padding:12px}
+.lan-character-select label{display:block;font-size:10px;font-weight:800;letter-spacing:.13em;color:#bad5e5;margin-bottom:8px}
+.lan-character-select select{max-width:100%;width:100%}
+.lan-character-select select:disabled{opacity:.66;cursor:default}
+@media(max-width:600px){.lan-character-select{grid-template-columns:1fr}}
+
+/* Character portraits follow the player's actual LAN selection, not seat ID. */
+body.character-obiwan .portrait-hex .portrait-photo,body.character-anakin .portrait-hex .portrait-photo{display:none!important}
+body.character-obiwan:not(.vader-mode):not(.enemy-sith) .portrait-hex .portrait-obiwan{display:block!important}
+body.character-obiwan.vader-mode .portrait-hex .portrait-darth-kenobi,
+body.character-obiwan.enemy-sith .portrait-hex .portrait-darth-kenobi{display:block!important}
+body.character-anakin:not(.vader-mode):not(.enemy-sith) .portrait-hex .portrait-anakin{display:block!important}
+body.character-anakin.vader-mode .portrait-hex .portrait-vader,
+body.character-anakin.enemy-sith .portrait-hex .portrait-vader{display:block!important}

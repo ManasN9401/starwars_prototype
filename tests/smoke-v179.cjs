@@ -1,0 +1,45 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const src=fs.readFileSync(path.resolve(__dirname,'../public/main.js'),'utf8');
+function pick(name){const st=src.indexOf('function '+name+'(');assert(st>=0,name);const beg=src.indexOf('{',st);let depth=0,q='',escape=false,line=false,block=false;for(let i=beg;i<src.length;i++){const c=src[i],n=src[i+1];if(line){if(c==='\n')line=false;continue;}if(block){if(c==='*'&&n==='/'){i++;block=false;}continue;}if(q){if(escape){escape=false;continue;}if(c==='\\'){escape=true;continue;}if(c===q)q='';continue;}if(c==='/'&&n==='/'){line=true;i++;continue;}if(c==='/'&&n==='*'){block=true;i++;continue;}if(c==='"'||c==="'"||c==='`'){q=c;continue;}if(c==='{')depth++;else if(c==='}'&&--depth===0)return src.slice(st,i+1);}throw Error(name+' unclosed');}
+const rot=()=>({set(x,y,z){Object.assign(this,{x,y,z});}});
+const position=()=>({x:0,y:0,z:0});
+function fighter(name){const root={name:'root-'+name},body={name:'body-'+name},saberPivot={position:position(),rotation:rot()};body.add=x=>{x.parent=body;};body.remove=x=>{x.parent=null;};return{root,body,saberPivot,hilt:{visible:true},saber:{visible:true,userData:{core:{},glow:{},haze:{},light:{}}},state:{saberHand:'force',forceSaberDropped:false,forceSaberEngaged:false,attackDisabled:false,guardDisabled:false},forceSaberWakeAt:0,saberInFlight:false};}
+const anakin=fighter('a'),obiwan=fighter('o');
+const game={force:96,enemyForce:85,playerMove:null,enemyMove:null,manualSaber:{active:false,swingEnergy:0,strokeDistance:0},enemyManualSaber:{active:false,swingEnergy:0,strokeDistance:0},playerRecoveryEnd:0,enemyRecoveryEnd:0,parryWindowUntil:0,enemyParryReadyUntil:0};
+const net={role:'p1',mode:'menu',pendingActions:new Map()};
+const ctx=vm.createContext({Math,anakin,obiwan,net,game,trails:[],syncSaberVisual:null,performance:{now:()=>2000},multiplayerActive:()=>false,soloAsObiWan:()=>false,toast(){},remoteFeedback(){},stopManualSaber(){},stopRemoteManualSaber(){}});
+vm.runInContext('const FORCE_SABER_CUTOFF=10,FORCE_SABER_REIGNITE=38,FORCE_SABER_ACTIVE_DRAIN=68;\n'+['saberHandAvailable','syncSaberVisual','forceSaberRequested','tickForceSaber'].map(pick).join('\n'),ctx);
+ctx.tickForceSaber(anakin,1,2000,false,true);assert.equal(game.force,96,'idle should not use Force');assert.equal(anakin.state.forceSaberEngaged,false);assert.equal(anakin.saber.visible,false);assert.equal(anakin.hilt.visible,true);
+console.log('PASS Force saber rests dormant at belt with zero idle drain');
+game.manualSaber.active=true;game.manualSaber.swingEnergy=2;
+ctx.tickForceSaber(anakin,.5,2250,false,true);assert.equal(game.force,62);assert.equal(anakin.state.forceSaberEngaged,true);assert.equal(anakin.saber.visible,true);assert(anakin.saberPivot.position.y>0);
+const x=anakin.saberPivot.position.x;ctx.tickForceSaber(anakin,.15,2400,false,true);assert.notEqual(anakin.saberPivot.position.x,x,'active Force saber should orbit');
+console.log('PASS Attacking lifts the blade into an animated orbit with rapid Force drain');
+game.manualSaber.active=false;game.manualSaber.swingEnergy=0;
+const still=game.force;ctx.tickForceSaber(anakin,1,2700,false,true);assert.equal(game.force,still);assert.equal(anakin.saber.visible,false);assert.equal(anakin.hilt.visible,true);
+console.log('PASS Releasing attack parks and extinguishes blade immediately without drain');
+game.force=55;game.parryWindowUntil=3350;ctx.tickForceSaber(anakin,.14,3200,false,true);assert(anakin.state.forceSaberEngaged);assert(game.force<55);console.log('PASS Brief parry uses Force; holding ordinary guard alone does not');
+game.parryWindowUntil=0;game.manualSaber.active=true;game.manualSaber.swingEnergy=1.1;game.force=12;
+ctx.tickForceSaber(anakin,.10,3550,false,true);assert.equal(anakin.state.forceSaberDropped,true);assert.equal(anakin.saber.visible,false);
+game.manualSaber.active=false;game.force=45;ctx.tickForceSaber(anakin,.016,4000,false,true);assert.equal(anakin.state.forceSaberDropped,false);assert.equal(anakin.saber.visible,false);
+console.log('PASS Exhausted blade drops and stays parked after Force recovers until next action');
+assert.match(pick('captureFighter'),/forceSaberEngaged:!!f\.state\.forceSaberEngaged/);
+assert.match(pick('applyFighterSnapshot'),/f\.state\.forceSaberEngaged=late\.state\.forceSaberEngaged/);
+console.log('PASS Host snapshots replicate active/parked Force saber state');
+// Validate host-authoritative LAN selections and real rig identity swaps, including mirrors.
+const doc={getElementById(id){return{id,value:''}}};const world={members:new Set(),add(x){this.members.add(x)},remove(x){this.members.delete(x)}};
+let created=0;
+const mk=cfg=>{created++;const f=fighter(cfg.name+'-'+created);f.cfg=cfg;world.add(f.root);return f;};
+const a=mk({name:'Anakin',hairStyle:'anakin'}),o=mk({name:'Obi-Wan',beard:true});
+const active={anakin:a,obiwan:o},cache={p1:{anakin:{...a}},p2:{obiwan:{...o}}};
+const styles={anakin:{name:'Anakin',hairStyle:'anakin'},obiwan:{name:'Obi-Wan',beard:true}};
+const choices={p1:'obiwan',p2:'obiwan'};
+const c2=vm.createContext({Math,anakin:a,obiwan:o,characterRigCache:cache,FIGHTER_PRESETS:styles,lanSelection:choices,net:{mode:'multiplayer'},world,makeFighter:mk,document:doc,setLANStatus(){},netSend(){}});
+vm.runInContext([pick('validCharacter'),pick('displayCharacter'),pick('applyLanFighterAppearances'),pick('setLanChoices')].join('\n'),c2);
+c2.applyLanFighterAppearances();assert.equal(a.cfg.name,'Obi-Wan');assert.equal(o.cfg.name,'Obi-Wan');assert.equal(world.members.size,2);console.log('PASS Independent LAN mirror-choice activates two Obi-Wan models in stable simulation slots');
+choices.p1='anakin';choices.p2='anakin';c2.applyLanFighterAppearances();assert.equal(a.cfg.name,'Anakin');assert.equal(o.cfg.name,'Anakin');assert.equal(world.members.size,2);console.log('PASS Independent LAN mirror-choice activates two Anakin models without duplicate render rigs');
+c2.net.mode='single';c2.applyLanFighterAppearances();assert.equal(a.cfg.name,'Anakin');assert.equal(o.cfg.name,'Obi-Wan');console.log('PASS Exiting LAN restores canonical actors for reversed single-player');
+assert.match(pick('openSpecialReaction'),/if\(!soloAsObiWan\(\)\)toast\('INCOMING SPECIAL'/);
+console.log('PASS Reversed solo no longer warns Obi-Wan about her own counterable X attack');
+console.log('SUCCESS v1.79 Force economy, orbiting visuals, LAN mirrors and solo feedback tests');
