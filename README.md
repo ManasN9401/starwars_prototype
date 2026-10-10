@@ -1,3 +1,20 @@
+# Duel of Mustafar Elite v1.89 — Combo Windows & Counterplay (Port 5500)
+
+## Changes
+
+- **Missed X specials:** a successful dodge or perfect counter ends the X cinematic and exposes the attacker for approximately **1.45 seconds**. The attacker loses cinematic invulnerability, cannot immediately dodge or block, and can be struck by the opponent's X. The same happens when an X ends without a real hit; scripted X strikes now require the target to remain within 2.75 horizontal world units at contact.
+- **Force Choke and Sith Drain:** connecting these abilities establishes a *setup* opening. For a short period the victim **cannot dodge or attack**, but can press/hold guard to **block an incoming X/Ascendant special**. This is a normal block, not a perfect parry; it cancels normal X choreography without stunning the attacker.
+- **Successful guard breaks and perfect parries:** the *victim* of a guard break or perfect parry is fully exposed for approximately **1.45 seconds**—neither Shift nor Space can avoid the following special. The successful parrier/breaker remains free to counterattack.
+- **Ascendant specials:** setup blocks can stop damage during non-lethal scripted specials; dodged/countered specials and Saber Reaper misses generate a punish opening after their animation or flight returns. Committed final-health-bar executions remain unchanged.
+- **No input bypasses:** exposed/setup players cannot initiate a different Q/E/X/F ability or retain an earlier mouse-held attack. Both normal and special dodges/guards are checked through the same host-side opening rules.
+- **HUD and LAN:** fighter statuses use `BLOCK ONLY` or `PUNISH OPEN` instead of additional popups. Player 1 transmits the remaining opening duration and type to Player 2. Both slots and reversed single-player apply the same rules. No new graphics effects, rendering passes or network update cadence; port **5500** remains in use.
+
+## Notes and testing
+
+These are initial balance values intended to create meaningful follow-up combos without permanent stun-locks; they may need adjustment following actual two-player testing. Normal X attacks and selected Ascendant abilities are interruptible; a committed instant-win finisher is still cinematic. `npm test` includes `tests/smoke-v189.cjs` as well as the earlier suites. Actual two-PC input latency and animation timing need user-side playtesting.
+
+---
+
 # Duel of Mustafar Elite v1.88 — Smooth Get-Up Height (Port 5500)
 
 ## Fixes

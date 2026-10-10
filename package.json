@@ -1,11 +1,11 @@
 {
   "name": "duel-of-mustafar-lan",
-  "version": "1.88.0",
+  "version": "1.89.0",
   "private": true,
-  "description": "v1.88: fixed vertical snapping during ragdoll recovery with correct hip-pivot offset and continuous height interpolation; v1.87 grounded combat and port 5500 preserved.",
+  "description": "v1.89 combo windows: X whiff punishment, setup-only blocking, true guard-break lockouts, host-authoritative LAN sync; port 5500 and v1.88 recovery retained.",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs && node tests/smoke-v167.cjs && node tests/smoke-v168.cjs && node tests/smoke-v169.cjs && node tests/smoke-v170.cjs && node tests/lan-relay-v170.cjs && node tests/smoke-v171.cjs && node tests/smoke-v172.cjs && node tests/smoke-v173.cjs && node tests/smoke-v174.cjs && node tests/smoke-v175.cjs && node tests/smoke-v176.cjs && node tests/lan-v176.cjs && node tests/smoke-v177.cjs && node tests/smoke-v178.cjs && node tests/smoke-v179.cjs && node tests/lan-selection-v179.cjs && node tests/smoke-v180.cjs && node tests/smoke-v181.cjs && node tests/smoke-v182.cjs && node tests/smoke-v183.cjs && node tests/smoke-v184.cjs && node tests/smoke-v185.cjs && node tests/smoke-v187.cjs && node tests/smoke-v188.cjs"
+    "test": "node tests/smoke-hud.cjs && node tests/smoke-combat-v165.cjs && node tests/smoke-camera-feedback-v166.cjs && node tests/smoke-v167.cjs && node tests/smoke-v168.cjs && node tests/smoke-v169.cjs && node tests/smoke-v170.cjs && node tests/lan-relay-v170.cjs && node tests/smoke-v171.cjs && node tests/smoke-v172.cjs && node tests/smoke-v173.cjs && node tests/smoke-v174.cjs && node tests/smoke-v175.cjs && node tests/smoke-v176.cjs && node tests/lan-v176.cjs && node tests/smoke-v177.cjs && node tests/smoke-v178.cjs && node tests/smoke-v179.cjs && node tests/lan-selection-v179.cjs && node tests/smoke-v180.cjs && node tests/smoke-v181.cjs && node tests/smoke-v182.cjs && node tests/smoke-v183.cjs && node tests/smoke-v184.cjs && node tests/smoke-v185.cjs && node tests/smoke-v187.cjs && node tests/smoke-v188.cjs && node tests/smoke-v189.cjs"
   }
 }
