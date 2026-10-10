@@ -1,3 +1,40 @@
+# Duel of Mustafar Elite v1.87 — Fluid Combat & Ground Recovery (Port 5500)
+
+## What's new
+
+- **Smoother knockdown recovery:** shorter ground delays and blended get-up choreography (about 760–830 ms for a normal get-up); redundant long stagger/busy locks are released at the end of the get-up.
+- **Shift while knocked down:** a 15-stamina evasive rise, with a short protected sideways/backward movement. Shift pressed mid-flight is buffered until landing. Pressing Shift during an ongoing normal get-up queues a dodge on completion.
+- **Buffered attacks:** Q, E, X and F pressed while knocked down trigger shortly after returning to a stance instead of being discarded. Held Space can resume guard at the end of recovery.
+- **Grounded pressure:** normal saber strokes and timed strikes can connect with a grounded target at short range. Force Push, Force Leap and normal X use short ground-targeted variants. Ascendant Q/E/F/X use restrained ground-targeted variants rather than standing-only cinematics.
+- **One ground follow-up per knockdown:** lower follow-up damage, no extra ragdoll launch, and accelerated protected recovery afterward. A dodge rise cannot be hit by a ground follow-up.
+- **Standing-only finishers preserved:** grounded strikes will not trigger the existing final-health-bar cinematic execution while the target is lying down. Those executions remain available when the fighter regains their footing.
+- **Single-player / LAN:** both fighter slots use the same recovery and anti-combo rules. Player 1 authoritatively calculates the get-up motion and damage; Player 2 receives the authored transform, recovery phase, evasive state and ground-hit count.
+- **Performance:** no additional meshes, physics passes, or rendering effects; v1.84 FPS governor, v1.86 aura and port 5500 unchanged.
+
+## How to use
+
+- **Shift** when falling or on the ground: evasive get-up (15 stamina). Holding **A/D** when starting the roll steers to the side; otherwise the fighter rolls away from the opponent.
+- **Q/E/X/F** during recovery: queue one move to activate after getting up. A later queued move replaces the earlier one.
+- **Normal swings, Force Push, Leap, X or Ascendant abilities** against a grounded opponent: a short, lower-damage ground follow-up is possible once per knockdown when in range; normal melee and X are close-range.
+- Normal get-up is automatic; no input is required.
+
+## Notes
+
+The recovery changes are gameplay-level improvements to the existing procedural ragdoll rig, not a replacement with motion-captured animation. Complex cinematic finishers still use their authored animations. End-to-end visual smoothness and hardware FPS must be checked during a local playtest.
+
+## Verification
+
+Run `npm test` for the existing and v1.87 regression suites. The new tests cover buffered escape, resource deductions, ground combo cap, grounded X/Ascendant attacks, and host-authoritative LAN recovery metadata.
+
+---
+
+# Duel of Mustafar Elite v1.86
+
+Changes in this build:
+- Added a lightweight animated aura for fighters in Ascended form.
+- Aura follows the active fighter in single-player and LAN, and turns off when Ascended state ends.
+- Existing port 5500 launcher, v1.84 FPS changes, and v1.85 combat fixes are preserved.
+
 # Duel of Mustafar Elite v1.85 — Complete Decapitation & Normal X Range (Port 5500)
 
 ## Fixes in v1.85

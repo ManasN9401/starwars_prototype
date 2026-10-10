@@ -91,7 +91,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 assert.match(src,/game\.cooldowns\.x=now\+X_SPECIAL_COOLDOWN_MS/);
 assert.match(src,/game\.enemySpecialCooldown=now\+X_SPECIAL_COOLDOWN_MS/);
 assert.match(src,/const X_SPECIAL_COOLDOWN_MS=11000/);
-assert.match(src,/r\.getupDuration=r\.backFall\?1100:1020/);
+assert.match(src,/r\.getupDuration=evasive\?565:\(r\.backFall\?830:760\)/);
 assert.match(css,/\.right-combat-hud \.ability-tile\.locked\s*\{[^}]*opacity:\.33!important/);
 ok('11-second X cooldown, accelerated get-up, and strong grey disabled-state CSS');
 console.log(`SUCCESS: ${count} combat/camera/timing test groups passed.`);
