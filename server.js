@@ -4,7 +4,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 
-const PORT = Number(process.env.PORT || 8080);
+const PORT = Number(process.env.PORT || 5500);
 const ROOT = path.join(__dirname, 'public');
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MIME = {

@@ -2,6 +2,10 @@
 
 This builds on v1.82 without changing physics, graphics, combat damage or LAN packet cadence.
 
+## Port 5500 LAN launcher
+
+This package runs the HTTP game server **and** WebSocket game connection on TCP port **5500**. Use `START_LAN_GAME.bat` (Windows) or `START_LAN_GAME.sh` (macOS/Linux). The host opens `http://localhost:5500/?role=p1`; Player 2 uses `http://HOST-LAN-IP:5500/?role=p2` (the correct IP is printed by the launcher). Allow Node.js or TCP port 5500 on your Private-network firewall if prompted. Both browser clients must use the new port. The old server on port 8080 can be closed independently.
+
 ## Fixes
 
 - Ascendant glow on the local ability icons, panel, portrait and edge vignette now depends on the **locally controlled fighter**. If only P1 ascends, P2 sees P1's transformed character in the arena, but P2's personal abilities stay unmodified. This is also checked for reversed solo play and spectators.
@@ -140,7 +144,7 @@ Cinematic/post-processing pipeline, LAN roles, and existing abilities.
 ## Play and verify
 
 Start `START_LAN_GAME.bat` on the host and use the printed P2 URL on the laptop.
-Add `&profile=1` to that URL (for example, `http://HOST:8080/?role=p2&profile=1`).
+Add `&profile=1` to that URL (for example, `http://HOST:5500/?role=p2&profile=1`).
 Run one full-screen match in each preset and note FPS, draw calls, render scale, update
 and submission time, ping, and snapshot rate. Test a dodge during X, then a Force Leap.
 
@@ -632,7 +636,7 @@ Experimental two-player LAN branch. Player 1 remains the authoritative physics h
 2. Extract this folder.
 3. Double-click `START_LAN_GAME.bat`.
 4. Allow Node.js through Windows Firewall on **Private networks** if prompted.
-5. Host opens the printed Player 1 URL, normally `http://localhost:8080/?role=p1`.
+5. Host opens the printed Player 1 URL, normally `http://localhost:5500/?role=p1`.
 6. The second computer opens the printed **PLAYER 2 (preferred)** URL ending in `?role=p2`.
 7. Avoid `192.168.56.x` unless it genuinely is your physical LAN; this range is commonly a VirtualBox Host-Only adapter.
 8. Player 1 presses **START LAN DUEL** once both players are connected.
