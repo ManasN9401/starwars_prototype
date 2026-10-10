@@ -679,7 +679,7 @@ function restoreRagdollRig(f){
   const r=f.ragdoll;if(r.pivot){f.root.add(f.body);f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);r.pivot.parent?.remove(r.pivot);r.pivot=null;}
   f.root.position.y=0;f.root.rotation.x=0;f.root.rotation.z=0;
   for(const n of [f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg]){if(n)n.rotation.set(0,0,0);}
-  r.active=false;r.phase='none';r.velocity.set(0,0,0);r.angular.set(0,0,0);r.jointVels=[];r.downJointTargets=[];r.bounces=0;r.strictLine=false;r.backFall=false;r.lavaFall=false;r.lavaImpact=false;r.lineDir.set(0,0,0);r.settleYaw=0;r.getupStart=0;r.getupDuration=0;r.getupStartY=0;r.getupPose0=null;r.escapeBufferedUntil=0;r.queuedAction=null;r.evasive=false;r.escapeStart=null;r.escapeEnd=null;r.groundHits=0;if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=.62;}if(f.tabs){f.tabs.tiltX=f.tabs.tiltZ=f.tabs.velX=f.tabs.velZ=f.tabs.kickX=f.tabs.kickZ=0;f.tabs.impact=0;f.tabs.jointOffsets?.clear?.();}
+  r.active=false;r.phase='none';r.velocity.set(0,0,0);r.angular.set(0,0,0);r.jointVels=[];r.downJointTargets=[];r.bounces=0;r.strictLine=false;r.backFall=false;r.lavaFall=false;r.lavaImpact=false;r.mustafarRollAt=0;r.mustafarRollFrom=null;r.mustafarRollTo=null;r.lineDir.set(0,0,0);r.settleYaw=0;r.getupStart=0;r.getupDuration=0;r.getupStartY=0;r.getupPose0=null;r.escapeBufferedUntil=0;r.queuedAction=null;r.evasive=false;r.escapeStart=null;r.escapeEnd=null;r.groundHits=0;if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=.62;}if(f.tabs){f.tabs.tiltX=f.tabs.tiltZ=f.tabs.velX=f.tabs.velZ=f.tabs.kickX=f.tabs.kickZ=0;f.tabs.impact=0;f.tabs.jointOffsets?.clear?.();}
 }
 function forceEndRagdoll(f){if(f.ragdoll?.active||f.ragdoll?.pivot){anime.remove(f.ragdoll?.pivot?.rotation);anime.remove(f.root.position);restoreRagdollRig(f);}}
 function beginRagdoll(f,impulse,opts={}){
@@ -693,7 +693,7 @@ function beginRagdoll(f,impulse,opts={}){
   else{stopRemoteManualSaber(true);game.enemyMove=null;game.enemyActiveStart=game.enemyActiveEnd=0;game.enemyGuard=false;game.enemyBusyUntil=now+1650;game.enemyStaggerUntil=now+1650;}
   const pivot=ensureRagdollPivot(f);
   if(!r.active){pivot.rotation.set(0,0,0);r.side=Math.random()<.5?-1:1;r.bounces=0;}
-  r.active=true;r.phase='air';r.escapeBufferedUntil=0;r.queuedAction=null;r.evasive=false;r.escapeStart=null;r.escapeEnd=null;r.groundHits=0;r.groundProtectedUntil=0;r.velocity.copy(impulse);r.strictLine=!!opts.strictLine;r.backFall=!!opts.backFall;
+  r.active=true;r.phase='air';r.mustafarRollAt=0;r.mustafarRollFrom=null;r.mustafarRollTo=null;r.escapeBufferedUntil=0;r.queuedAction=null;r.evasive=false;r.escapeStart=null;r.escapeEnd=null;r.groundHits=0;r.groundProtectedUntil=0;r.velocity.copy(impulse);r.strictLine=!!opts.strictLine;r.backFall=!!opts.backFall;
   r.bounceElasticity=.13+Math.random()*.13;
   r.limbDrag=.963+Math.random()*.020;
   r.settleYaw=(Math.random()-.5)*.34;
@@ -909,6 +909,20 @@ function updateGetUpPose(f,now){
 
 function updateRagdoll(f,dt,now){
   const r=f.ragdoll;if(!r?.active)return false;const pivot=r.pivot;if(!pivot){restoreRagdollRig(f);return false;}
+  // Authored Mustafar aftermath: once the back landing settles, rotate around
+  // the prone body's LONG axis from back to stomach. The root stays anchored
+  // to the bank and the pivot quaternion is captured by ordinary LAN snapshots.
+  if(r.mustafarRollAt){
+    const t=smooth01((now-r.mustafarRollAt)/2200),breathe=Math.sin(now*.0031)*.026;
+    pivot.quaternion.copy(r.mustafarRollFrom).slerp(r.mustafarRollTo,t);
+    r.phase='down';r.recoverAt=Infinity;r.velocity.set(0,0,0);
+    f.root.position.y=lerp(r.mustafarRollY,-.68,t);
+    f.torsoRig.rotation.z=lerp(r.mustafarTorsoZ||0,-.07,t)+breathe*t;
+    f.head.rotation.z=lerp(r.mustafarHeadZ||0,.19,t);
+    if(f.state.limbs.rightArm)f.rightArm.rotation.x=lerp(r.mustafarRightArmX||0,-.84,t);
+    // After reaching the prone position he stays there; no get-up or bounce.
+    return true;
+  }
   if(r.lavaFall){
     r.velocity.y-=11.8*dt;f.root.position.addScaledVector(r.velocity,dt);r.velocity.x*=Math.pow(.992,dt*60);r.velocity.z*=Math.pow(.992,dt*60);
     pivot.rotation.x+=r.angular.x*dt;pivot.rotation.y+=r.angular.y*dt;pivot.rotation.z+=r.angular.z*dt;r.angular.multiplyScalar(Math.pow(.988,dt*60));
@@ -4548,46 +4562,82 @@ function mustafarFinaleActors(winningSlot){
 
 // v1.91 — Obi-Wan's Mustafar-bank finale: lightweight sustained flames, separate
 // from the short-lived FX pool. Reconstructed from host snapshots on LAN.
-const lavaFinaleFx={group:null,sprites:[],texture:null};
+const lavaFinaleFx={group:null,sprites:[],smoke:[],embers:[],texture:null,smokeTexture:null,light:null};
 function ensureLavaFinaleFx(){
   if(lavaFinaleFx.group)return;
   if(!lavaFinaleFx.texture){
     lavaFinaleFx.texture=canvasTexture(64,96,(ctx,w,h)=>{
       const g=ctx.createRadialGradient(w*.50,h*.69,2,w*.50,h*.55,w*.61);
-      g.addColorStop(0,'rgba(255,245,170,.98)');g.addColorStop(.23,'rgba(255,162,45,.90)');
-      g.addColorStop(.51,'rgba(251,59,13,.62)');g.addColorStop(.78,'rgba(115,14,8,.22)');
+      g.addColorStop(0,'rgba(255,245,185,.99)');g.addColorStop(.21,'rgba(255,174,44,.94)');
+      g.addColorStop(.47,'rgba(252,74,10,.76)');g.addColorStop(.72,'rgba(133,23,6,.36)');
       g.addColorStop(1,'rgba(50,6,5,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
     });
+    lavaFinaleFx.smokeTexture=canvasTexture(64,64,(ctx,w,h)=>{
+      const g=ctx.createRadialGradient(32,34,3,32,32,31);
+      g.addColorStop(0,'rgba(65,54,51,.67)');g.addColorStop(.5,'rgba(45,38,39,.39)');
+      g.addColorStop(1,'rgba(30,24,26,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    });
   }
-  const group=new THREE.Group();group.visible=false;world.add(group);
-  for(let i=0;i<7;i++){
-    const mat=new THREE.SpriteMaterial({map:lavaFinaleFx.texture,color:i%3===0?0xffb453:0xff531e,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
-    const sprite=new THREE.Sprite(mat);sprite.center.set(.5,0);sprite.scale.set(.38,.72,1);group.add(sprite);lavaFinaleFx.sprites.push(sprite);
+  const group=new THREE.Group();world.add(group);group.visible=false;
+  // More than one flame at the pelvis: 18 distributed across the body's
+  // remaining visible segments. Fixed materials/sprites avoid an FX pool leak.
+  for(let i=0;i<18;i++){
+    const mat=new THREE.SpriteMaterial({map:lavaFinaleFx.texture,color:i%4===0?0xffd070:(i%3===0?0xff862d:0xff581c),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
+    const sprite=new THREE.Sprite(mat);sprite.center.set(.5,.18);sprite.scale.set(.3,.6,1);group.add(sprite);lavaFinaleFx.sprites.push(sprite);
   }
+  for(let i=0;i<4;i++){
+    const mat=new THREE.SpriteMaterial({map:lavaFinaleFx.smokeTexture,color:0x71645f,transparent:true,opacity:0,depthWrite:false,depthTest:true,toneMapped:false});
+    const sprite=new THREE.Sprite(mat);sprite.scale.set(.6,.8,1);group.add(sprite);lavaFinaleFx.smoke.push(sprite);
+  }
+  for(let i=0;i<6;i++){
+    const mat=new THREE.SpriteMaterial({map:lavaFinaleFx.texture,color:0xffbe61,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
+    const sprite=new THREE.Sprite(mat);sprite.center.set(.5,.5);sprite.scale.set(.09,.13,1);group.add(sprite);lavaFinaleFx.embers.push(sprite);
+  }
+  lavaFinaleFx.light=new THREE.PointLight(0xff6c1d,0,3.2,2);group.add(lavaFinaleFx.light);
   lavaFinaleFx.group=group;
 }
 function clearLavaFinaleFx(){
   if(lavaFinaleFx.group){lavaFinaleFx.group.parent?.remove(lavaFinaleFx.group);
-    for(const sprite of lavaFinaleFx.sprites)sprite.material.dispose();
+    for(const sprite of [...lavaFinaleFx.sprites,...lavaFinaleFx.smoke,...lavaFinaleFx.embers])sprite.material.dispose();
+    lavaFinaleFx.light?.dispose?.();
   }
-  lavaFinaleFx.group=null;lavaFinaleFx.sprites.length=0;
+  lavaFinaleFx.group=null;lavaFinaleFx.light=null;lavaFinaleFx.sprites.length=0;lavaFinaleFx.smoke.length=0;lavaFinaleFx.embers.length=0;
   game.lavaFinaleActive=false;game.lavaBurnAt=0;game.lavaFinaleVictimSide='player';
 }
 function updateLavaFinaleFx(now){
   if(!game.lavaFinaleActive||!game.lavaBurnAt){if(lavaFinaleFx.group)lavaFinaleFx.group.visible=false;return;}
   ensureLavaFinaleFx();const group=lavaFinaleFx.group;
   const victim=game.lavaFinaleVictimSide==='enemy'?obiwan:anakin;
-  group.visible=!!victim.root.visible;
-  const elapsed=Math.max(0,now-game.lavaBurnAt),intensity=smooth(clamp(elapsed/3200,0,1));
-  // The pivot follows the victim's actual moving torso, including ragdoll.
-  const anchor=worldPoint(victim.markers.pelvis,new THREE.Vector3());
-  group.position.copy(anchor);group.position.y=Math.max(.05,anchor.y-.05);
+  group.visible=!!victim.root.visible;if(!group.visible)return;
+  const elapsed=Math.max(0,now-game.lavaBurnAt),pelvis=worldPoint(victim.markers.pelvis,new THREE.Vector3()),chest=worldPoint(victim.markers.chest,new THREE.Vector3()),head=worldPoint(victim.markers.head,new THREE.Vector3());
+  // Both the character and fire move together throughout the back-to-front
+  // roll. Lower torso catches first, then the upper body and head ignite.
+  const bodyAxis=head.clone().sub(pelvis),across=new THREE.Vector3(bodyAxis.z,0,-bodyAxis.x);
+  if(across.lengthSq()<.001)across.set(Math.cos(victim.root.rotation.y),0,-Math.sin(victim.root.rotation.y));across.normalize();
+  const flameMix=[.03,.20,.38,.58,.76,.96];
   for(let i=0;i<lavaFinaleFx.sprites.length;i++){
-    const spr=lavaFinaleFx.sprites[i],phase=i*2.399963+now*.0018*(i%2?1:-1),pulse=.86+.14*Math.sin(now*.009+i*1.8),rise=Math.sin(now*.004+i*2.2)*.12;
-    spr.position.set(Math.cos(phase)*(.16+.24*(i%3)/2),-.24+(i%3)*.08+rise,Math.sin(phase)*(.14+.24*(i%3)/2));
-    spr.scale.set((.34+(i%3)*.13)*pulse,(.65+(i%4)*.20)*pulse*(.4+.6*intensity),1);
-    spr.material.opacity=(.48+.14*Math.sin(now*.012+i))*intensity;
+    const spr=lavaFinaleFx.sprites[i],section=i%6,lane=Math.floor(i/6)-1;
+    const spread=smooth(clamp((elapsed-(section*340+Math.abs(lane)*190))/2280,0,1));
+    const base=pelvis.clone().lerp(head,flameMix[section]);
+    const wave=Math.sin(now*.009+i*2.17),drift=Math.sin(now*.0028+i*2.41)*.10;
+    spr.position.copy(base).addScaledVector(across,lane*.22+drift).add(new THREE.Vector3(0,.03+Math.abs(wave)*.10,0));
+    const pulse=.88+.12*Math.sin(now*.0105+i*1.87);
+    spr.scale.set((.38+(i%3)*.06)*pulse,(.66+(i%4)*.16)*(.45+.55*spread)*pulse,1);
+    spr.material.opacity=spread*(.56+.16*wave);
   }
+  const full=smooth(clamp((elapsed-1300)/2900,0,1));
+  for(let i=0;i<lavaFinaleFx.smoke.length;i++){
+    const spr=lavaFinaleFx.smoke[i],drift=Math.sin(now*.0018+i*2.2);
+    spr.position.copy(pelvis).lerp(head,(i+.5)/5).add(new THREE.Vector3(drift*.24,.36+(elapsed*.00016+i*.27)%1.15,Math.cos(now*.002+i)*.19));
+    spr.scale.set(.62+i*.18, .86+i*.24,1);spr.material.opacity=full*(.14+.045*Math.sin(now*.003+i));
+  }
+  for(let i=0;i<lavaFinaleFx.embers.length;i++){
+    const spr=lavaFinaleFx.embers[i],progress=((elapsed*.00045+i*.1667)%1),phase=now*.002+i*2.4;
+    spr.position.copy(chest).add(new THREE.Vector3(Math.cos(phase)*(.17+progress*.48),progress*1.15,Math.sin(phase)*(.14+progress*.38)));
+    spr.material.opacity=full*(1-progress)*.64;
+  }
+  lavaFinaleFx.light.position.copy(chest).add(new THREE.Vector3(0,.25,0));
+  lavaFinaleFx.light.intensity=2.0*full*(.91+.09*Math.sin(now*.014));
 }
 function broadcastLavaFinaleCut(part,point){
   if(multiplayerActive())netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'lava_finale_cut',part,point:[point.x,point.y,point.z],victimSide:game.lavaFinaleVictimSide||'player'}});
@@ -4635,8 +4685,11 @@ function beginMustafarBankExecution(winnerFighter,defeatedFighter,victimSide){
   const sideways=new THREE.Vector3(radial.z,0,-radial.x);
   const edge=Math.min(ARENA_RADIUS-.55,5.52);
   const at=(r,side=0,y=0)=>new THREE.Vector3(radial.x*r+sideways.x*side,y,radial.z*r+sideways.z*side);
-  const obiStaging=at(edge-1.10,.24),anakinStaging=at(edge-3.62,-.16);
-  const launch=at(edge-1.28,.08,.0),cutMid=at(edge-.75,.08,1.02),landing=at(edge-.25,.05,0);
+  // A ~3.8m run-up and a sweeping lateral arc. The airborne character never
+  // passes through Obi-Wan's 1.06m combined collision envelope. The closest
+  // strike positions remain inside plausible lightsaber reach (~1.50–1.75m).
+  const obiStaging=at(edge-1.10,.24),anakinStaging=at(edge-4.55,-1.10);
+  const launch=at(edge-3.17,.90,.0),cutMid=at(edge-1.77,1.65,1.12),landing=at(edge-.50,1.85,0);
   const view=(r,side,height)=>at(r,side,height);
   const focus=at(edge-1.95,0,1.35);
   cineCut(view(edge-2.65,5.2,3.0),focus);
@@ -4657,16 +4710,16 @@ function beginMustafarBankExecution(winnerFighter,defeatedFighter,victimSide){
     anime({targets:anakin.torsoRig.rotation,x:-.35,duration:430,easing:'easeInQuart'});
     anime({targets:anakin.leftLeg.rotation,x:-.72,duration:400});anime({targets:anakin.rightLeg.rotation,x:.38,duration:400});
   },1530);
-  // Anakin commits to a long vault over Obi-Wan's guard. The parabolic height
-  // is explicit instead of relying on inconsistent physics/CPU leap state.
+  // Anakin vaults past Obi-Wan's right shoulder, NOT through his body. The
+  // authored arc avoids the collision envelope at every airborne waypoint.
   later(()=>{
     const p=anakin.root.position;
     cineShot(view(edge-2.28,-4.65,2.5),at(edge-1.48,0,1.70),690);
     anime({targets:p,keyframes:[
-      {x:launch.x,z:launch.z,y:.54,duration:310,easing:'easeOutQuad'},
-      {x:cutMid.x,z:cutMid.z,y:1.94,duration:470,easing:'easeOutSine'},
-      {x:landing.x,z:landing.z,y:1.70,duration:1040,easing:'easeInOutSine'},
-      {x:landing.x,z:landing.z,y:.42,duration:1050,easing:'easeInSine'}
+      {x:launch.x,z:launch.z,y:.40,duration:310,easing:'easeOutQuad'},
+      {x:cutMid.x,z:cutMid.z,y:1.12,duration:470,easing:'easeOutSine'},
+      {x:landing.x,z:landing.z,y:.72,duration:1040,easing:'easeInOutSine'},
+      {x:landing.x,z:landing.z,y:.10,duration:1050,easing:'easeInSine'}
     ]});
     anime({targets:anakin.body.rotation,keyframes:[{x:-.32,z:.04,duration:300},{x:-.56,z:.16,duration:580},{x:.18,z:.44,duration:380}]});
     anime({targets:anakin.leftArm.rotation,x:-1.03,z:-.30,duration:520});
@@ -4696,34 +4749,55 @@ function beginMustafarBankExecution(winnerFighter,defeatedFighter,victimSide){
     anime.remove(anakin.root.position);anime.remove(anakin.body.rotation);
     anakin.root.position.copy(landing);anakin.root.position.y=.04;
     anakin.body.rotation.set(0,0,0);
-    beginRagdoll(anakin,new THREE.Vector3(radial.x*.85,.50,radial.z*.85),{recoverDelay:99999,shake:.19,downY:-.71,allowExecution:true,strictLine:true,lineDir:radial,backFall:true});
+    beginRagdoll(anakin,new THREE.Vector3(radial.x*.32,.28,radial.z*.32),{recoverDelay:99999,shake:.19,downY:-.71,allowExecution:true,strictLine:true,lineDir:radial,backFall:true});
     cineShot(view(edge-1.2,4.45,3.15),at(edge-.50,0,.85),920);
   },5190);
   later(()=>{
-    cineShot(view(edge-.70,-3.9,1.42),at(edge-.25,0,.70),740);
-    cinematicCue('ASHES OF MUSTAFAR','', '#ff8f49',1450);
-  },6670);
-  // Sustained ignition builds over three seconds, not one burst. The host's
-  // ignition age is included in snapshots, so a P2 reconnect sees the fire.
+    cineShot(view(edge-1.05,-3.8,1.75),at(edge-.60,.55,.69),960);
+    cinematicCue('ASHES OF MUSTAFAR','', '#ff8f49',1350);
+  },6630);
+  // Hold a recognisable back-down landing before the deliberate two-second
+  // turn over the shoulder and onto the stomach. Never play a get-up.
   later(()=>{
-    game.lavaBurnAt=performance.now();
-    ensureLavaFinaleFx();
+    const r=anakin.ragdoll;
+    if(!r.active||!r.pivot)return;
+    r.mustafarRollAt=performance.now();r.mustafarRollY=anakin.root.position.y;
+    r.mustafarRollFrom=r.pivot.quaternion.clone();
+    r.mustafarRollTo=r.mustafarRollFrom.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));
+    r.mustafarTorsoZ=anakin.torsoRig.rotation.z;r.mustafarHeadZ=anakin.head.rotation.z;r.mustafarRightArmX=anakin.rightArm.rotation.x;
+    r.recoverAt=Infinity;
+    cineShot(view(edge-1.15,3.75,1.80),at(edge-.45,1.0,.46),1300);
+  },7040);
+  // The bank ignites while Anakin is rolling over, and flames climb from his
+  // waist to his head over the following three-to-four seconds.
+  later(()=>{
+    game.lavaBurnAt=performance.now();ensureLavaFinaleFx();
     const p=worldPoint(anakin.markers.pelvis,new THREE.Vector3());
-    sparkBurst(p,0xff952b,18,.65);
-    sfx('force',.48);
-  },7090);
+    sparkBurst(p,0xff952b,22,.70);sfx('force',.48);
+  },8380);
   later(()=>{
-    cineShot(view(edge-2.6,5.45,4.0),at(edge-.90,0,.83),1150);
-    anime({targets:obiwan.head.rotation,x:.20,y:-.08,duration:1150,easing:'easeInOutSine'});
-    anime({targets:obiwan.torsoRig.rotation,y:-.17,duration:900,easing:'easeInOutSine'});
-  },8790);
+    cineShot(view(edge-2.65,5.30,3.90),at(edge-1.2,.60,.84),1150);
+    anime({targets:obiwan.head.rotation,x:.20,y:-.08,duration:900,easing:'easeInOutSine'});
+    anime({targets:obiwan.torsoRig.rotation,y:-.12,duration:840,easing:'easeInOutSine'});
+  },9200);
   later(()=>{
-    // Obi-Wan disengages and leaves the bank in a held wide shot.
-    const away=at(edge-2.65,.75,.02);
-    anime({targets:obiwan.root.position,x:away.x,z:away.z,y:0,duration:1800,easing:'easeInOutSine'});
-    cineShot(view(edge-1.70,-5.15,3.25),at(edge-1.20,0,.92),1680);
-  },10450);
-  later(()=>showEnd(game.lavaFinaleVictimSide==='enemy'),13250);
+    // Let Obi-Wan look back once, then TURN before walking. Animated strides
+    // prevent his previous rigid sliding movement across the lava bank.
+    const away=at(edge-2.82,-1.70,.02),direction=away.clone().sub(obiwan.root.position).setY(0);
+    const desiredYaw=Math.atan2(direction.x,direction.z);
+    anime({targets:obiwan.root.rotation,y:obiwan.root.rotation.y+shortestAngle(obiwan.root.rotation.y,desiredYaw),duration:540,easing:'easeInOutSine'});
+    later(()=>{
+      anime({targets:obiwan.root.position,x:away.x,z:away.z,y:0,duration:2360,easing:'easeInOutSine'});
+      anime({targets:obiwan.leftLeg.rotation,keyframes:[{x:.29,duration:300},{x:-.30,duration:450},{x:.30,duration:450},{x:-.26,duration:440},{x:.20,duration:400},{x:0,duration:320}],easing:'easeInOutSine'});
+      anime({targets:obiwan.rightLeg.rotation,keyframes:[{x:-.29,duration:300},{x:.30,duration:450},{x:-.30,duration:450},{x:.26,duration:440},{x:-.20,duration:400},{x:0,duration:320}],easing:'easeInOutSine'});
+      anime({targets:obiwan.leftArm.rotation,x:-.08,z:-.05,duration:550,easing:'easeInOutSine'});
+    },560);
+    cineShot(view(edge-2.15,-5.10,3.55),at(edge-1.35,.40,.88),2310);
+  },10100);
+  // Keep both the prone victim and Obi-Wan in shot after the flames reach
+  // full-body coverage. Both sides see the same final frames on LAN.
+  later(()=>cineShot(view(edge-2.8,5.25,4.4),at(edge-1.2,.30,.85),1080),13700);
+  later(()=>showEnd(game.lavaFinaleVictimSide==='enemy'),15500);
 }
 
 function beginObiWanExecution(){

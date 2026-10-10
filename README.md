@@ -1,3 +1,17 @@
+# Duel of Mustafar Elite v1.94 — Obi-Wan / Anakin cinematic polish
+
+Updates the custom **Obi-Wan defeats Anakin** ending without changing other matchups, existing LAN seat selection, player controls, or port **5500**.
+
+- **Real separation:** Anakin begins his leap approximately 3.7 world units from Obi-Wan, approaches on a curved lateral path and maintains at least approximately 1.5 units of horizontal centre-to-centre clearance along the jump path (versus the 1.06-unit combined fighter-body radius). Obi-Wan is not walked through. The choreography still retains three timed airborne saber cuts.
+- **Back-to-front turn:** Following his back-first collapse, Anakin rolls over his shoulder onto his front for 2.2 seconds, settles on the bank and never rises. The authored quaternion pivot is included in the existing host snapshots so reversed LAN seats and spectators see the same body movement.
+- **Full-body burn:** Fire starts at the waist, spreads up the chest and head, and develops 18 distributed flame sprites with gentle smoke, embers and local orange firelight. The flames follow actual character joint positions even as Anakin turns over; the existing burn timer remains host-authoritative and restores correctly after reconnect.
+- **Obi-Wan exit:** Obi-Wan looks back, turns, then leaves with leg movement rather than sliding in a fixed stance. The ending lasts approximately 15.5 seconds, allowing the burning and walk-away to overlap in a sustained final wide shot.
+- **Regression safety:** Existing finisher activation rules (lethal normal lightsaber hit on last health bar, either LAN seat and previous forms), cuts, rematches, character identities, result screens and non-Mustafar finishers remain unchanged.
+
+**Testing:** `npm test` runs existing regressions plus `tests/smoke-v194.cjs` for jump clearance, anchored back-to-front roll, full-body fire attachment and host-state support. Browser/GPU rendering and a two-machine LAN playtest are still recommended to verify camera framing and visual quality.
+
+---
+
 # Duel of Mustafar Elite v1.93 — LAN Presentation Consistency
 
 - Fixes victory/defeat result text for both LAN seats, reverse selection, and mirror character matches; spectators receive a neutral result.
