@@ -1,3 +1,28 @@
+# Duel of Mustafar Elite v1.84 — Host FPS Safeguards (port 5500)
+
+**Why this release exists:** A drop from ~180 to 20–35 FPS was reported on the powerful host PC. The port-5500 and port-8080 v1.83 ZIPs have **byte-identical** `public/main.js`, `public/style.css` and `public/index.html`, so the port edit did not change the rendering code. The source did, however, reveal that the adaptive FPS governor was restricted to Player 2 and spectators and never helped the host or offline single-player.
+
+## Changes
+
+- P1/host and offline single-player now get automatic internal render-resolution adaptation when measured FPS stays low. Above ~56 FPS the governor restores image detail gradually; when performance is healthy the original quality remains available. P2 retains its previously tuned governor without change.
+- Under severe low FPS the original 4096x4096 shadow-map is still used, but it is redrawn at a lower frequency to avoid regenerating expensive shadows almost every rendered frame.
+- The renderer starts with a modest temporary backing resolution during menu initialisation instead of preallocating 2x buffers immediately; the actual selected quality is applied later.
+- Add `&profile=1` to the browser URL to see FPS, role, selected graphics quality, native/display resolution, actual internal resolution, draw calls, main-thread update/render-submission time, WebGL renderer identity (if browser exposes it), ping and snapshot rate. Software-renderer detections receive a visible warning. **The profiler does not measure GPU execution time.**
+- No changes to gameplay, packets, abilities, character animations, scene geometry, shaders, shadow-map resolution, bloom settings or SSAO settings. This version deliberately avoids changing the P2 performance pipeline already achieving 60 FPS.
+
+## How to test
+
+1. Extract to a new directory; close any previous Node server; start `START_LAN_GAME.bat` (port **5500**).
+2. On the host open `http://localhost:5500/?role=p1&profile=1`. For Player 2 use `http://HOST-IP:5500/?role=p2&profile=1`.
+3. First compare *the same graphics preset* and *the same browser-window size* across the old and new versions. New installs start in Cinematic mode by default. Watch the internal render resolution fall if FPS remains low; it should gradually recover once performance is stable.
+4. If you still see 20–35 FPS, inspect `chrome://gpu` and the profiler's WebGL renderer line. SwiftShader, software rendering, or a fallback GPU would indicate a local browser/driver issue. If FPS is slow while JS update is low, suspect rendering/GPU work; if JS update itself is high, inspect CPU/main-thread work.
+
+## Validation
+
+`npm test` runs the historical regression suites and new v1.84 checks for host/offline scaling, preservation of P2 tuning, shadow redraw cadence and WebGL profiling. Code-level tests and a local LAN smoke test do not establish real FPS on your machine.
+
+---
+
 # Duel of Mustafar Elite v1.83 — Local Ascendant HUD & Cleaner Prompts
 
 This builds on v1.82 without changing physics, graphics, combat damage or LAN packet cadence.

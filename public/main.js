@@ -21,7 +21,8 @@ camera.position.set(6.8, 3.25, 7.8);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// Avoid eagerly allocating 2x postprocessing targets during menu startup.
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.86;
@@ -4492,6 +4493,15 @@ const renderDiagnostics={pixelRatio:1,drawCalls:0,triangles:0,updateMs:0,renderM
 // Open ?role=p2&profile=1 to compare rendering and input traffic on the laptop.
 // CPU timings are measured; renderer submission time is NOT GPU execution time.
 const showPerformanceProfile=new URLSearchParams(location.search).has('profile');
+const webglDiagnostics=(()=>{
+  try{
+    const gl=renderer.getContext();
+    const dbg=gl.getExtension('WEBGL_debug_renderer_info');
+    const hardware=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)||'unknown'):'GPU name unavailable';
+    const software=/swiftshader|llvmpipe|softpipe|basic render driver|software renderer/i.test(hardware);
+    return {hardware,software};
+  }catch{return {hardware:'GPU unavailable',software:false};}
+})();
 const performanceOverlay=showPerformanceProfile?document.createElement('pre'):null;
 if(performanceOverlay){
   performanceOverlay.style.cssText='position:absolute;right:10px;top:54px;z-index:20;pointer-events:none;background:rgba(0,0,0,.78);color:#e5f2ff;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:8px;font:11px/1.4 monospace;white-space:pre;max-width:330px';
@@ -4500,7 +4510,9 @@ if(performanceOverlay){
 function updatePerformanceOverlay(){
   if(!performanceOverlay)return;
   const d=renderDiagnostics;
-  performanceOverlay.textContent=`FPS: ${Math.round(net.renderFps)} | mode: ${game.quality}\nRender scale: ${d.pixelRatio.toFixed(2)}x | ${innerWidth}x${innerHeight}\nDraw calls: ${d.drawCalls} | tris: ${d.triangles}\nJS update: ${d.updateMs.toFixed(2)} ms | render submit: ${d.renderMs.toFixed(2)} ms\nSnapshot: ${net.snapshotHz.toFixed(1)} Hz | ping: ${net.ping.toFixed(0)} ms\nAction ACK: ${net.lastActionLatency.toFixed(0)} ms | retries: ${net.inputRetries}\nBatched arena: ${staticBatchStats.removed} meshes -> ${staticBatchStats.combined} draws\nGPU timing not measured`;
+  const renderW=Math.round(innerWidth*d.pixelRatio),renderH=Math.round(innerHeight*d.pixelRatio);
+  performanceOverlay.textContent=`FPS: ${Math.round(net.renderFps)} | ${game.quality} | role: ${net.role}\nRender scale: ${d.pixelRatio.toFixed(2)}x | ${renderW}x${renderH}\nDisplay: ${innerWidth}x${innerHeight} | DPR: ${devicePixelRatio.toFixed(2)}\nDraw calls: ${d.drawCalls} | tris: ${d.triangles}\nJS update: ${d.updateMs.toFixed(2)} ms | render submission: ${d.renderMs.toFixed(2)} ms\nSnapshot: ${net.snapshotHz.toFixed(1)} Hz | ping: ${net.ping.toFixed(0)} ms\nAction ACK: ${net.lastActionLatency.toFixed(0)} ms | retries: ${net.inputRetries}\nBatched arena: ${staticBatchStats.removed} meshes -> ${staticBatchStats.combined} draws\nWebGL renderer: ${webglDiagnostics.hardware}\n${webglDiagnostics.software?'WARNING: SOFTWARE GRAPHICS\n':''}GPU execution time not measured`;
+  performanceOverlay.style.color=webglDiagnostics.software?'#ffc76d':'#e5f2ff';
 }
 const shadowRefresh={last:0};
 function renderPixelRatio(boosted=false){
@@ -4514,26 +4526,34 @@ function renderPixelRatio(boosted=false){
 function useDirectRemoteRendering(){return net.role==='p2'&&game.quality==='performance';}
 function updateFrameBudget(now){
   const elapsed=Math.max(0,Math.min(.25,(now-perfGovernor.lastSample)/1000));perfGovernor.lastSample=now;
-  if(!game.active||game.paused||(net.role!=='p2'&&net.role!=='spectator')){
+  // This governor was restricted to P2: the host ran full-resolution Cinematic
+  // forever, even when it was only delivering 20 FPS. Preserve P2's proven
+  // original tuning and use faster emergency recovery for P1/offline play.
+  if(!game.active||game.paused){
     perfGovernor.lowFor=perfGovernor.highFor=0;return;
   }
   const fps=net.renderFps;
-  // High-quality settings remain unchanged at healthy FPS. Downscale only
-  // after a sustained deficit, and recover slowly to prevent GPU reallocs.
-  if(fps>0&&fps<40){perfGovernor.lowFor+=elapsed;perfGovernor.highFor=0;}
-  else if(fps>55){perfGovernor.highFor+=elapsed;perfGovernor.lowFor=0;}
+  const remote=net.role==='p2'||net.role==='spectator';
+  const lowThreshold=remote?40:50;
+  if(fps>0&&fps<lowThreshold){perfGovernor.lowFor+=elapsed;perfGovernor.highFor=0;}
+  else if(fps>(remote?55:56)){perfGovernor.highFor+=elapsed;perfGovernor.lowFor=0;}
   else{perfGovernor.lowFor=Math.max(0,perfGovernor.lowFor-elapsed*.5);perfGovernor.highFor=0;}
-  if(perfGovernor.lowFor>=2.5){
-    perfGovernor.scale=Math.max(.55,Math.round((perfGovernor.scale-.08)*100)/100);perfGovernor.lowFor=0;
+  const reductionDelay=remote?2.5:(fps>0&&fps<30?1.0:2.4);
+  if(perfGovernor.lowFor>=reductionDelay){
+    const step=remote?.08:(fps>0&&fps<30?.14:(fps<40?.10:.06));
+    perfGovernor.scale=Math.max(remote?.55:.50,Math.round((perfGovernor.scale-step)*100)/100);perfGovernor.lowFor=0;
   }
-  if(perfGovernor.highFor>=9){
-    perfGovernor.scale=Math.min(1,Math.round((perfGovernor.scale+.04)*100)/100);perfGovernor.highFor=0;
+  const recoveryDelay=remote?9:4.5;
+  if(perfGovernor.highFor>=recoveryDelay){
+    perfGovernor.scale=Math.min(1,Math.round((perfGovernor.scale+(remote?.04:.12))*100)/100);
+    perfGovernor.highFor=0;
   }
 }
 function refreshShadowAtlas(now){
-  // Preserve the original 4096 x 4096 shadow quality; limit the expensive
-  // shadow redraw to 24 Hz (Cinematic) or 18 Hz (Performance).
-  const interval=game.quality==='cinematic'?42:55;
+  // Full 4096px shadow-map detail remains intact. Reduce the *frequency*
+  // only when a persistent bottleneck would otherwise repaint it each frame.
+  const stressed=game.active&&!game.paused&&net.renderFps>0&&net.renderFps<40;
+  const interval=stressed?(net.renderFps<28?90:68):(game.quality==='cinematic'?42:55);
   if(now-shadowRefresh.last>=interval){renderer.shadowMap.needsUpdate=true;shadowRefresh.last=now;}
 }
 let postProcessingFailed=false;
