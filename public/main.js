@@ -670,15 +670,16 @@ function updateFX(dt){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.life-=dt;i
 function cloneDetached(group,point){group.updateWorldMatrix(true,false);const c=group.clone(true);c.position.copy(group.getWorldPosition(new THREE.Vector3()));c.quaternion.copy(group.getWorldQuaternion(new THREE.Quaternion()));c.scale.copy(group.getWorldScale(new THREE.Vector3()));scene.add(c);DEBRIS.push({mesh:c,vel:new THREE.Vector3((Math.random()-.5)*2.5,1.7+Math.random()*1.6,(Math.random()-.5)*2.5),spin:new THREE.Vector3(Math.random()*4,Math.random()*5,Math.random()*4),radius:.14});bloodBurst(point,20,1.15);}
 function updateDebris(dt){for(const d of DEBRIS){d.vel.y-=5.2*dt;d.mesh.position.addScaledVector(d.vel,dt);d.mesh.rotation.x+=d.spin.x*dt;d.mesh.rotation.y+=d.spin.y*dt;d.mesh.rotation.z+=d.spin.z*dt;if(d.mesh.position.y<d.radius){d.mesh.position.y=d.radius;d.vel.y=Math.abs(d.vel.y)*.20;d.vel.x*=.86;d.vel.z*=.86;d.spin.multiplyScalar(.92);}d.vel.multiplyScalar(Math.pow(.988,dt*60));}}
 
+const RAGDOLL_PIVOT_HEIGHT=1.02;
 function ensureRagdollPivot(f){
   const r=f.ragdoll;if(r.pivot)return r.pivot;
-  const pivot=new THREE.Group();pivot.position.set(0,1.02,0);pivot.rotation.order='YXZ';f.root.add(pivot);pivot.add(f.body);f.body.position.set(0,-1.02,0);r.pivot=pivot;return pivot;
+  const pivot=new THREE.Group();pivot.position.set(0,RAGDOLL_PIVOT_HEIGHT,0);pivot.rotation.order='YXZ';f.root.add(pivot);pivot.add(f.body);f.body.position.set(0,-RAGDOLL_PIVOT_HEIGHT,0);r.pivot=pivot;return pivot;
 }
 function restoreRagdollRig(f){
   const r=f.ragdoll;if(r.pivot){f.root.add(f.body);f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);r.pivot.parent?.remove(r.pivot);r.pivot=null;}
   f.root.position.y=0;f.root.rotation.x=0;f.root.rotation.z=0;
   for(const n of [f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg]){if(n)n.rotation.set(0,0,0);}
-  r.active=false;r.phase='none';r.velocity.set(0,0,0);r.angular.set(0,0,0);r.jointVels=[];r.downJointTargets=[];r.bounces=0;r.strictLine=false;r.backFall=false;r.lavaFall=false;r.lavaImpact=false;r.lineDir.set(0,0,0);r.settleYaw=0;r.getupStart=0;r.getupDuration=0;r.getupPose0=null;r.escapeBufferedUntil=0;r.queuedAction=null;r.evasive=false;r.escapeStart=null;r.escapeEnd=null;r.groundHits=0;if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=.62;}if(f.tabs){f.tabs.tiltX=f.tabs.tiltZ=f.tabs.velX=f.tabs.velZ=f.tabs.kickX=f.tabs.kickZ=0;f.tabs.impact=0;f.tabs.jointOffsets?.clear?.();}
+  r.active=false;r.phase='none';r.velocity.set(0,0,0);r.angular.set(0,0,0);r.jointVels=[];r.downJointTargets=[];r.bounces=0;r.strictLine=false;r.backFall=false;r.lavaFall=false;r.lavaImpact=false;r.lineDir.set(0,0,0);r.settleYaw=0;r.getupStart=0;r.getupDuration=0;r.getupStartY=0;r.getupPose0=null;r.escapeBufferedUntil=0;r.queuedAction=null;r.evasive=false;r.escapeStart=null;r.escapeEnd=null;r.groundHits=0;if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=.62;}if(f.tabs){f.tabs.tiltX=f.tabs.tiltZ=f.tabs.velX=f.tabs.velZ=f.tabs.kickX=f.tabs.kickZ=0;f.tabs.impact=0;f.tabs.jointOffsets?.clear?.();}
 }
 function forceEndRagdoll(f){if(f.ragdoll?.active||f.ragdoll?.pivot){anime.remove(f.ragdoll?.pivot?.rotation);anime.remove(f.root.position);restoreRagdollRig(f);}}
 function beginRagdoll(f,impulse,opts={}){
@@ -735,25 +736,6 @@ function settleRagdoll(f,now){
   sparkBurst(f.root.position.clone().setY(.08),0xd37b4a,12,.42);game.cameraShake=Math.max(game.cameraShake,.15+Math.min(.10,r.impactSpeed*.012));sfx('break',.55);
 }
 
-const _groundLockBox=new THREE.Box3();
-function lockRecoveryToFloor(f,targetY=.08,strength=1){
-  _groundLockBox.makeEmpty();
-  const parts=[f.torsoRig,f.skirtRig,f.leftLeg,f.rightLeg,f.head,f.leftArm,f.rightArm].filter(part=>part&&part.visible!==false);
-  for(const part of parts){
-    part.updateWorldMatrix(true,true);
-    const b=new THREE.Box3().setFromObject(part);
-    if(Number.isFinite(b.min.y))_groundLockBox.union(b);
-  }
-  if(!_groundLockBox.isEmpty()&&Number.isFinite(_groundLockBox.min.y)){
-    const delta=targetY-_groundLockBox.min.y;
-    if(Math.abs(delta)<1.5){
-      // Recovery should remain in visible contact with the floor.  Use a strong,
-      // capped correction so the rig follows the changing lowest point without snapping.
-      const step=clamp(delta*clamp(strength,0,1),-.16,.16);
-      f.root.position.y+=step;
-    }
-  }
-}
 function bufferRecoveryAction(f,action){
   if(!f?.ragdoll?.active||!['q','e','x','f','guard','dodge'].includes(action))return false;
   if(f.ragdoll.lavaFall||game.execution||game.over)return false;
@@ -849,7 +831,9 @@ function startGetUp(f,now,evasive=false){
   anime.remove(pivot.rotation);anime.remove(f.root.position);
   for(const n of [f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg])anime.remove(n.rotation);
   anime.remove(f.torsoRig.rotation);anime.remove(f.head.rotation);
-  lockRecoveryToFloor(f,.08,.95);
+  // Do not correct height at the first recovery frame: that is an immediate
+  // snap. Capture the grounded root elevation and animate it deterministically.
+  r.getupStartY=f.root.position.y;
   r.getupStart=now;r.getupDuration=evasive?565:(r.backFall?830:760);
   if(evasive){
     const opponent=f===anakin?obiwan:anakin;
@@ -897,12 +881,18 @@ function updateGetUpPose(f,now){
   const lt=(t-bounds[seg])/(bounds[seg+1]-bounds[seg]);
   const a=seg===0?p0:getupAnchor(side,seg-1,r.backFall),b=getupAnchor(side,seg,r.backFall);
   for(const k of Object.keys(nodes))poseLerp(nodes[k],a[k],b[k],lt);
-  // A small vertical compression during the knee/crouch phase sells weight transfer.
-  const crouch=Math.sin(Math.PI*clamp((t-.28)/.60,0,1));f.body.position.y=-.055*crouch;
-  if(t<.82)lockRecoveryToFloor(f,.08,.92);
-  else f.root.position.y=lerp(f.root.position.y,0,.32);
+  // Body is still a child of the ragdoll pivot, whose centre sits at hip
+  // height. Preserve the inverse pivot offset throughout the get-up. Writing
+  // only the crouch compression here previously lifted the entire torso ~1m,
+  // then dropped it when restoreRagdollRig() removed the pivot.
+  const crouch=Math.sin(Math.PI*clamp((t-.28)/.60,0,1));
+  f.body.position.y=-RAGDOLL_PIVOT_HEIGHT-.055*crouch;
+  // One smooth, time-based vertical trajectory replaces the competing floor
+  // bounding-box correction and frame-dependent late lerp. It is continuous,
+  // independent of FPS, and reaches standing Y exactly as the pivot disappears.
+  f.root.position.y=lerp(r.getupStartY,0,smooth01(t));
   if(t>=1){
-    const queued=r.queuedAction;f.body.position.y=0;restoreRagdollRig(f);const ts=performance.now();
+    const queued=r.queuedAction;restoreRagdollRig(f);const ts=performance.now();
     const weaponArm=f.state.saberHand==='left'?f.leftArm:f.rightArm,weaponFore=f.state.saberHand==='left'?f.leftForearm:f.rightForearm;
     if(weaponArm&&weaponFore){weaponArm.rotation.x=-.18;weaponArm.rotation.z=(f.state.saberHand==='left'?-1:1)*.08;weaponFore.rotation.x=-.30;weaponFore.rotation.z=0;}
     if(f===anakin){game.playerStaggerUntil=Math.min(game.playerStaggerUntil,ts+110);game.playerInvuln=Math.max(game.playerInvuln,ts+125);}

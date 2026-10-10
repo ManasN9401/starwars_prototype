@@ -1,3 +1,20 @@
+# Duel of Mustafar Elite v1.88 — Smooth Get-Up Height (Port 5500)
+
+## Fixes
+
+- Corrected the primary source of get-up height snapping: the body is reparented beneath a hip-level ragdoll pivot during knockdown, and the previous recovery pose accidentally discarded its **−1.02 world-unit inverse offset**. The new recovery preserves that local offset until the character is fully upright.
+- Removed the per-frame bounding-box floor correction that could fight against recovery animations and visibly raise/lower the root unpredictably.
+- Recovery root height now follows one continuous, eased path from the actual grounded altitude to exactly zero at the moment the ragdoll pivot is removed. This is time-based rather than dependent on the number of rendered frames.
+- Preserved the v1.87 escape-roll movement, queued attacks, ground-combo limits and authoritative LAN snapshots, as well as the v1.86 aura, v1.84 performance optimisations and **port 5500**.
+
+## Verification
+
+The new `tests/smoke-v188.cjs` exercises side and back falls, normal and evasive recovery, and 30/120 FPS timing. It checks that the vertical path does not bounce and that pivot removal cannot create a height discontinuity. Use `npm test` for the full regression suite.
+
+The improved get-up should still be checked visually in your browser for floor contact and limb motion. No additional rendering assets or effects were introduced.
+
+---
+
 # Duel of Mustafar Elite v1.87 — Fluid Combat & Ground Recovery (Port 5500)
 
 ## What's new

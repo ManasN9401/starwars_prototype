@@ -8,7 +8,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo Starting Duel of Mustafar v1.87 LAN server on port 5500...
+echo Starting Duel of Mustafar v1.88 LAN server on port 5500...
 set "PORT=5500"
 node server.js
 pause
