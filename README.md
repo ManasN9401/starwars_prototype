@@ -1,3 +1,38 @@
+# Duel of Mustafar Elite v1.90 — Reliability & Performance Diagnostics (Port 5500)
+
+This release prioritises the stability of the complete v1.89 combat system rather than changing character balancing without user-side playtest evidence.
+
+## Changes
+
+- **LAN auto-reconnect:** after a lost host/server connection, browser clients automatically try to reconnect with bounded backoff. No manual refresh is normally required when the server returns.
+- **Disconnect safety:** a departed Player 2 now immediately clears held movement, sword swings, and guard on the host; ongoing multiplayer gameplay pauses while the connection is absent, preventing the CPU from taking over the disconnected fighter. The host resumes if Player 2 rejoins. Timed cinematic animations may continue during the pause, so interrupted cutscenes should be replay-tested.
+- **Rejoining an active match:** the reconnecting Player 2 gets the latest authoritative host snapshots and match state, without restarting the entire duel or repeatedly displaying the introductory prompt.
+- **Lost focus:** Alt+Tab, switching windows or hiding the browser releases held keys, mouse attacks, guard and gamepad movement. This prevents phantom movement/attacks.
+- **F8 diagnostics:** press `F8` at any time to show/hide the existing FPS/GPU/ping/render metrics without editing the URL or restarting the match. `?profile=1` still opens the metrics automatically.
+- **LAN server hardening:** bounded WebSocket message/buffer sizes, validation of masked client messages, safer static-file path handling and GET/HEAD handling. The server remains local-first on port 5500.
+- **Unchanged gameplay:** v1.89 combo and punish windows, v1.88 ragdoll recovery, v1.86 aura and v1.84 adaptive rendering remain in place.
+
+## Important remaining limitations
+
+- **Not guaranteed offline:** Three.js 0.180.0 and Anime.js are imported from CDNs by `public/index.html`; the machines need internet access to load those dependencies. Do not call this build self-contained/offline.
+- **Multiplayer character selection currently chooses visual appearances, not independent ability sets.** Player 1's simulation slot still has Anakin/Vader abilities and Player 2 has Obi-Wan/Darth Kenobi abilities. This is an existing architectural limitation, not solved by v1.90.
+- **Not yet a hardware-verified final build:** actual GPU frame rate, end-to-end cinema timings and a full two-PC stress playtest cannot be proven by unit tests. LAN interruption during a cutscene may cause the final animation time to be skipped; gameplay state returns to the host's latest snapshot.
+
+## Recommended acceptance test (two computers)
+
+1. Start `START_LAN_GAME.bat`, join `http://HOST-IP:5500/?role=p2` and play a regular match.
+2. Knock Player 2 down; test Shift evasive rise, grounded follow-up, a combo setup, and an X punish.
+3. While both fighters stand, close Player 2's browser tab. Check Player 1 stops receiving stuck movement/guard input.
+4. Reopen Player 2 using the same LAN URL. The active match should resume and synchronize automatically. Alternatively, briefly stop/restart the Node server and wait for both browser clients to reconnect.
+5. Press F8 on each PC and check frame rate, GPU renderer, ping and snapshot rate, then turn the overlay off.
+6. Test both Ascendant transformations and a finisher; confirm only the Ascended fighter gains the aura and head detachment remains correct.
+
+## Automated checks
+
+`npm test` runs the existing combat/physics/HUD/network regressions plus `tests/lan-resilience-v190.cjs` (real server, HTTP and two WebSockets) and `tests/stability-v190.cjs` (input neutralization, reconnection and F8 diagnostics). These tests do not substitute for a real user-side LAN and visual playtest.
+
+---
+
 # Duel of Mustafar Elite v1.89 — Combo Windows & Counterplay (Port 5500)
 
 ## Changes

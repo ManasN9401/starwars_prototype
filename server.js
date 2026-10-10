@@ -7,6 +7,9 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT || 5500);
 const ROOT = path.join(__dirname, 'public');
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+// Defensive bounds protect a LAN game from malformed or stalled WebSocket peers.
+const MAX_WS_FRAME = 256 * 1024;
+const MAX_WS_BUFFER = 512 * 1024;
 const MIME = {
   '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg',
@@ -14,19 +17,23 @@ const MIME = {
 };
 
 function safePath(urlPath){
-  const clean = decodeURIComponent((urlPath || '/').split('?')[0]);
-  const rel = clean === '/' ? 'index.html' : clean.replace(/^\/+/, '');
-  const file = path.normalize(path.join(ROOT, rel));
-  return file.startsWith(ROOT) ? file : null;
+  let clean;
+  try{clean=decodeURIComponent(new URL(urlPath||'/', 'http://lan.local').pathname);}catch{return null;}
+  if(clean.includes('\0')||clean.includes('\\'))return null;
+  const rel=clean==='/'?'index.html':clean.replace(/^\/+/, '');
+  const file=path.resolve(ROOT,rel);
+  return file.startsWith(ROOT+path.sep)?file:null;
 }
 
 const server = http.createServer((req,res)=>{
+  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{'Allow':'GET, HEAD'});return res.end('Method not allowed');}
   const file = safePath(req.url);
   if(!file){res.writeHead(403);return res.end('Forbidden');}
   fs.stat(file,(err,st)=>{
     if(err || !st.isFile()){res.writeHead(404);return res.end('Not found');}
     res.writeHead(200,{'Content-Type':MIME[path.extname(file).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store'});
-    fs.createReadStream(file).pipe(res);
+    if(req.method==='HEAD')return res.end();
+    const stream=fs.createReadStream(file);stream.on('error',()=>res.destroy());stream.pipe(res);
   });
 });
 
@@ -44,7 +51,7 @@ function frame(payload,opcode=1){
 function send(p,obj){if(!p||p.socket.destroyed)return;try{p.socket.write(frame(JSON.stringify(obj)));}catch{}}
 function broadcast(obj,predicate=()=>true){for(const p of peers.values())if(predicate(p))send(p,obj);}
 function lobby(){const {p1,p2}=players();broadcast({type:'lobby',p1:!!p1,p2:!!p2,p1Id:p1?.id||null,p2Id:p2?.id||null});}
-function removePeer(p){if(!p||!peers.has(p.socket))return;peers.delete(p.socket);if(p.role==='p1')broadcast({type:'host_left'});lobby();}
+function removePeer(p){if(!p||!peers.has(p.socket))return;peers.delete(p.socket);if(p.role==='p1')broadcast({type:'host_left'});if(p.role==='p2')broadcast({type:'p2_left'},q=>q.role==='p1');lobby();}
 function handleMessage(p,text){
   let msg;try{msg=JSON.parse(text);}catch{return;}if(!msg||typeof msg.type!=='string')return;
   if(p.role==='p2'&&msg.type==='input'){
@@ -68,17 +75,23 @@ function handleMessage(p,text){
   else if(msg.type==='ping')send(p,{type:'pong',t:msg.t});
 }
 function parseFrames(p,chunk){
+  if(p.buffer.length+chunk.length>MAX_WS_BUFFER){p.socket.destroy();removePeer(p);return;}
   p.buffer=Buffer.concat([p.buffer,chunk]);
   while(p.buffer.length>=2){
     const b0=p.buffer[0],b1=p.buffer[1],opcode=b0&0x0f,masked=!!(b1&0x80);let len=b1&0x7f,off=2;
+    // Browsers send masked, unfragmented messages. Reject invalid frames before allocation.
+    if(!masked||(b0&0x70)!==0||(b0&0x80)===0){p.socket.destroy();removePeer(p);return;}
     if(len===126){if(p.buffer.length<4)return;len=p.buffer.readUInt16BE(2);off=4;}
     else if(len===127){if(p.buffer.length<10)return;const big=p.buffer.readBigUInt64BE(2);if(big>BigInt(Number.MAX_SAFE_INTEGER)){p.socket.destroy();return;}len=Number(big);off=10;}
+    if(len>MAX_WS_FRAME||(opcode!==0x1&&opcode!==0x8&&opcode!==0x9&&opcode!==0xA)){p.socket.destroy();removePeer(p);return;}
+    if(opcode>=0x8&&len>125){p.socket.destroy();removePeer(p);return;}
     const maskLen=masked?4:0;if(p.buffer.length<off+maskLen+len)return;
     let payload=p.buffer.subarray(off+maskLen,off+maskLen+len);
     if(masked){const mask=p.buffer.subarray(off,off+4),out=Buffer.alloc(len);for(let i=0;i<len;i++)out[i]=payload[i]^mask[i&3];payload=out;}
     p.buffer=p.buffer.subarray(off+maskLen+len);
     if(opcode===0x8){p.socket.end(frame('',0x8));removePeer(p);return;}
     if(opcode===0x9){try{p.socket.write(frame(payload,0xA));}catch{};continue;}
+    if(opcode===0xA)continue;
     if(opcode===0x1)handleMessage(p,payload.toString('utf8'));
   }
 }
@@ -88,7 +101,8 @@ server.on('upgrade',(req,socket)=>{
   try{socket.setNoDelay(true);socket.setKeepAlive(true,10000);}catch{}
   const parsed=new URL(req.url||'/ws','http://lan.local');
   if(parsed.pathname!=='/ws'){socket.destroy();return;}
-  const key=req.headers['sec-websocket-key'];if(!key){socket.destroy();return;}
+  const key=req.headers['sec-websocket-key'];
+  if(req.headers.upgrade?.toLowerCase()!=='websocket'||String(req.headers['sec-websocket-version'])!=='13'||!key||!/^[-A-Za-z0-9+/]{22}==$/.test(key)){socket.destroy();return;}
   const accept=crypto.createHash('sha1').update(key+GUID).digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+accept+'\r\n\r\n');
   const requested=(parsed.searchParams.get('role')||'').toLowerCase();
@@ -123,7 +137,7 @@ server.listen(PORT,'0.0.0.0',()=>{
   for(const [name,group] of Object.entries(os.networkInterfaces()))for(const n of group||[])if(n.family==='IPv4'&&!n.internal)nets.push({name,address:n.address,score:scoreInterface(name,n.address)});
   nets.sort((a,b)=>b.score-a.score);
   const preferred=nets.find(n=>n.score>0)||nets[0];
-  console.log('\nDuel of Mustafar v1.89 — Combo Window Combat');
+  console.log('\nDuel of Mustafar v1.90 — Stability & LAN Recovery');
   console.log(`HOST / Player 1: http://localhost:${PORT}/?role=p1`);
   if(preferred)console.log(`PLAYER 2 (preferred): http://${preferred.address}:${PORT}/?role=p2`);
   if(nets.length){
