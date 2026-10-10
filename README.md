@@ -1,3 +1,13 @@
+# v1.82 — Telekinetic Saber: Controlled Orbit, Economy and Recovery
+
+This release builds on v1.81. It preserves the performance-optimised arena and real Saber Reaper projectile.
+
+- **Force economy:** Active manual/ordinary attacks drain **18 Force per second**, timed parrying drains **12 Force per second**, and holding ordinary guard or parking the hilt drains **0 Force per second**. Normal Force regeneration still applies. The saber no longer abruptly closes when the short perfect-parry window ends while the guard button remains held.
+- **Protected special moves:** X combos, Ascendant special choreography, Ascension and final finishers keep the Force-wielded blade available during their entire scripted animation even if the ability's activation cost empties Force. They do not add an extra Force-saber upkeep drain. If the saber was dropped before a committed special, it still becomes available for the move. Once the sequence ends, normal cutoff and recovery rules apply. **Normal attacks remain subject to depletion:** blade switches off at 10 Force and resumes at 38.
+- **Continuous docking:** When attack/guard stops, the lit saber continues rotating while its circular orbit shrinks and its hilt travels smoothly toward the fighter's belt. Only after it reaches the resting position does the blade switch off. On genuine Force depletion, the blade extinguishes but the hilt remains visible and rotates toward the ground instead of vanishing.
+- **Mouse-steered spin:** The orbit remains continuous, but blade direction and position respond to mouse aiming. The blade stays upward/forward rather than flipping downward. The implementation reuses its existing geometry, light and material rather than adding render passes. For Player 2, the host computes the orbit from the received P2 mouse coordinates and sends its weapon transform; the client does not generate a competing second orbit.
+- **Validation:** Run `npm test` for historical regression checks and `node tests/smoke-v182.cjs` for held-guard, drain, depletion, cinematic protection, spinning return, mouse response and P2 replication checks. Syntax and server/packaging smoke checks are useful but do not establish real hardware FPS or cinematic visual quality.
+
 # v1.81 — Saber Reaper as a real projectile
 
 Vader's non-lethal Ascendant **Q · Saber Reaper** has been changed from a time-delayed guaranteed hit into a moving, dodgeable/parryable projectile.

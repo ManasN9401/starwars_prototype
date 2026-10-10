@@ -61,9 +61,9 @@ assert.match(pick('beginRagdoll'),/isAscendantSpecialEvaded\(f\)/);
 assert.match(pick('beginAscendantFatality'),/game\.execution=true/);
 console.log('PASS Ascendant damage and scripted ragdoll respect successful evasion; lethal cutscenes remain committed');
 // Arm loss and force wield: same parent on host & P2, blade vs hilt visibility.
-const forceSrc=[pick('saberHandAvailable'),pick('syncSaberVisual'),pick('enableForceSaber'),pick('forceSaberRequested'),pick('tickForceSaber')].join('\n');
+const forceSrc=[pick('saberHandAvailable'),pick('syncSaberVisual'),pick('enableForceSaber'),pick('forceSaberRequested'),pick('forceSaberIntent'),pick('forceSaberAim'),pick('tickForceSaber')].join('\n');
 const fc=vm.createContext({Math,THREE:{},anakin,obiwan,game,net:{role:'p1'},trails:[],toast(){},multiplayerActive:()=>false,soloAsObiWan:()=>false,remoteFeedback(){},syncSaberVisual:null});
-vm.runInContext("const FORCE_SABER_CUTOFF=10,FORCE_SABER_REIGNITE=38,FORCE_SABER_ACTIVE_DRAIN=68;\n"+forceSrc,fc);
+vm.runInContext("const FORCE_SABER_CUTOFF=10,FORCE_SABER_REIGNITE=38,FORCE_SABER_ATTACK_DRAIN=18,FORCE_SABER_PARRY_DRAIN=12,FORCE_SABER_GUARD_DRAIN=0;\n"+forceSrc,fc);
 vm.runInContext('enableForceSaber(anakin)',fc);
 assert.equal(anakin.state.saberHand,'force');assert.equal(anakin.saberPivot.parent,anakin.body);assert.equal(anakin.state.attackDisabled,false);assert.equal(anakin.hilt.visible,true);assert.equal(anakin.saber.visible,false);
 game.playerMove={};game.playerRecoveryEnd=8400;game.force=12;vm.runInContext('tickForceSaber(anakin,.20,8000,false,true)',fc);
