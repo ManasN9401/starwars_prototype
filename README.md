@@ -1,3 +1,11 @@
+# v1.95 — smoother Mustafar leap and directional Force Push
+
+- Obi-Wan-vs-Anakin Mustafar finisher: a single continuous cubic airborne path with gently accelerating launch, smooth leg tuck/extension and planted landing. The separate four-keyframe stops were removed, keeping at least 1.5 metres of character-centre clearance through the jump. The previous 2.2-second rollover and full-body burn/walk-away remain.
+- Force Push: both Anakin and Obi-Wan now apply knockback **away from the caster at the actual impact time**, including from the side, diagonally or behind. The victim pitches or rolls in their own facing coordinates, rather than always falling on their back. The host remains authoritative in LAN.
+- The standard port is 5500. Extract the ZIP and run `START_LAN_GAME.bat` (Windows), or `npm start`. Run `npm test` for regression coverage.
+
+---
+
 # Duel of Mustafar Elite v1.94 — Obi-Wan / Anakin cinematic polish
 
 Updates the custom **Obi-Wan defeats Anakin** ending without changing other matchups, existing LAN seat selection, player controls, or port **5500**.

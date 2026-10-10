@@ -679,7 +679,7 @@ function restoreRagdollRig(f){
   const r=f.ragdoll;if(r.pivot){f.root.add(f.body);f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);r.pivot.parent?.remove(r.pivot);r.pivot=null;}
   f.root.position.y=0;f.root.rotation.x=0;f.root.rotation.z=0;
   for(const n of [f.leftArm,f.rightArm,f.leftForearm,f.rightForearm,f.leftLeg,f.rightLeg]){if(n)n.rotation.set(0,0,0);}
-  r.active=false;r.phase='none';r.velocity.set(0,0,0);r.angular.set(0,0,0);r.jointVels=[];r.downJointTargets=[];r.bounces=0;r.strictLine=false;r.backFall=false;r.lavaFall=false;r.lavaImpact=false;r.mustafarRollAt=0;r.mustafarRollFrom=null;r.mustafarRollTo=null;r.lineDir.set(0,0,0);r.settleYaw=0;r.getupStart=0;r.getupDuration=0;r.getupStartY=0;r.getupPose0=null;r.escapeBufferedUntil=0;r.queuedAction=null;r.evasive=false;r.escapeStart=null;r.escapeEnd=null;r.groundHits=0;if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=.62;}if(f.tabs){f.tabs.tiltX=f.tabs.tiltZ=f.tabs.velX=f.tabs.velZ=f.tabs.kickX=f.tabs.kickZ=0;f.tabs.impact=0;f.tabs.jointOffsets?.clear?.();}
+  r.active=false;r.phase='none';r.velocity.set(0,0,0);r.angular.set(0,0,0);r.jointVels=[];r.downJointTargets=[];r.bounces=0;r.strictLine=false;r.backFall=false;r.forcePushFall=null;r.lavaFall=false;r.lavaImpact=false;r.mustafarRollAt=0;r.mustafarRollFrom=null;r.mustafarRollTo=null;r.lineDir.set(0,0,0);r.settleYaw=0;r.getupStart=0;r.getupDuration=0;r.getupStartY=0;r.getupPose0=null;r.escapeBufferedUntil=0;r.queuedAction=null;r.evasive=false;r.escapeStart=null;r.escapeEnd=null;r.groundHits=0;if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=.62;}if(f.tabs){f.tabs.tiltX=f.tabs.tiltZ=f.tabs.velX=f.tabs.velZ=f.tabs.kickX=f.tabs.kickZ=0;f.tabs.impact=0;f.tabs.jointOffsets?.clear?.();}
 }
 function forceEndRagdoll(f){if(f.ragdoll?.active||f.ragdoll?.pivot){anime.remove(f.ragdoll?.pivot?.rotation);anime.remove(f.root.position);restoreRagdollRig(f);}}
 function beginRagdoll(f,impulse,opts={}){
@@ -693,7 +693,7 @@ function beginRagdoll(f,impulse,opts={}){
   else{stopRemoteManualSaber(true);game.enemyMove=null;game.enemyActiveStart=game.enemyActiveEnd=0;game.enemyGuard=false;game.enemyBusyUntil=now+1650;game.enemyStaggerUntil=now+1650;}
   const pivot=ensureRagdollPivot(f);
   if(!r.active){pivot.rotation.set(0,0,0);r.side=Math.random()<.5?-1:1;r.bounces=0;}
-  r.active=true;r.phase='air';r.mustafarRollAt=0;r.mustafarRollFrom=null;r.mustafarRollTo=null;r.escapeBufferedUntil=0;r.queuedAction=null;r.evasive=false;r.escapeStart=null;r.escapeEnd=null;r.groundHits=0;r.groundProtectedUntil=0;r.velocity.copy(impulse);r.strictLine=!!opts.strictLine;r.backFall=!!opts.backFall;
+  r.active=true;r.phase='air';r.mustafarRollAt=0;r.mustafarRollFrom=null;r.mustafarRollTo=null;r.escapeBufferedUntil=0;r.queuedAction=null;r.evasive=false;r.escapeStart=null;r.escapeEnd=null;r.groundHits=0;r.groundProtectedUntil=0;r.velocity.copy(impulse);r.strictLine=!!opts.strictLine;r.backFall=!!opts.backFall;r.forcePushFall=null;
   r.bounceElasticity=.13+Math.random()*.13;
   r.limbDrag=.963+Math.random()*.020;
   r.settleYaw=(Math.random()-.5)*.34;
@@ -703,7 +703,19 @@ function beginRagdoll(f,impulse,opts={}){
     const horizontal=Math.max(0,new THREE.Vector2(r.velocity.x,r.velocity.z).length());r.velocity.x=r.lineDir.x*horizontal;r.velocity.z=r.lineDir.z*horizontal;
     // Perfect-parry knockdowns are intentionally clean: no yaw/roll, only a backward pitch.
     // The victim is faced toward the parrier before launch, so negative local X tips the body over its heels.
-    if(r.backFall){r.side=1;r.angular.set(-2.65,0,0);r.settleYaw=0;r.bounceElasticity=.10;}
+    if(r.backFall){
+      r.side=1;r.settleYaw=0;r.bounceElasticity=.10;
+      if(opts.forcePush){
+        // World-space push momentum must translate into LOCAL body rotation.
+        // A push from the front flips the victim backwards; from behind it
+        // pitches them forward, while a side hit rolls them across a shoulder.
+        const yaw=f.root.rotation.y,forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw);
+        const towardFront=r.lineDir.x*forwardX+r.lineDir.z*forwardZ;
+        const towardRight=r.lineDir.x*forwardZ-r.lineDir.z*forwardX;
+        r.forcePushFall={pitch:clamp(towardFront*1.46,-1.46,1.46),roll:clamp(-towardRight*1.42,-1.42,1.42)};
+        r.angular.set(towardFront*2.65,0,-towardRight*2.55);
+      }else r.angular.set(-2.65,0,0);
+    }
     else r.angular.set(r.side*(1.05+Math.random()*1.00),(Math.random()-.5)*.20,(Math.random()-.5)*.42);
   }else{
     r.lineDir.set(0,0,0);
@@ -723,7 +735,7 @@ function settleRagdoll(f,now){
   const r=f.ragdoll;r.phase='down';r.velocity.set(0,0,0);r.recoverAt=now+r.recoverDelay;r.impactSpeed=Math.max(r.impactSpeed,0);
   if(r.backFall){
     // A parried fighter lands on the back, not on a random shoulder.
-    r.targetX=-1.46;r.targetZ=0;r.settleYaw=0;
+    r.targetX=r.forcePushFall?.pitch??-1.46;r.targetZ=r.forcePushFall?.roll??0;r.settleYaw=0;
     const targets=[
       [-.34,0,-.30],[-.34,0,.30],[-.48,0,-.18],[-.48,0,.18],[.24,0,-.08],[.24,0,.08]
     ];
@@ -1897,6 +1909,18 @@ function remoteGuardBreak(){
   applyComboOpening(anakin,'exposed',Math.max(COMBO_EXPOSED_MS,opening),now);
   guardBreakGesture(obiwan);guardBrokenReaction(anakin,obiwan,opening);staggerPush(anakin,obiwan,exhausted?.62:.50,{knockdown:false});applyHorizontalImpulse(anakin,V3E.copy(anakin.root.position).sub(obiwan.root.position),exhausted?46:32);toast('GUARD BROKEN','#ffad91',exhausted?'SORESU LONG OPENING':'OBI-WAN OPENING');
 }
+function forcePushImpact(attacker,target,horizontal,lift,recoverDelay,shake){
+  // Calculate separation when the gesture actually lands. No fixed X/Z axes
+  // and no stale pre-animation direction; the host remains authoritative on LAN.
+  const dir=target.root.position.clone().sub(attacker.root.position).setY(0);
+  if(dir.lengthSq()<.0001){
+    dir.set(Math.sin(attacker.root.rotation.y),0,Math.cos(attacker.root.rotation.y));
+  }
+  dir.normalize();
+  const speed=horizontal+clamp((3.6-target.root.position.distanceTo(attacker.root.position))*.18,0,.35);
+  const impulse=new THREE.Vector3(dir.x*speed,lift,dir.z*speed);
+  beginRagdoll(target,impulse,{recoverDelay,shake,downY:-.70,strictLine:true,backFall:true,forcePush:true,lineDir:dir});
+}
 function remoteForcePush(){
   const now=performance.now();
   if(now<net.remoteCooldowns.q){remoteFeedback('FORCE PUSH RECHARGING','#aeeaff',`${((net.remoteCooldowns.q-now)/1000).toFixed(1)}s`);return;}
@@ -1911,9 +1935,8 @@ function remoteForcePush(){
   anime({targets:offFore.rotation,keyframes:[{x:-.46,duration:60},{x:-.12,duration:145},{x:-.40,duration:190}],easing:'easeOutCubic'});
   anime({targets:weaponArm.rotation,keyframes:[{x:-.52,duration:110},{x:-.60,duration:150},{x:-.42,duration:150}],easing:'easeInOutSine'});
   anime({targets:obiwan.torsoRig.rotation,keyframes:[{x:-.08,duration:80},{x:-.18,duration:135},{x:-.04,duration:190}],easing:'easeOutCubic'});
-  const dir=V3A.copy(anakin.root.position).sub(obiwan.root.position).setY(0);if(dir.lengthSq()<.001)dir.set(0,0,1);dir.normalize();
   forceShockwave(obiwan.root.position.clone().add(new THREE.Vector3(0,1.1,0)),game.enemySith?0xff5060:0x91e6ff,1.15);sfx('force',1.15);toast('FORCE PUSH',game.enemySith?'#ff6a72':'#b9efff','OBI-WAN FORCE KNOCKDOWN');
-  later(()=>beginRagdoll(anakin,new THREE.Vector3(dir.x*5.45,.88,dir.z*5.45),{recoverDelay:1080,shake:.25,downY:-.70,strictLine:true,backFall:true,lineDir:dir.clone()}),95);
+  later(()=>{if(!game.execution&&!game.over&&!anakin.ragdoll.active)forcePushImpact(obiwan,anakin,5.45,.88,1080,.25);},95);
 }
 function maybeDashTumble(f,velocity,wantedDistance,actualDistance,now){
   // Only fast dodges can initiate this stumble, never scripted camera / finisher actions.
@@ -3116,9 +3139,8 @@ function forcePush(){stopManualSaber(false);
   game.force-=27;game.cooldowns.q=now+4700;game.playerStaggerUntil=now+360;cancelAnimations(anakin);
   const offArm=anakin.state.saberHand==='right'?anakin.leftArm:anakin.rightArm,offFore=anakin.state.saberHand==='right'?anakin.leftForearm:anakin.rightForearm;
   anime({targets:offArm.rotation,keyframes:[{x:-.15,z:0,duration:70},{x:-1.32,z:0,duration:150},{x:-.15,z:0,duration:190}],easing:'easeOutCubic'});anime({targets:offFore.rotation,keyframes:[{x:-.2,duration:70},{x:-.12,duration:150},{x:-.25,duration:190}],easing:'easeOutCubic'});
-  const dir=V3A.copy(obiwan.root.position).sub(anakin.root.position).setY(0);if(dir.lengthSq()<.001)dir.set(0,0,-1);dir.normalize();const horizontal=5.2+clamp((3.6-dist)*.18,0,.35);const impulse=new THREE.Vector3(dir.x*horizontal,.82,dir.z*horizontal);
   const origin=anakin.root.position.clone().add(new THREE.Vector3(0,1.15,0));forceShockwave(origin,0x91e6ff,1.25);later(()=>forceShockwave(obiwan.root.position.clone().add(new THREE.Vector3(0,.65,0)),0x73cfff,.72),110);sfx('force',1.35);toast('FORCE PUSH','#b9efff','FORCE KNOCKDOWN');
-  later(()=>beginRagdoll(obiwan,impulse,{recoverDelay:1120,shake:.24,downY:-.70,strictLine:true,backFall:true,lineDir:dir.clone()}),105);
+  later(()=>{if(!game.execution&&!game.over&&!obiwan.ragdoll.active)forcePushImpact(anakin,obiwan,5.2,.82,1120,.24);},105);
 }
 function forceChoke(){
   stopManualSaber(false);
@@ -4658,6 +4680,24 @@ function lavaFinaleCut(part){
   broadcastLavaFinaleCut(part,point);severLimb(f,part,point);
   sparkBurst(point,0xffe8bf,20,.75);sfx('clash',.9);
 }
+// Continuous eased arc: starts/ends with a planted foot, but keeps nearly
+// uniform horizontal momentum during flight. Unlike four independently eased
+// keyframes, it has no interior pauses or sudden velocity discontinuities.
+function mustafarFlightDistance(time){
+  const t=clamp(time,0,1),launch=.10,brake=.11,total=1-(launch+brake)*.5;
+  if(t<launch){const u=t/launch;return launch*(u*u*u-.5*u*u*u*u)/total;}
+  if(t>1-brake){const u=(1-t)/brake;return 1-brake*(u*u*u-.5*u*u*u*u)/total;}
+  return (launch*.5+t-launch)/total;
+}
+function mustafarLeapAt(start,controlA,controlB,end,t){
+  const s=mustafarFlightDistance(t),inv=1-s;
+  const pos=start.clone().multiplyScalar(inv*inv*inv);
+  pos.addScaledVector(controlA,3*inv*inv*s);
+  pos.addScaledVector(controlB,3*inv*s*s);
+  pos.addScaledVector(end,s*s*s);
+  pos.y=4*1.48*s*(1-s)+end.y*s;
+  return pos;
+}
 function beginMustafarBankExecution(winnerFighter,defeatedFighter,victimSide){
   // Local aliases let the authored choreography work for either LAN seat.
   const obiwan=winnerFighter,anakin=defeatedFighter;
@@ -4689,7 +4729,7 @@ function beginMustafarBankExecution(winnerFighter,defeatedFighter,victimSide){
   // passes through Obi-Wan's 1.06m combined collision envelope. The closest
   // strike positions remain inside plausible lightsaber reach (~1.50–1.75m).
   const obiStaging=at(edge-1.10,.24),anakinStaging=at(edge-4.55,-1.10);
-  const launch=at(edge-3.17,.90,.0),cutMid=at(edge-1.77,1.65,1.12),landing=at(edge-.50,1.85,0);
+  const launchControl=at(edge-3.22,0.0,0),flightControl=at(edge-1.82,2.50,0),landing=at(edge-.52,2.05,.04);
   const view=(r,side,height)=>at(r,side,height);
   const focus=at(edge-1.95,0,1.35);
   cineCut(view(edge-2.65,5.2,3.0),focus);
@@ -4710,22 +4750,35 @@ function beginMustafarBankExecution(winnerFighter,defeatedFighter,victimSide){
     anime({targets:anakin.torsoRig.rotation,x:-.35,duration:430,easing:'easeInQuart'});
     anime({targets:anakin.leftLeg.rotation,x:-.72,duration:400});anime({targets:anakin.rightLeg.rotation,x:.38,duration:400});
   },1530);
-  // Anakin vaults past Obi-Wan's right shoulder, NOT through his body. The
-  // authored arc avoids the collision envelope at every airborne waypoint.
+  // Anakin vaults past Obi-Wan's right shoulder. A single clock drives
+  // position AND posture: anticipation → leg tuck → airborne extension →
+  // controlled landing. No eased waypoint can interrupt his forward momentum.
   later(()=>{
-    const p=anakin.root.position;
+    const flightStart=anakin.root.position.clone(),startYaw=anakin.root.rotation.y;
+    const pose={bodyX:anakin.body.rotation.x,bodyZ:anakin.body.rotation.z,
+      leftArm:anakin.leftArm.rotation.x,rightArm:anakin.rightArm.rotation.x,
+      leftLeg:anakin.leftLeg.rotation.x,rightLeg:anakin.rightLeg.rotation.x};
+    const flight={t:0};game.mustafarLeapProxy=flight;
     cineShot(view(edge-2.28,-4.65,2.5),at(edge-1.48,0,1.70),690);
-    anime({targets:p,keyframes:[
-      {x:launch.x,z:launch.z,y:.40,duration:310,easing:'easeOutQuad'},
-      {x:cutMid.x,z:cutMid.z,y:1.12,duration:470,easing:'easeOutSine'},
-      {x:landing.x,z:landing.z,y:.72,duration:1040,easing:'easeInOutSine'},
-      {x:landing.x,z:landing.z,y:.10,duration:1050,easing:'easeInSine'}
-    ]});
-    anime({targets:anakin.body.rotation,keyframes:[{x:-.32,z:.04,duration:300},{x:-.56,z:.16,duration:580},{x:.18,z:.44,duration:380}]});
-    anime({targets:anakin.leftArm.rotation,x:-1.03,z:-.30,duration:520});
-    anime({targets:anakin.rightArm.rotation,x:-1.27,z:.22,duration:520});
-    anime({targets:anakin.leftLeg.rotation,x:-.70,duration:420});
-    anime({targets:anakin.rightLeg.rotation,x:.46,duration:420});
+    anime({targets:flight,t:1,duration:2870,easing:'linear',update:()=>{
+      if(game.mustafarLeapProxy!==flight)return;
+      const t=clamp(flight.t,0,1);
+      const p=mustafarLeapAt(flightStart,launchControl,flightControl,landing,t);
+      anakin.root.position.copy(p);
+      const takeoff=smooth01(t/.18),tuck=smooth01(t/.32)*(1-smooth01((t-.48)/.43));
+      const extend=smooth01((t-.65)/.34),settle=1-smooth01((t-.81)/.19);
+      // The jump direction is its path tangent, not a suddenly snapped yaw.
+      const next=mustafarLeapAt(flightStart,launchControl,flightControl,landing,Math.min(1,t+.008));
+      const prev=mustafarLeapAt(flightStart,launchControl,flightControl,landing,Math.max(0,t-.008));
+      const heading=Math.atan2(next.x-prev.x,next.z-prev.z);
+      anakin.root.rotation.y=startYaw+shortestAngle(startYaw,heading)*smooth01(t/.28);
+      anakin.body.rotation.x=(lerp(pose.bodyX,-.28,takeoff)-.26*tuck+.36*extend)*settle;
+      anakin.body.rotation.z=(lerp(pose.bodyZ,.06,takeoff)+.13*Math.sin(Math.PI*t))*settle;
+      anakin.leftLeg.rotation.x=lerp(lerp(pose.leftLeg,-1.00,tuck),.20,extend);
+      anakin.rightLeg.rotation.x=lerp(lerp(pose.rightLeg,.76,tuck),-.18,extend);
+      anakin.leftArm.rotation.x=lerp(lerp(pose.leftArm,-1.03,takeoff),-.38,extend);
+      anakin.rightArm.rotation.x=lerp(lerp(pose.rightArm,-1.27,takeoff),-.46,extend);
+    },complete:()=>{if(game.mustafarLeapProxy===flight)game.mustafarLeapProxy=null;}});
     sfx('force',1.05);
   },2200);
   // Three deliberately separated cuts during the jump. Once a limb has been
@@ -4746,7 +4799,8 @@ function beginMustafarBankExecution(winnerFighter,defeatedFighter,victimSide){
   // Hold on the end of the fall. Begin a single permanent execution ragdoll,
   // rather than flipping between authored and simulated heights repeatedly.
   later(()=>{
-    anime.remove(anakin.root.position);anime.remove(anakin.body.rotation);
+    if(game.mustafarLeapProxy){anime.remove(game.mustafarLeapProxy);game.mustafarLeapProxy=null;}
+    anime.remove(anakin.body.rotation);
     anakin.root.position.copy(landing);anakin.root.position.y=.04;
     anakin.body.rotation.set(0,0,0);
     beginRagdoll(anakin,new THREE.Vector3(radial.x*.32,.28,radial.z*.32),{recoverDelay:99999,shake:.19,downY:-.71,allowExecution:true,strictLine:true,lineDir:radial,backFall:true});
@@ -5093,7 +5147,7 @@ function updateHUD(now=performance.now()){
 function resetFighterVisual(f,player=false){f._lavaDeath=false;forceEndRagdoll(f);resetDamage(f);cancelAnimations(f);if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=1;f.physics.mass=f.physics.baseMass;}if(f.tabs){Object.assign(f.tabs,{tiltX:0,tiltZ:0,velX:0,velZ:0,kickX:0,kickZ:0,impact:0,limbKick:0});f.tabs.jointOffsets?.clear?.();}f.root.rotation.set(0,0,0);f.root.position.y=0;f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);f.torsoRig.rotation.set(0,0,0);f.leftArm.rotation.set(0,0,0);f.rightArm.rotation.set(0,0,0);f.leftForearm.rotation.set(0,0,0);f.rightForearm.rotation.set(0,0,0);f.leftLeg.rotation.set(0,0,0);f.rightLeg.rotation.set(0,0,0);f.vader.visible=false;f.sith.visible=false;f.hair.visible=true;f.torso.material=f.robe;f.skirt.material=f.robe2;setBladeColor(f.saber,f.cfg?.hairStyle==='anakin'?0x42bfff:0x68c8ff);}
 function resetDuel(){
   net.reconnectPaused=false;
-  clearLavaFinaleFx();setPlanetDestroyed(false);clearTimers();clearSaberReaperFlights();game.reaperCast=null;clearOrbitalBeamFX();for(const blade of [...activeAscendantProjectiles])removeAscendantObject(blade);endFinisherPacing();endCinematicCameraLock();for(const craft of game.cinematicCrafts||[])removeAscendantObject(craft);game.cinematicCrafts=[];game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
+  clearLavaFinaleFx();setPlanetDestroyed(false);clearTimers();if(game.mustafarLeapProxy){anime.remove(game.mustafarLeapProxy);game.mustafarLeapProxy=null;}clearSaberReaperFlights();game.reaperCast=null;clearOrbitalBeamFX();for(const blade of [...activeAscendantProjectiles])removeAscendantObject(blade);endFinisherPacing();endCinematicCameraLock();for(const craft of game.cinematicCrafts||[])removeAscendantObject(craft);game.cinematicCrafts=[];game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
   ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}document.body.classList.remove('vader-mode','enemy-sith','player-ascendant','enemy-ascendant','local-ascendant','opponent-ascendant','local-transformed','execution','manual-swing','manual-guard');applyLanFighterAppearances();resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,ascensionCinematic:false,vader:false,enemySith:false,playerAscended:false,enemyAscended:false,playerAscendUsed:false,enemyAscendUsed:false,playerAscendUntil:0,enemyAscendUntil:0,playerAscendCooldownUntil:0,enemyAscendCooldownUntil:0,playerTransformAt:0,enemyTransformAt:0,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,playerHealthBars:3,enemyHealthBars:3,playerHealthGatePending:false,enemyHealthGatePending:false,playerHealthGateUntil:0,enemyHealthGateUntil:0,playerHealthSwitches:0,enemyHealthSwitches:0,stamina:100,enemyStamina:100,force:100,enemyForce:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerComboUntil:0,enemyComboUntil:0,playerComboKind:null,enemyComboKind:null,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,specialCounter:null,enemySpecialCooldown:0,cineVariant:'',forceLeapActive:false,forceLeapEnds:0,forceLeapBackward:false,enemyForceLeapUntil:0,leapCameraHold:null,parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0,enemyGuardBrokenUntil:0,playerGuardBrokenUntil:0,enemyChokeUntil:0,enemyChokeRecoveryUntil:0,playerExhaustUntil:0,enemyExhaustUntil:0,playerStaminaRegenDelayUntil:0,enemyStaminaRegenDelayUntil:0,localStaminaWarnUntil:0,padMoveX:0,padMoveY:0});game.cooldowns={q:0,e:0,x:0};Object.assign(game.manualSaber,{active:false,pointerId:null,prevX:game.mouseX,prevY:game.mouseY,controlX:game.mouseX*.68,controlY:game.mouseY*.68,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});Object.assign(game.enemyManualSaber,{active:false,prevX:net.remote.mx||0,prevY:net.remote.my||0,controlX:0,controlY:0,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});
   game.assaultToken=0;if(net.mode==='single'){game.soloAiNextAction=performance.now()+900;game.soloAiNextTransform=0;net.remoteCooldowns={q:0,e:0,f:0,dodge:0,parry:0};net.remote.keys.clear();net.local.keys.clear();net.remote.lmb=false;net.remote.rmb=false;net.local.lmb=false;net.local.rmb=false;}game.cameraRecoverUntil=0;game.cineTarget.set(0,1.25,0);anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,game.playerBasePrev,game.playerTipPrev);saberSegment(obiwan,game.enemyBasePrev,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';if(ui.playerTag)ui.playerTag.textContent='CHOSEN ONE';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap · S+E Backleap';ui.xName.textContent='Djem So Assault · Counterable';ui.vName.textContent='Become Vader';ui.moveName.textContent='ACTIVE RAGDOLL';ui.roundLabel.textContent='PHYSICS TEST';updateHUD();
 }

@@ -6,34 +6,40 @@ class Vec{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}clone(){return ne
 const rot=()=>({x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z});return this;}});
 const f=(name,x,z)=>({cfg:{name,saber:0xffee00},root:{position:new Vec(x,0,z),rotation:rot()},body:{rotation:rot()},torsoRig:{rotation:rot()},head:{rotation:rot()},leftArm:{rotation:rot()},rightArm:{rotation:rot()},leftLeg:{rotation:rot()},rightLeg:{rotation:rot()},vader:{visible:false},sith:{visible:false},hair:{visible:true},torso:{material:null},skirt:{material:null},robe:{},robe2:{},saber:{},state:{limbs:{leftArm:true,rightLeg:true,leftLeg:true}},ragdoll:{active:false,pivot:null},markers:{pelvis:{position:new Vec(0,1,0)},head:{position:new Vec(0,2,0)}}});
 const anakin=f('Anakin',0,2),obiwan=f('Obi-Wan',0,-1),game={execution:true,over:true,lavaBurnAt:0,cameraShake:0};
-const arcs=[],jobs=[],ani=o=>{if(o.targets===anakin.root.position)arcs.push(o);};ani.remove=()=>{};
+const arcs=[],allAnims=[],jobs=[],ani=o=>{allAnims.push(o);if(o.targets===anakin.root.position)arcs.push(o);};ani.remove=()=>{};
 const ctx=vm.createContext({THREE:{Vector3:Vec},anakin,obiwan,game,anime:ani,ARENA_RADIUS:6.15,Math,
   later:(fn,ms)=>jobs.push({fn,ms}),performance:{now:()=>1000},document:{body:{classList:{remove(){}}}},
   beginFinisherPacing:()=>{},forceEndRagdoll:()=>{},resetExecutionPose:()=>{},setBladeColor:()=>{},
   cineCut:()=>{},cineShot:()=>{},cinematicCue:()=>{},faceTarget:()=>{},worldPoint:n=>n.position.clone(),animateExecutionWeapon:()=>{},sfx:()=>{},
-  smooth:t=>t*t*(3-2*t),clamp:(v,a,b)=>Math.max(a,Math.min(v,b)),shortestAngle:(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))});
-vm.runInContext(pick('beginMustafarBankExecution'),ctx);vm.runInContext("beginMustafarBankExecution(obiwan,anakin,'player')",ctx);
+  smooth:t=>t*t*(3-2*t),smooth01:t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);},
+  lerp:(a,b,t)=>a+(b-a)*t,clamp:(v,a,b)=>Math.max(a,Math.min(v,b)),shortestAngle:(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))});
+for(const name of ['mustafarFlightDistance','mustafarLeapAt','beginMustafarBankExecution'])vm.runInContext(pick(name),ctx);
+vm.runInContext("beginMustafarBankExecution(obiwan,anakin,'player')",ctx);
 const stageA=arcs.find(x=>Number.isFinite(x.x)&&Number.isFinite(x.z));assert(stageA,'staged run-up must be animated');
-
-assert(Math.hypot(stageA.x,stageA.z)>0,'start staged coordinate exists');
-const lead=jobs.find(j=>j.ms===2200);assert(lead,'leap must start at 2200ms');lead.fn();
-const leap=arcs.find(o=>o.keyframes&&o.keyframes.length===4);assert(leap);
-const [launch,cutMid,land]=leap.keyframes;
+const lead=jobs.find(j=>j.ms===2200);assert(lead,'leap must start at 2200ms');
+anakin.root.position.x=stageA.x;anakin.root.position.z=stageA.z;
+lead.fn();
+const leap=allAnims.find(o=>o.targets?.t===0&&o.duration===2870&&typeof o.update==='function');assert(leap,'continuous procedural leap');
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
-// Obi's staging is obtained from the same authored radial construction. The
-// original starting duel midpoint is z=.5, hence radial=(0,0,1).
-// Cross-check that the leap is genuinely authored through four world positions.
-assert(launch.y>0&&cutMid.y>launch.y&&land.y<cutMid.y);
 const obi={x:.24,z:4.42};
-const points=[{x:stageA.x,z:stageA.z},...leap.keyframes.map(k=>({x:k.x,z:k.z}))];
-let nearest=Infinity;
-for(let i=0;i<points.length-1;i++)for(let k=0;k<=500;k++){
-  const t=k/500,p={x:points[i].x+(points[i+1].x-points[i].x)*t,z:points[i].z+(points[i+1].z-points[i].z)*t};nearest=Math.min(nearest,dist(p,obi));
+const positions=[];
+for(let k=0;k<=1000;k++){
+  leap.targets.t=k/1000;leap.update();
+  const p=anakin.root.position;
+  positions.push({x:p.x,z:p.z,y:p.y});
 }
-assert(nearest>=1.40,`airborne run passes within ${nearest.toFixed(2)}m of Obi-Wan's root`);
-assert(dist(points[0],obi)>3.5,'opening separation should be larger than 3.5m');
-assert(Math.hypot(land.x,land.z)<5.55,'landing remains on lava bank rather than beyond collision boundary');
-console.log(`PASS Anakin starts ${dist(points[0],obi).toFixed(2)}m away and clears Obi-Wan's body by >=${nearest.toFixed(2)}m`);
+const nearest=Math.min(...positions.map(p=>dist(p,obi)));
+assert(nearest>=1.48,`continuous leap comes within ${nearest.toFixed(3)}m of Obi-Wan's root`);
+assert(dist(positions[0],obi)>3.5,'opening separation exceeds 3.5m');
+assert(Math.hypot(positions.at(-1).x,positions.at(-1).z)<5.55,'landing stays on safe bank');
+assert(positions.at(-1).y>=0&&positions.at(-1).y<.1,'landing reaches ground before ragdoll');
+assert(Math.max(...positions.map(p=>p.y))>=1.45,'jump has a natural airborne apex');
+// Check that there is no interior hover/stop or sudden momentum discontinuity.
+const speeds=[];
+for(let i=1;i<positions.length;i++)speeds.push(dist(positions[i],positions[i-1]));
+for(let i=150;i<850;i++)assert(speeds[i]>.0018,`stalled mid-flight at ${i}`);
+for(let i=150;i<850;i++)assert(Math.abs(speeds[i]-speeds[i-1])<.001,`abrupt speed discontinuity at ${i}`);
+console.log(`PASS one 2.87-second continuously-eased finisher jump clears Obi-Wan by ${nearest.toFixed(2)}m and lands without path stalls`);
 // A standalone check of the real custom-roll branch: the ragdoll remains
 // grounded and animates its pivot from back-facing to front-facing without
 // accidentally entering recovery or re-running the falling physics.
