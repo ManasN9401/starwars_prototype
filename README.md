@@ -1,3 +1,13 @@
+# Duel of Mustafar Elite v1.92 — Mustafar Finale Trigger Fix
+
+**No special finishing input is required.** When Obi-Wan lands a lethal hit on Anakin's **last health bar**, the custom Mustafar-bank cinematic now takes priority over the generic finisher. Ordinary lightsaber attacks and normal X executions are included.
+
+This works when Obi-Wan uses either LAN player slot, including player-selected reversed characters, and even if Obi-Wan previously transformed to his Sith form (the cinematic restores the original-era appearances). Dedicated Ascendant instant-execution moves retain their separate authored finishers. Mirror character selections use their standard endings.
+
+The host synchronises the selected victim's limb cuts, burning and finale results with Player 2, whichever seat Anakin occupies. Existing port **5500** and performance settings remain unchanged. The change has automated regression coverage, but should still be visually checked in a two-PC match.
+
+---
+
 # Duel of Mustafar Elite v1.91 — Obi-Wan's Mustafar finale
 
 On a final-health-bar victory by **non-Sith Obi-Wan** against the **Anakin character**, the normal generic victory animation is replaced by a custom approximately **13-second** finale. This still triggers if Anakin had previously transformed to Vader; the choreography restores his pre-armour appearance for the Mustafar scene. Sith Obi-Wan and alternate character skins retain the original finisher.
