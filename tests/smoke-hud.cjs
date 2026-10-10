@@ -10,7 +10,8 @@ const file = fs.readFileSync(path.join(__dirname,'..','public','main.js'),'utf8'
 const begin = file.indexOf('function syncLocalAscendantHud(');
 const end = file.indexOf('function resetFighterVisual(',begin);
 assert(begin!==-1 && end>begin,'could not locate updateHUD in the production file');
-const src = file.slice(begin,end);
+const helpers = file.slice(file.indexOf('function validCharacter('), file.indexOf('// Each seat has a stable mutable fighter object'));;
+const src = helpers + '\n' + file.slice(begin,end);
 function node(){
   const classSet=new Set();
   const n={textContent:'',style:{width:'',setProperty(k,v){this[k]=v;}},
@@ -38,7 +39,7 @@ function runCase(description,role,overrides,expected){
   const game=Object.assign(makeGame(),overrides);
   game.enemySpecialCooldown=game.cooldowns.x;
   const net={role,mode:'multiplayer',remoteCooldowns:{...game.cooldowns,f:game.guardBreakCooldown},local:{rmb:false,lmb:false,keys:new Set()}};
-  const ctx={X_SPECIAL_COOLDOWN_MS:11000,ui,game,net,document:{body:{classList:node().classList}},anakin:{ragdoll:{active:false},root:{position:{distanceTo:()=>3}}},obiwan:{ragdoll:{active:false},root:{position:{distanceTo:()=>3}}},
+  const ctx={X_SPECIAL_COOLDOWN_MS:11000,ui,game,net,lanSelection:{p1:'anakin',p2:'obiwan'},document:{body:{classList:node().classList}},anakin:{ragdoll:{active:false},root:{position:{distanceTo:()=>3}}},obiwan:{ragdoll:{active:false},root:{position:{distanceTo:()=>3}}},
     performance:{now:()=>10000},Math,
     clamp:(x,lo,hi)=>Math.max(lo,Math.min(hi,x)),
     renderHealthStack:()=>{},toast:()=>{},localObiWanControls:()=>role==='p2',soloAsObiWan:()=>false,

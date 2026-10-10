@@ -5,7 +5,7 @@ function pick(name){
  const st=code.indexOf('function '+name+'(');assert(st>=0,'Missing '+name);const i0=code.indexOf('{',st);let depth=0,quote='',escaped=false,line=false,block=false;
  for(let i=i0;i<code.length;i++){const c=code[i],n=code[i+1];if(line){if(c==='\n')line=false;continue;}if(block){if(c==='*'&&n==='/'){block=false;i++;}continue;}if(quote){if(escaped){escaped=false;continue;}if(c==='\\'){escaped=true;continue;}if(c===quote)quote='';continue;}if(c==='/'&&n==='/'){line=true;i++;continue;}if(c==='/'&&n==='*'){block=true;i++;continue;}if(c==='"'||c==='\''||c==='`'){quote=c;continue;}if(c==='{')depth++;else if(c==='}'&&--depth===0)return code.slice(st,i+1);}throw Error('Unclosed '+name);
 }
-function context(names,values){const c=vm.createContext({Math,console,...values});vm.runInContext(names.map(pick).join('\n'),c);return c;}
+function context(names,values){const c=vm.createContext({Math,console,lanSelection:{p1:'anakin',p2:'obiwan'},...values});const deps=names.includes('updateHUD')?['validCharacter','displayCharacter','seatCharacter','seatCharacterName','seatCharacterTag']:[];vm.runInContext([...deps,...names].map(pick).join('\n'),c);return c;}
 class Vec{
  constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
  set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}

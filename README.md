@@ -1,3 +1,15 @@
+# Duel of Mustafar Elite v1.93 — LAN Presentation Consistency
+
+- Fixes victory/defeat result text for both LAN seats, reverse selection, and mirror character matches; spectators receive a neutral result.
+- Centralizes display names and transformed identities for both fighters rather than inferring a character from a simulation seat.
+- Makes local portrait selection depend on chosen character and local transformation, not whether the viewer is P1/P2.
+- Aligns transformed HUD tags, the V transformation label and opponent style labels with the selected character; original **slot-specific movesets remain unchanged**.
+- Updates LAN diagnostic fighter identity and browser title when selections change, and keeps private resource warnings local.
+- Existing combat, visuals, performance settings, v1.92 finishers and port 5500 are preserved.
+
+## Important current limitation
+LAN character choices affect appearance and identity, **not** the underlying move engine: P1 uses Form V/Anakin-slot abilities, P2 uses Form III/Obi-Wan-slot abilities even in mirror or reversed appearances. The HUD identifies these as P1/P2 combat where they differ from appearance. No network or ability gameplay refactor is included in this presentation update.
+
 # Duel of Mustafar Elite v1.92 — Mustafar Finale Trigger Fix
 
 **No special finishing input is required.** When Obi-Wan lands a lethal hit on Anakin's **last health bar**, the custom Mustafar-bank cinematic now takes priority over the generic finisher. Ordinary lightsaber attacks and normal X executions are included.

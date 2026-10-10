@@ -966,3 +966,20 @@ body.character-anakin.enemy-sith .portrait-hex .portrait-vader{display:block!imp
 /* Distinguish local transformation (and opponent model state) on either LAN role. */
 body.net-p2.enemy-sith .portrait-meta small{color:#ff8791}
 body.net-p2.enemy-sith .portrait-hex{background:radial-gradient(circle at 40% 32%,rgba(255,88,102,.18),rgba(12,10,13,.95) 72%)}
+
+/* v1.93 — final portrait selection overrides legacy P1-Anakin/P2-Obi-Wan rules.
+   Selected appearance and local transformation are orthogonal to combat slot. */
+body.character-anakin.local-transformed .portrait-hex .portrait-photo,
+body.character-anakin:not(.local-transformed) .portrait-hex .portrait-photo,
+body.character-obiwan.local-transformed .portrait-hex .portrait-photo,
+body.character-obiwan:not(.local-transformed) .portrait-hex .portrait-photo{display:none!important}
+body.character-anakin.local-transformed .portrait-hex .portrait-vader,
+body.character-anakin:not(.local-transformed) .portrait-hex .portrait-anakin,
+body.character-obiwan.local-transformed .portrait-hex .portrait-darth-kenobi,
+body.character-obiwan:not(.local-transformed) .portrait-hex .portrait-obiwan{display:block!important}
+/* P2's former forced Obi-Wan portrait must not leak into an Anakin mirror. */
+body.character-anakin.net-p2 .portrait-hex .portrait-obiwan,
+body.character-anakin.net-p2 .portrait-hex .portrait-darth-kenobi,
+body.character-obiwan:not(.net-p2) .portrait-hex .portrait-anakin,
+body.character-obiwan:not(.net-p2) .portrait-hex .portrait-vader{display:none!important}
+body.net-p1 .telemetry-panel:after,body.net-p2 .telemetry-panel:after{content:attr(data-fighter-caption)}
