@@ -1,0 +1,11 @@
+<!doctype html><html><head><link rel="stylesheet" href="../public/style.css"></head><body class="net-p2">
+<div class="right-combat-hud"><div class="ability-tile"><div class="ability-icon"></div></div></div>
+<div class="weapon-icon"></div><div class="portrait-hex"></div>
+<pre id="css-verdict">PENDING</pre>
+<script>
+const icon=document.querySelector('.ability-icon'),weapon=document.querySelector('.weapon-icon');
+function measure(cls){document.body.className=cls;return {shadow:getComputedStyle(icon).boxShadow,color:getComputedStyle(weapon).color};}
+const base=measure('net-p2'),opponent=measure('net-p2 player-ascendant vader-mode'),local=measure('net-p2 enemy-ascendant enemy-sith local-ascendant');
+const hostBase=measure('net-p1'),hostOpp=measure('net-p1 enemy-ascendant enemy-sith'),hostOwn=measure('net-p1 player-ascendant vader-mode local-ascendant');
+document.getElementById('css-verdict').textContent=(base.shadow===opponent.shadow&&base.color===opponent.color&&local.shadow!==base.shadow&&hostBase.shadow===hostOpp.shadow&&hostBase.shadow!==hostOwn.shadow)?'PASS':'FAIL '+JSON.stringify({base,opponent,local,hostBase,hostOpp,hostOwn});
+</script></body></html>

@@ -72,7 +72,7 @@ function makeNode(){const set=new Set();return {textContent:'',style:{setPropert
  const game={playerHp:100,enemyHp:100,playerMax:100,enemyMax:100,playerHealthBars:3,enemyHealthBars:3,stamina:100,enemyStamina:100,force:100,enemyForce:100,dark:0,enemyRage:0,enemyForceLeapUntil:0,cooldowns:{},enemyParryReadyUntil:0};
  const anakin={ragdoll:{active:false},root:{position:{distanceTo:()=>3}}},obiwan={ragdoll:{active:false},root:{position:{distanceTo:()=>3}}};
  const nodes={};const ui=new Proxy({}, {get(_t,k){return nodes[k]??(nodes[k]=makeNode());}});
- const ctx=context(['applyNetworkSnapshot','updateHUD'],{net,game,anakin,obiwan,ui,Math,performance:{now:()=>now},
+ const ctx=context(['applyNetworkSnapshot','syncLocalAscendantHud','updateHUD'],{net,game,anakin,obiwan,ui,Math,performance:{now:()=>now},
   snapshotPair:()=>({a:snap,b:snap,k:1,extrapolate:0}),applyFighterSnapshot(){},updateP2Prediction(){},resetP2Prediction(){},applyRemoteVisualModes(){},syncSaberVisual(){},
   document:{body:{classList:{toggle(){}}}},setLANStatus(){},setPlanetDestroyed(){},arenaOptions:{expanded:false,lethalLava:false},applyArenaSettings(){},camera:{},renderHealthStack(){},toast(){},updateGuardUI(){},ascendantRequirements:()=>({ok:false}),
   clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),lerp:(a,b,k)=>a+(b-a)*k,localObiWanControls:()=>true,soloAsObiWan:()=>false,

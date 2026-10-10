@@ -50,7 +50,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  const anakin={saber:{}},obiwan={saber:{}};
  let now=19999;
  const ctx={ASCEND_REUSE_COOLDOWN_MS:40000,game,anakin,obiwan,Math,performance:{now:()=>now},netRemoteClient:()=>false,netHost:()=>true,multiplayerActive:()=>false,
-   setBladeColor:()=>{},toast:()=>{},document:{body:{classList:bodyClasses}},lavaMat:{uniforms:{uIntensity:{value:1}}},lerp:(a,b,t)=>a+(b-a)*t};
+   setBladeColor:()=>{},toast:()=>{},fighterStatusToast:()=>{},document:{body:{classList:bodyClasses}},lavaMat:{uniforms:{uIntensity:{value:1}}},lerp:(a,b,t)=>a+(b-a)*t};
  exec(['updateAscendantState'],ctx,'updateAscendantState(19999)');assert.equal(game.playerAscended,true);
  vm.runInContext('updateAscendantState(20000)',ctx);assert.equal(game.playerAscended,false);assert.equal(game.enemyAscended,false);
  assert.equal(game.playerAscendCooldownUntil,60000);assert.equal(game.enemyAscendCooldownUntil,60000);

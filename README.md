@@ -1,3 +1,27 @@
+# Duel of Mustafar Elite v1.83 — Local Ascendant HUD & Cleaner Prompts
+
+This builds on v1.82 without changing physics, graphics, combat damage or LAN packet cadence.
+
+## Fixes
+
+- Ascendant glow on the local ability icons, panel, portrait and edge vignette now depends on the **locally controlled fighter**. If only P1 ascends, P2 sees P1's transformed character in the arena, but P2's personal abilities stay unmodified. This is also checked for reversed solo play and spectators.
+- Older `vader-mode` CSS selectors that were recolouring P2's personal weapon, guard, health and portrait while P1 transformed are scoped to the correct local slot.
+- Transformation status notices are private to their owning fighter in LAN play. The shared transformation cinematic itself remains visible to both players.
+- Combat prompts are now **title-only**. Removed routine move labels, reset announcements and recharging notices that are already communicated by animation or the cooldown HUD. Important alerts such as incoming specials, low resources, guard breaks and health changes remain.
+- Major finisher title cards remain title-only; their step-by-step choreography subtitles were already suppressed.
+
+## Tests
+
+Run `npm test` for the complete existing regression suite and new v1.83 checks. The optional browser-CSS fixture can be tested separately with `RUN_CHROMIUM_CSS_TEST=1 node tests/smoke-v183.cjs` on a machine with a working Chromium installation; the headless browser here is not suitable for a reliable visual verdict. Test actual HUD glow in a LAN match before judging animation/visual quality.
+
+## Start
+
+Extract to a new folder, close the old server, run `START_LAN_GAME.bat`, and hard-refresh both browsers (Ctrl+F5).
+
+---
+
+## Previous v1.82 release notes
+
 # v1.82 — Telekinetic Saber: Controlled Orbit, Economy and Recovery
 
 This release builds on v1.81. It preserves the performance-optimised arena and real Saber Reaper projectile.
