@@ -1462,6 +1462,7 @@ function connectLAN(){
       else if(msg.event?.kind==='arena_settings')applyArenaSettings(!!msg.event.expanded,!!msg.event.lethalLava);
       else if(msg.event?.kind==='ascension_fx')playAscensionScreenFx(String(msg.event.side||'player')==='enemy');
       else if(msg.event?.kind==='ascendant_special_fx')playRemoteAscendantSpecialFx(String(msg.event.move||''),!!msg.event.isEnemy,!!msg.event.lethal,msg.event.projectile||null);
+      else if(msg.event?.kind==='lava_finale_cut')remoteLavaFinaleCut(String(msg.event.part||''),msg.event.point);
       else if(msg.event?.kind==='saber_reaper_result'){
         const f=activeSaberReaperFlights.get(Number(msg.event.id));
         if(f?.remote)resolveSaberReaperFlight(f,String(msg.event.outcome||'missed'),performance.now());
@@ -1575,7 +1576,7 @@ function startRemoteGame(){
   ensureAudio();ui.intro.classList.remove('visible');document.body.classList.add('game-live');game.active=true;game.paused=false;ui.pauseBtn.style.display='none';applyLanFighterAppearances();
   if(net.role==='p2'){setLANStatus();ui.moveName.textContent='PLAYER 2 CONTROL';ui.roundLabel.textContent='LAN PLAYER 2';if(!resuming)toast('PLAYER 2','#ffd0bd',displayCharacter(lanSelection.p2));}
 }
-function resetRemoteGame(){clearSaberReaperFlights();net.pendingActions.clear();net.snapshots.length=0;net.targetSnapshot=null;net.lastSnapshotAt=0;net.lastSnapshotSeq=0;resetP2Prediction();net.local.moveX=0;net.local.moveY=0;game.over=false;game.execution=false;ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}if(net.role==='p2')toast('DUEL RESET','#d9f4ff','WAIT FOR HOST STATE');}
+function resetRemoteGame(){clearLavaFinaleFx();clearSaberReaperFlights();net.pendingActions.clear();net.snapshots.length=0;net.targetSnapshot=null;net.lastSnapshotAt=0;net.lastSnapshotSeq=0;resetP2Prediction();net.local.moveX=0;net.local.moveY=0;game.over=false;game.execution=false;ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}if(net.role==='p2')toast('DUEL RESET','#d9f4ff','WAIT FOR HOST STATE');}
 function receiveNetworkSnapshot(msg){
   const snap=msg?.snapshot;if(!snap)return;const recv=performance.now(),seq=Number(msg.seq||0);
   if(seq&&seq<=net.lastSnapshotSeq)return;if(seq)net.lastSnapshotSeq=seq;
@@ -1594,7 +1595,7 @@ function captureFighter(f){
   return {n,vel:[f.physics.velocity.x,f.physics.velocity.y,f.physics.velocity.z],vis:{head:f.headRig?.visible??f.head?.visible??true,leftArm:f.leftArm.visible,rightArm:f.rightArm.visible,leftHand:f.leftHand.visible,rightHand:f.rightHand.visible,rightLeg:f.rightLeg.visible,leftLeg:f.leftLeg.visible,saber:f.saberPivot.visible,hair:f.hair.visible,vader:f.vader.visible,sith:f.sith.visible},state:{saberHand:f.state.saberHand,forceSaberDropped:!!f.state.forceSaberDropped,forceSaberEngaged:!!f.state.forceSaberEngaged,forceSaberReturning:!!f.state.forceSaberReturning,saberInFlight:!!f.saberInFlight,hands:{...f.state.hands},limbs:{...f.state.limbs}},rag:{active:ragActive,phase:f.ragdoll.phase||'',evasive:!!f.ragdoll.evasive,groundHits:f.ragdoll.groundHits||0,pivot:ragPivot}};
 }
 function makeSnapshot(now){
-  return {t:now,a:captureFighter(anakin),o:captureFighter(obiwan),cam:{p:[camera.position.x,camera.position.y,camera.position.z],t:[game.cineTarget.x,game.cineTarget.y,game.cineTarget.z],f:camera.fov},g:{lanP1:lanSelection.p1,lanP2:lanSelection.p2,playerHp:game.playerHp,playerMax:game.playerMax,enemyHp:game.enemyHp,enemyMax:game.enemyMax,playerHealthBars:game.playerHealthBars,enemyHealthBars:game.enemyHealthBars,playerHealthGatePending:game.playerHealthGatePending,enemyHealthGatePending:game.enemyHealthGatePending,stamina:game.stamina,enemyStamina:game.enemyStamina,force:game.force,enemyForce:game.enemyForce,dark:game.dark,enemyRage:game.enemyRage,vader:game.vader,enemySith:game.enemySith,guard:game.guard,enemyGuard:game.enemyGuard,over:game.over,execution:game.execution,assaultActive:game.assaultActive,enemyState:ui.enemyState?.textContent||'',q:Math.max(0,game.cooldowns.q-now),e:Math.max(0,game.cooldowns.e-now),x:Math.max(0,game.cooldowns.x-now),f:Math.max(0,game.guardBreakCooldown-now),rq:Math.max(0,net.remoteCooldowns.q-now),re:Math.max(0,net.remoteCooldowns.e-now),rx:Math.max(0,game.enemySpecialCooldown-now),rf:Math.max(0,net.remoteCooldowns.f-now),rd:Math.max(0,net.remoteCooldowns.dodge-now),rp:Math.max(0,net.remoteCooldowns.parry-now),epr:Math.max(0,game.enemyParryReadyUntil-now),pgb:Math.max(0,game.playerGuardBrokenUntil-now),egb:Math.max(0,game.enemyGuardBrokenUntil-now),pcKind:comboOpening(anakin,now),ecKind:comboOpening(obiwan,now),pcRem:Math.max(0,game.playerComboUntil-now),ecRem:Math.max(0,game.enemyComboUntil-now),pst:Math.max(0,game.playerStaggerUntil-now),est:Math.max(0,game.enemyStaggerUntil-now),pex:Math.max(0,game.playerExhaustUntil-now),eex:Math.max(0,game.enemyExhaustUntil-now),ebusy:Math.max(0,game.enemyBusyUntil-now),arenaExpanded:arenaOptions.expanded,lethalLava:arenaOptions.lethalLava,ascensionCinematic:game.ascensionCinematic,playerAscended:game.playerAscended,enemyAscended:game.enemyAscended,playerAscendUsed:game.playerAscendUsed,enemyAscendUsed:game.enemyAscendUsed,paRem:Math.max(0,game.playerAscendUntil-now),eaRem:Math.max(0,game.enemyAscendUntil-now),pAcRem:Math.max(0,game.playerAscendCooldownUntil-now),eAcRem:Math.max(0,game.enemyAscendCooldownUntil-now),eLeapRem:Math.max(0,game.enemyForceLeapUntil-now),pDefRem:Math.max(0,(anakin.specialDefenseUntil||0)-now),eDefRem:Math.max(0,(obiwan.specialDefenseUntil||0)-now),pTransformAge:Math.max(0,now-game.playerTransformAt),eTransformAge:Math.max(0,now-game.enemyTransformAt)}};
+  return {t:now,a:captureFighter(anakin),o:captureFighter(obiwan),cam:{p:[camera.position.x,camera.position.y,camera.position.z],t:[game.cineTarget.x,game.cineTarget.y,game.cineTarget.z],f:camera.fov},g:{lanP1:lanSelection.p1,lanP2:lanSelection.p2,playerHp:game.playerHp,playerMax:game.playerMax,enemyHp:game.enemyHp,enemyMax:game.enemyMax,playerHealthBars:game.playerHealthBars,enemyHealthBars:game.enemyHealthBars,playerHealthGatePending:game.playerHealthGatePending,enemyHealthGatePending:game.enemyHealthGatePending,lavaFinale:!!game.lavaFinaleActive,lavaBurnAge:game.lavaBurnAt?Math.max(1,now-game.lavaBurnAt):0,stamina:game.stamina,enemyStamina:game.enemyStamina,force:game.force,enemyForce:game.enemyForce,dark:game.dark,enemyRage:game.enemyRage,vader:game.vader,enemySith:game.enemySith,guard:game.guard,enemyGuard:game.enemyGuard,over:game.over,execution:game.execution,assaultActive:game.assaultActive,enemyState:ui.enemyState?.textContent||'',q:Math.max(0,game.cooldowns.q-now),e:Math.max(0,game.cooldowns.e-now),x:Math.max(0,game.cooldowns.x-now),f:Math.max(0,game.guardBreakCooldown-now),rq:Math.max(0,net.remoteCooldowns.q-now),re:Math.max(0,net.remoteCooldowns.e-now),rx:Math.max(0,game.enemySpecialCooldown-now),rf:Math.max(0,net.remoteCooldowns.f-now),rd:Math.max(0,net.remoteCooldowns.dodge-now),rp:Math.max(0,net.remoteCooldowns.parry-now),epr:Math.max(0,game.enemyParryReadyUntil-now),pgb:Math.max(0,game.playerGuardBrokenUntil-now),egb:Math.max(0,game.enemyGuardBrokenUntil-now),pcKind:comboOpening(anakin,now),ecKind:comboOpening(obiwan,now),pcRem:Math.max(0,game.playerComboUntil-now),ecRem:Math.max(0,game.enemyComboUntil-now),pst:Math.max(0,game.playerStaggerUntil-now),est:Math.max(0,game.enemyStaggerUntil-now),pex:Math.max(0,game.playerExhaustUntil-now),eex:Math.max(0,game.enemyExhaustUntil-now),ebusy:Math.max(0,game.enemyBusyUntil-now),arenaExpanded:arenaOptions.expanded,lethalLava:arenaOptions.lethalLava,ascensionCinematic:game.ascensionCinematic,playerAscended:game.playerAscended,enemyAscended:game.enemyAscended,playerAscendUsed:game.playerAscendUsed,enemyAscendUsed:game.enemyAscendUsed,paRem:Math.max(0,game.playerAscendUntil-now),eaRem:Math.max(0,game.enemyAscendUntil-now),pAcRem:Math.max(0,game.playerAscendCooldownUntil-now),eAcRem:Math.max(0,game.enemyAscendCooldownUntil-now),eLeapRem:Math.max(0,game.enemyForceLeapUntil-now),pDefRem:Math.max(0,(anakin.specialDefenseUntil||0)-now),eDefRem:Math.max(0,(obiwan.specialDefenseUntil||0)-now),pTransformAge:Math.max(0,now-game.playerTransformAt),eTransformAge:Math.max(0,now-game.enemyTransformAt)}};
 }
 function sendSnapshot(now){if(!multiplayerActive()||now-net.lastSnapshotSend<33)return;if(net.ws?.bufferedAmount>131072)return;net.lastSnapshotSend=now;netSend({type:'snapshot',snapshot:makeSnapshot(now)});}
 function applyTransform(o,a,k=1,b=null){
@@ -1812,7 +1813,7 @@ function applyNetworkSnapshot(dt,now){
     anakin.root.position.addScaledVector(anakin.physics.velocity,pair.extrapolate);
     if(net.role==='spectator')obiwan.root.position.addScaledVector(obiwan.physics.velocity,pair.extrapolate);
   }
-  for(const key of ['playerHp','playerMax','enemyHp','enemyMax','playerHealthBars','enemyHealthBars','stamina','enemyStamina','force','enemyForce','dark','enemyRage'])if(Number.isFinite(g[key]))game[key]=g[key];game.playerHealthGatePending=!!g.playerHealthGatePending;game.enemyHealthGatePending=!!g.enemyHealthGatePending;
+  for(const key of ['playerHp','playerMax','enemyHp','enemyMax','playerHealthBars','enemyHealthBars','stamina','enemyStamina','force','enemyForce','dark','enemyRage'])if(Number.isFinite(g[key]))game[key]=g[key];game.playerHealthGatePending=!!g.playerHealthGatePending;game.enemyHealthGatePending=!!g.enemyHealthGatePending;game.lavaFinaleActive=!!g.lavaFinale;game.lavaBurnAt=game.lavaFinaleActive&&g.lavaBurnAge>0?now-g.lavaBurnAge:0;
   game.enemyForceLeapUntil=remoteLeaping?now+Math.max(0,leapRem-leapAge):0;
   game.remoteDefensePoseUntil=remoteDefending?now+Math.max(0,(Number(net.targetSnapshot?.g?.eDefRem)||0)-defenceAge):0;
   game.vader=!!g.vader;game.enemySith=!!g.enemySith;game.guard=!!g.guard;game.enemyGuard=!!g.enemyGuard;game.over=!!g.over;game.execution=!!g.execution;game.assaultActive=!!g.assaultActive;game.ascensionCinematic=!!g.ascensionCinematic;net.cinematic=cinematic;game.playerAscended=!!g.playerAscended;game.enemyAscended=!!g.enemyAscended;game.playerAscendUsed=!!g.playerAscendUsed;game.enemyAscendUsed=!!g.enemyAscendUsed;game.playerAscendUntil=now+(g.paRem||0);game.enemyAscendUntil=now+(g.eaRem||0);game.playerAscendCooldownUntil=now+(g.pAcRem||0);game.enemyAscendCooldownUntil=now+(g.eAcRem||0);if(Number.isFinite(g.pTransformAge)&&g.pTransformAge>0)game.playerTransformAt=now-g.pTransformAge;if(Number.isFinite(g.eTransformAge)&&g.eTransformAge>0)game.enemyTransformAt=now-g.eTransformAge;
@@ -4513,6 +4514,176 @@ function beginVaderExecution(){
   later(()=>showEnd(true),4050);
 }
 
+// v1.91 — Obi-Wan's Mustafar-bank finale: lightweight sustained flames, separate
+// from the short-lived FX pool. Reconstructed from host snapshots on LAN.
+const lavaFinaleFx={group:null,sprites:[],texture:null};
+function ensureLavaFinaleFx(){
+  if(lavaFinaleFx.group)return;
+  if(!lavaFinaleFx.texture){
+    lavaFinaleFx.texture=canvasTexture(64,96,(ctx,w,h)=>{
+      const g=ctx.createRadialGradient(w*.50,h*.69,2,w*.50,h*.55,w*.61);
+      g.addColorStop(0,'rgba(255,245,170,.98)');g.addColorStop(.23,'rgba(255,162,45,.90)');
+      g.addColorStop(.51,'rgba(251,59,13,.62)');g.addColorStop(.78,'rgba(115,14,8,.22)');
+      g.addColorStop(1,'rgba(50,6,5,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    });
+  }
+  const group=new THREE.Group();group.visible=false;world.add(group);
+  for(let i=0;i<7;i++){
+    const mat=new THREE.SpriteMaterial({map:lavaFinaleFx.texture,color:i%3===0?0xffb453:0xff531e,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
+    const sprite=new THREE.Sprite(mat);sprite.center.set(.5,0);sprite.scale.set(.38,.72,1);group.add(sprite);lavaFinaleFx.sprites.push(sprite);
+  }
+  lavaFinaleFx.group=group;
+}
+function clearLavaFinaleFx(){
+  if(lavaFinaleFx.group){lavaFinaleFx.group.parent?.remove(lavaFinaleFx.group);
+    for(const sprite of lavaFinaleFx.sprites)sprite.material.dispose();
+  }
+  lavaFinaleFx.group=null;lavaFinaleFx.sprites.length=0;
+  game.lavaFinaleActive=false;game.lavaBurnAt=0;
+}
+function updateLavaFinaleFx(now){
+  if(!game.lavaFinaleActive||!game.lavaBurnAt){if(lavaFinaleFx.group)lavaFinaleFx.group.visible=false;return;}
+  ensureLavaFinaleFx();const group=lavaFinaleFx.group;
+  group.visible=!!anakin.root.visible;
+  const elapsed=Math.max(0,now-game.lavaBurnAt),intensity=smooth(clamp(elapsed/3200,0,1));
+  // The pivot follows the victim's actual moving torso, including ragdoll.
+  const anchor=worldPoint(anakin.markers.pelvis,new THREE.Vector3());
+  group.position.copy(anchor);group.position.y=Math.max(.05,anchor.y-.05);
+  for(let i=0;i<lavaFinaleFx.sprites.length;i++){
+    const spr=lavaFinaleFx.sprites[i],phase=i*2.399963+now*.0018*(i%2?1:-1),pulse=.86+.14*Math.sin(now*.009+i*1.8),rise=Math.sin(now*.004+i*2.2)*.12;
+    spr.position.set(Math.cos(phase)*(.16+.24*(i%3)/2),-.24+(i%3)*.08+rise,Math.sin(phase)*(.14+.24*(i%3)/2));
+    spr.scale.set((.34+(i%3)*.13)*pulse,(.65+(i%4)*.20)*pulse*(.4+.6*intensity),1);
+    spr.material.opacity=(.48+.14*Math.sin(now*.012+i))*intensity;
+  }
+}
+function broadcastLavaFinaleCut(part,point){
+  if(multiplayerActive())netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'lava_finale_cut',part,point:[point.x,point.y,point.z]}});
+}
+function remoteLavaFinaleCut(part,coords){
+  if(!['leftArm','leftLeg','rightLeg'].includes(part))return;
+  const limb=anakin[part];if(!limb)return;
+  const point=Array.isArray(coords)&&coords.length===3&&coords.every(Number.isFinite)?new THREE.Vector3(...coords):worldPoint(anakin.markers[part],new THREE.Vector3());
+  // A snapshot may already have hidden this limb. Clone it visibly without
+  // changing authoritative damage state or duplicating any combat damage.
+  const old=limb.visible;limb.visible=true;cloneDetached(limb,point);limb.visible=old;
+  sparkBurst(point,0xffd4aa,15,.65);sfx('clash',.7);
+}
+function lavaFinaleCut(part){
+  const f=anakin;if(!f.state.limbs[part])return;
+  const point=worldPoint(f.markers[part],new THREE.Vector3());
+  broadcastLavaFinaleCut(part,point);severLimb(f,part,point);
+  sparkBurst(point,0xffe8bf,20,.75);sfx('clash',.9);
+}
+function beginMustafarBankExecution(){
+  game.cineVariant='THE HIGH GROUND — MUSTAFAR FINALE';
+  // This is the pre-armour Mustafar encounter: if Anakin had entered the
+  // playable Vader form, use his original character rig for the finale.
+  // The appearance change is replicated through the existing fighter state.
+  game.vader=false;game.playerAscended=false;
+  anakin.vader.visible=false;anakin.hair.visible=true;
+  anakin.torso.material=anakin.robe;anakin.skirt.material=anakin.robe2;
+  setBladeColor(anakin.saber,0x42bfff);
+  document.body.classList.remove('vader-mode','player-ascendant');
+  game.lavaFinaleActive=true;game.lavaBurnAt=0;
+  beginFinisherPacing(1);
+  forceEndRagdoll(anakin);forceEndRagdoll(obiwan);
+  resetExecutionPose(anakin);resetExecutionPose(obiwan);
+  const radial=anakin.root.position.clone().add(obiwan.root.position).multiplyScalar(.5).setY(0);
+  if(radial.lengthSq()<.05)radial.set(.85,0,.53);radial.normalize();
+  const sideways=new THREE.Vector3(radial.z,0,-radial.x);
+  const edge=Math.min(ARENA_RADIUS-.55,5.52);
+  const at=(r,side=0,y=0)=>new THREE.Vector3(radial.x*r+sideways.x*side,y,radial.z*r+sideways.z*side);
+  const obiStaging=at(edge-1.10,.24),anakinStaging=at(edge-3.62,-.16);
+  const launch=at(edge-1.28,.08,.0),cutMid=at(edge-.75,.08,1.02),landing=at(edge-.25,.05,0);
+  const view=(r,side,height)=>at(r,side,height);
+  const focus=at(edge-1.95,0,1.35);
+  cineCut(view(edge-2.65,5.2,3.0),focus);
+  cinematicCue('THE HIGH GROUND','', '#f6c795',1500);
+  // First crane shot: establish the lava bank and both fighters, then settle
+  // into a profile that shows the jump rather than hiding it behind the camera.
+  anime({targets:obiwan.root.position,x:obiStaging.x,z:obiStaging.z,y:.18,duration:680,easing:'easeInOutQuart'});
+  anime({targets:anakin.root.position,x:anakinStaging.x,z:anakinStaging.z,y:0,duration:680,easing:'easeInOutQuart'});
+  later(()=>{
+    faceTarget(anakin,obiwan,1);faceTarget(obiwan,anakin,1);
+    cineShot(view(edge-2.7,-4.8,2.18),at(edge-2.35,0,1.30),550);
+    anime({targets:obiwan.leftArm.rotation,x:-.15,z:-.14,duration:450,easing:'easeOutCubic'});
+    animateExecutionWeapon(obiwan,[{x:-.34,z:.16,duration:210},{x:-.98,z:.20,duration:410}],620);
+  },700);
+  later(()=>{
+    const a=worldPoint(anakin.markers.head,new THREE.Vector3()),b=worldPoint(obiwan.markers.head,new THREE.Vector3());
+    cineShot(a.clone().lerp(b,.50).addScaledVector(sideways,3.6).add(new THREE.Vector3(0,.25,0)),a.clone().lerp(b,.5),470);
+    anime({targets:anakin.torsoRig.rotation,x:-.35,duration:430,easing:'easeInQuart'});
+    anime({targets:anakin.leftLeg.rotation,x:-.72,duration:400});anime({targets:anakin.rightLeg.rotation,x:.38,duration:400});
+  },1530);
+  // Anakin commits to a long vault over Obi-Wan's guard. The parabolic height
+  // is explicit instead of relying on inconsistent physics/CPU leap state.
+  later(()=>{
+    const p=anakin.root.position;
+    cineShot(view(edge-2.28,-4.65,2.5),at(edge-1.48,0,1.70),690);
+    anime({targets:p,keyframes:[
+      {x:launch.x,z:launch.z,y:.54,duration:310,easing:'easeOutQuad'},
+      {x:cutMid.x,z:cutMid.z,y:1.94,duration:470,easing:'easeOutSine'},
+      {x:landing.x,z:landing.z,y:1.70,duration:1040,easing:'easeInOutSine'},
+      {x:landing.x,z:landing.z,y:.42,duration:1050,easing:'easeInSine'}
+    ]});
+    anime({targets:anakin.body.rotation,keyframes:[{x:-.32,z:.04,duration:300},{x:-.56,z:.16,duration:580},{x:.18,z:.44,duration:380}]});
+    anime({targets:anakin.leftArm.rotation,x:-1.03,z:-.30,duration:520});
+    anime({targets:anakin.rightArm.rotation,x:-1.27,z:.22,duration:520});
+    anime({targets:anakin.leftLeg.rotation,x:-.70,duration:420});
+    anime({targets:anakin.rightLeg.rotation,x:.46,duration:420});
+    sfx('force',1.05);
+  },2200);
+  // Three deliberately separated cuts during the jump. Once a limb has been
+  // removed it is NEVER duplicated by subsequent beats or snapshots.
+  later(()=>{
+    cineShot(view(edge-1.85,3.85,2.95),at(edge-.95,0,1.95),350);
+    animateExecutionWeapon(obiwan,[{x:-1.28,z:.72,duration:240},{x:.38,z:-.94,duration:470}],710);
+    anime({targets:obiwan.torsoRig.rotation,keyframes:[{y:-.30,duration:250},{y:.34,duration:430},{y:0,duration:280}],easing:'easeInOutQuart'});
+  },2820);
+  later(()=>{lavaFinaleCut('leftArm');game.cameraShake=Math.max(game.cameraShake,.16);},3390);
+  later(()=>{
+    animateExecutionWeapon(obiwan,[{x:-.82,z:-.82,duration:170},{x:.47,z:.88,duration:430}],600);
+    cineShot(view(edge-1.0,-3.75,2.05),at(edge-.62,0,1.35),460);
+  },3530);
+  later(()=>lavaFinaleCut('rightLeg'),3970);
+  later(()=>{animateExecutionWeapon(obiwan,[{x:-.92,z:.48,duration:180},{x:.55,z:-.73,duration:360}],540);},4130);
+  later(()=>lavaFinaleCut('leftLeg'),4530);
+  // Hold on the end of the fall. Begin a single permanent execution ragdoll,
+  // rather than flipping between authored and simulated heights repeatedly.
+  later(()=>{
+    anime.remove(anakin.root.position);anime.remove(anakin.body.rotation);
+    anakin.root.position.copy(landing);anakin.root.position.y=.04;
+    anakin.body.rotation.set(0,0,0);
+    beginRagdoll(anakin,new THREE.Vector3(radial.x*.85,.50,radial.z*.85),{recoverDelay:99999,shake:.19,downY:-.71,allowExecution:true,strictLine:true,lineDir:radial,backFall:true});
+    cineShot(view(edge-1.2,4.45,3.15),at(edge-.50,0,.85),920);
+  },5190);
+  later(()=>{
+    cineShot(view(edge-.70,-3.9,1.42),at(edge-.25,0,.70),740);
+    cinematicCue('ASHES OF MUSTAFAR','', '#ff8f49',1450);
+  },6670);
+  // Sustained ignition builds over three seconds, not one burst. The host's
+  // ignition age is included in snapshots, so a P2 reconnect sees the fire.
+  later(()=>{
+    game.lavaBurnAt=performance.now();
+    ensureLavaFinaleFx();
+    const p=worldPoint(anakin.markers.pelvis,new THREE.Vector3());
+    sparkBurst(p,0xff952b,18,.65);
+    sfx('force',.48);
+  },7090);
+  later(()=>{
+    cineShot(view(edge-2.6,5.45,4.0),at(edge-.90,0,.83),1150);
+    anime({targets:obiwan.head.rotation,x:.20,y:-.08,duration:1150,easing:'easeInOutSine'});
+    anime({targets:obiwan.torsoRig.rotation,y:-.17,duration:900,easing:'easeInOutSine'});
+  },8790);
+  later(()=>{
+    // Obi-Wan disengages and leaves the bank in a held wide shot.
+    const away=at(edge-2.65,.75,.02);
+    anime({targets:obiwan.root.position,x:away.x,z:away.z,y:0,duration:1800,easing:'easeInOutSine'});
+    cineShot(view(edge-1.70,-5.15,3.25),at(edge-1.20,0,.92),1680);
+  },10450);
+  later(()=>showEnd(false),13250);
+}
+
 function beginObiWanExecution(){
   game.cineVariant='OBI-WAN — MASTER EXECUTION';
   toast('MASTER EXECUTION','#c8ecff','SORESU COUNTER');
@@ -4711,7 +4882,7 @@ function beginEnemyExecution(){
   if(game.execution)return;stopManualSaber(true);cancelForceLeap(true);game.execution=true;game.over=true;clearTimers();document.body.classList.add('execution');ui.roundLabel.textContent='EXECUTION';
   game.guard=game.enemyGuard=false;game.playerMove=game.enemyMove=null;game.assaultActive=false;game.freezeUntil=0;
   beginFinisherPacing(1.35);cancelAnimations(anakin);cancelAnimations(obiwan);resetExecutionPose(anakin);resetExecutionPose(obiwan);faceTarget(anakin,obiwan,1);faceTarget(obiwan,anakin,1);beginCinematicCameraLock(obiwan,anakin);
-  if(game.enemySith)beginSithExecution();else beginObiWanExecution();
+  if(game.enemySith)beginSithExecution();else if(anakin.cfg?.name==='Anakin'&&obiwan.cfg?.name==='Obi-Wan')beginMustafarBankExecution();else beginObiWanExecution();
 }
 function finishDuel(win){if(game.over)return;if(win)beginExecution();else beginEnemyExecution();}
 
@@ -4791,7 +4962,7 @@ function updateHUD(now=performance.now()){
 function resetFighterVisual(f,player=false){f._lavaDeath=false;forceEndRagdoll(f);resetDamage(f);cancelAnimations(f);if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=1;f.physics.mass=f.physics.baseMass;}if(f.tabs){Object.assign(f.tabs,{tiltX:0,tiltZ:0,velX:0,velZ:0,kickX:0,kickZ:0,impact:0,limbKick:0});f.tabs.jointOffsets?.clear?.();}f.root.rotation.set(0,0,0);f.root.position.y=0;f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);f.torsoRig.rotation.set(0,0,0);f.leftArm.rotation.set(0,0,0);f.rightArm.rotation.set(0,0,0);f.leftForearm.rotation.set(0,0,0);f.rightForearm.rotation.set(0,0,0);f.leftLeg.rotation.set(0,0,0);f.rightLeg.rotation.set(0,0,0);f.vader.visible=false;f.sith.visible=false;f.hair.visible=true;f.torso.material=f.robe;f.skirt.material=f.robe2;setBladeColor(f.saber,f.cfg?.hairStyle==='anakin'?0x42bfff:0x68c8ff);}
 function resetDuel(){
   net.reconnectPaused=false;
-  setPlanetDestroyed(false);clearTimers();clearSaberReaperFlights();game.reaperCast=null;clearOrbitalBeamFX();for(const blade of [...activeAscendantProjectiles])removeAscendantObject(blade);endFinisherPacing();endCinematicCameraLock();for(const craft of game.cinematicCrafts||[])removeAscendantObject(craft);game.cinematicCrafts=[];game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
+  clearLavaFinaleFx();setPlanetDestroyed(false);clearTimers();clearSaberReaperFlights();game.reaperCast=null;clearOrbitalBeamFX();for(const blade of [...activeAscendantProjectiles])removeAscendantObject(blade);endFinisherPacing();endCinematicCameraLock();for(const craft of game.cinematicCrafts||[])removeAscendantObject(craft);game.cinematicCrafts=[];game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
   ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}document.body.classList.remove('vader-mode','enemy-sith','player-ascendant','enemy-ascendant','local-ascendant','opponent-ascendant','execution','manual-swing','manual-guard');applyLanFighterAppearances();resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,ascensionCinematic:false,vader:false,enemySith:false,playerAscended:false,enemyAscended:false,playerAscendUsed:false,enemyAscendUsed:false,playerAscendUntil:0,enemyAscendUntil:0,playerAscendCooldownUntil:0,enemyAscendCooldownUntil:0,playerTransformAt:0,enemyTransformAt:0,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,playerHealthBars:3,enemyHealthBars:3,playerHealthGatePending:false,enemyHealthGatePending:false,playerHealthGateUntil:0,enemyHealthGateUntil:0,playerHealthSwitches:0,enemyHealthSwitches:0,stamina:100,enemyStamina:100,force:100,enemyForce:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerComboUntil:0,enemyComboUntil:0,playerComboKind:null,enemyComboKind:null,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,specialCounter:null,enemySpecialCooldown:0,cineVariant:'',forceLeapActive:false,forceLeapEnds:0,forceLeapBackward:false,enemyForceLeapUntil:0,leapCameraHold:null,parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0,enemyGuardBrokenUntil:0,playerGuardBrokenUntil:0,enemyChokeUntil:0,enemyChokeRecoveryUntil:0,playerExhaustUntil:0,enemyExhaustUntil:0,playerStaminaRegenDelayUntil:0,enemyStaminaRegenDelayUntil:0,localStaminaWarnUntil:0,padMoveX:0,padMoveY:0});game.cooldowns={q:0,e:0,x:0};Object.assign(game.manualSaber,{active:false,pointerId:null,prevX:game.mouseX,prevY:game.mouseY,controlX:game.mouseX*.68,controlY:game.mouseY*.68,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});Object.assign(game.enemyManualSaber,{active:false,prevX:net.remote.mx||0,prevY:net.remote.my||0,controlX:0,controlY:0,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});
   game.assaultToken=0;if(net.mode==='single'){game.soloAiNextAction=performance.now()+900;game.soloAiNextTransform=0;net.remoteCooldowns={q:0,e:0,f:0,dodge:0,parry:0};net.remote.keys.clear();net.local.keys.clear();net.remote.lmb=false;net.remote.rmb=false;net.local.lmb=false;net.local.rmb=false;}game.cameraRecoverUntil=0;game.cineTarget.set(0,1.25,0);anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,game.playerBasePrev,game.playerTipPrev);saberSegment(obiwan,game.enemyBasePrev,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';if(ui.playerTag)ui.playerTag.textContent='CHOSEN ONE';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap · S+E Backleap';ui.xName.textContent='Djem So Assault · Counterable';ui.vName.textContent='Become Vader';ui.moveName.textContent='ACTIVE RAGDOLL';ui.roundLabel.textContent='PHYSICS TEST';updateHUD();
 }
@@ -5263,7 +5434,7 @@ function updateGame(dt,now){if(!game.active||game.paused)return;
       if(!net.local.lmb&&!guarding)updateIdleRig(obiwan,now,true);
       if(obiwan.state.saberHand!=='force')p2VisualBladePose(dt,now);else syncSaberVisual(obiwan);
     }
-    updateFX(dt);if(!net.cinematic)updateCamera(dt,now);else updateCameraOcclusion(dt);updateGuardUI(now);if(now-net.lastHudUpdate>=33){net.lastHudUpdate=now;updateHUD(now);}return;
+    updateDebris(dt);updateFX(dt);if(!net.cinematic)updateCamera(dt,now);else updateCameraOcclusion(dt);updateGuardUI(now);if(now-net.lastHudUpdate>=33){net.lastHudUpdate=now;updateHUD(now);}return;
   }
   updateRemotePlayerControl(dt,now);
   // Holding guard through an incoming X counts as a block during setup stun.
@@ -5293,6 +5464,7 @@ function frame(now){
     const updateBegin=performance.now();
     updateFrameBudget(now);updateRenderPerformance(now);tickPerformanceBeamFX(now);tickSaberReaperFlights(now);updateAtmosphere(dt,now);updateAscendantAura(anakin,!!game.playerAscended,now,dt,0xff1634);updateAscendantAura(obiwan,!!game.enemyAscended,now,dt,0xff1745);
     if(game.active)updateGame(dt,now);else{updateFX(dt);updateCamera(dt,now);}
+    updateLavaFinaleFx(now);
     updateTrails();
     refreshShadowAtlas(now);
     const renderBegin=performance.now();
