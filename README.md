@@ -1,3 +1,20 @@
+# Duel of Mustafar Elite v1.85 — Complete Decapitation & Normal X Range (Port 5500)
+
+## Fixes in v1.85
+
+- **Saber Reaper's committed finisher** now detaches the complete head rig: skull, facial features, hair, and form-specific Vader helmet or Darth Kenobi hood/eyes. Previously only the skull mesh was hidden, leaving the original face and hair attached. A single detached head model falls; its mesh is hidden from the defeated fighter for the rest of the execution.
+- **Multiplayer visual state:** head visibility is included in the host snapshot, while the finisher's remote effect spawns its one detached head exactly once even if packets arrive in a different order. Reset restores the head and the detached-effect guard.
+- **Anakin and Vader normal X special (Djem So Assault / Vader Onslaught)** now requires a horizontal starting distance of **3.45 world units or less**. From farther away the move does not start, consume Force or begin its 11-second cooldown. Ascendant X specials are unchanged.
+- Head motion now rotates the entire facial/head rig rather than only the skull shell, keeping the facial features and hair together.
+
+The v1.84 quality options, rendering performance safeguards, LAN packet handling and **port 5500** remain unchanged.
+
+## Tests
+
+Run `npm test` to execute the existing regression suite and `tests/smoke-v185.cjs` for the new rig, replicated head visibility, remote effect, idempotent head removal and X-distance protection.
+
+**Scope of testing:** code-level checks and a local server/WebSocket smoke test; actual full GPU-rendered cinematics on two PCs have not been tested in this environment.
+
 # Duel of Mustafar Elite v1.84 — Host FPS Safeguards (port 5500)
 
 **Why this release exists:** A drop from ~180 to 20–35 FPS was reported on the powerful host PC. The port-5500 and port-8080 v1.83 ZIPs have **byte-identical** `public/main.js`, `public/style.css` and `public/index.html`, so the port edit did not change the rendering code. The source did, however, reveal that the adaptive FPS governor was restricted to Player 2 and spectators and never helped the host or offline single-player.

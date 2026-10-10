@@ -399,6 +399,11 @@ function makeFighter(cfg){
   for(const sx of [-1,1])body.add(rbox(.18,.22,.11,.035,leather,[sx*.36,.95,.34],[0,sx*.18,0]));
   const neck=taperedLimb(.13,.15,.20,skin,[0,1.91,0],[0,0,0],18);body.add(neck);
   const neckBase=ellipsoid(.23,.10,.19,robe,[0,1.83,-.01],20);body.add(neckBase);
+  // The face, hair and skull must detach together in execution animations.
+  // Keep all their original body-local positions when moving to the head pivot.
+  const headRig=new THREE.Group();headRig.position.y=2.17;body.add(headRig);
+  const naturalHead=new THREE.Group();headRig.add(naturalHead);
+  const headMeshStart=body.children.length;
   const head=sphere(.285,skin,[0,2.17,0],32);head.scale.set(cfg.beard?.94:(anakinStyle?.88:1),cfg.beard?1.015:(anakinStyle?1.015:.97),cfg.beard?.89:(anakinStyle?.86:.91));body.add(head);
   const cranium=ellipsoid(cfg.beard?.245:(anakinStyle?.242:.255),cfg.beard?.232:(anakinStyle?.235:.225),cfg.beard?.238:(anakinStyle?.228:.245),skin,[0,anakinStyle?2.275:2.27,-.02],28);body.add(cranium);
   const facePlane=ellipsoid(cfg.beard?.202:(anakinStyle?.188:.225),cfg.beard?.218:(anakinStyle?.218:.205),cfg.beard?.153:(anakinStyle?.145:.165),skin,[0,cfg.beard?2.125:(anakinStyle?2.122:2.13),.105],24);body.add(facePlane);
@@ -421,6 +426,12 @@ function makeFighter(cfg){
     body.add(rbox(.48,.28,.18,.08,hairMat,[0,2.23,-.20]));
   }
   makeFaceDetail(body,skin,hairMat,cfg.beard,{style: anakinStyle ? 'anakin' : ''});
+  // All facial details were created at absolute body coordinates. Reparenting
+  // under a head-centred pivot preserves those coordinates and enables one
+  // complete detached model rather than an extra bald skull.
+  for(const part of body.children.slice(headMeshStart)){
+    body.remove(part);naturalHead.add(part);part.position.y-=headRig.position.y;
+  }
 
   const leftLeg=new THREE.Group();leftLeg.position.set(.20,.90,0);body.add(leftLeg);
   leftLeg.add(ellipsoid(.155,.30,.17,robe2,[0,.04,0],20));
@@ -497,8 +508,18 @@ function makeFighter(cfg){
   const sBlack=matStandard(0x09080d,.28,.52),sRed=matStandard(0x310913,.42,.16,{emissive:0x260006,emissiveIntensity:.28});
   const hood=torus(.34,.085,sBlack,[0,2.25,-.02],[Math.PI/2,0,0],16,52);hood.scale.set(1,1.08,.82);sith.add(hood);sith.add(box(.92,1.45,.035,sBlack,[0,1.28,-.29],[.04,0,0]));sith.add(rbox(.18,.50,.08,.03,sRed,[-.34,1.36,.23]));sith.add(rbox(.18,.50,.08,.03,sRed,[.34,1.36,.23]));
   const eyes=new THREE.MeshBasicMaterial({color:0xff5b36,toneMapped:false});sith.add(sphere(.024,eyes,[-.085,2.19,.27],9));sith.add(sphere(.024,eyes,[.085,2.19,.27],9));
+  // Vader's helmet/mask and Kenobi's hood/eyes are head pieces too, but their
+  // cape and torso armour remain on the body after decapitation.
+  const vaderHead=new THREE.Group(),sithHead=new THREE.Group();headRig.add(vaderHead,sithHead);
+  for(const part of vader.children.slice(0,5)){
+    vader.remove(part);vaderHead.add(part);part.position.y-=headRig.position.y;
+  }
+  for(const part of [sith.children[0],...sith.children.slice(-2)]){
+    sith.remove(part);sithHead.add(part);part.position.y-=headRig.position.y;
+  }
+  vaderHead.visible=false;sithHead.visible=false;
 
-  const fighter={root,body,torsoRig,skirtRig,torso,skirt,leftArm,rightArm,leftForearm,rightForearm,leftHand,rightHand,leftLeg,rightLeg,head,hair,saberPivot,hilt,saber,markers,vader,sith,robe,robe2,leather,skin,cfg};
+  const fighter={root,body,torsoRig,skirtRig,torso,skirt,head:headRig,headMesh:head,headRig,naturalHead,vaderHead,sithHead,leftArm,rightArm,leftForearm,rightForearm,leftHand,rightHand,leftLeg,rightLeg,hair,saberPivot,hilt,saber,markers,vader,sith,robe,robe2,leather,skin,cfg};
   fighter.state={hands:{leftHand:true,rightHand:true},limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},saberHand:'right',forceSaberDropped:false,forceSaberEngaged:false,forceSaberReturning:false,attackDisabled:false,guardDisabled:false,limp:0};
   fighter.limbHp={leftArm:28,rightArm:32,leftLeg:34,rightLeg:34};fighter.reactionUntil=0;fighter.specialDefenseUntil=0;fighter.saberInFlight=false;fighter.forceSaberWakeAt=0;fighter.forceSaberSpecialUntil=0;fighter.forceSaberBlend=0;fighter.forceSaberSpin=0;
   fighter.motion={stride:0,breath:0};
@@ -528,7 +549,7 @@ function syncSaberVisual(f){
 }
 function beginSaberFlight(f){f.saberInFlight=true;syncSaberVisual(f);}
 function endSaberFlight(f){f.saberInFlight=false;syncSaberVisual(f);}
-function updateTrails(){for(const t of trails){
+function updateTrails(){for(const t of trails){syncHeadVisual(t.f);
   const visible=syncSaberVisual(t.f),base=new THREE.Vector3(),tip=new THREE.Vector3();saberSegment(t.f,base,tip);
   if(!visible){for(const h of t.hist){h.base.copy(base);h.tip.copy(tip);}continue;}
   for(let i=t.hist.length-1;i>0;i--){t.hist[i].base.lerp(t.hist[i-1].base,.62);t.hist[i].tip.lerp(t.hist[i-1].tip,.62);}t.hist[0].base.copy(base);t.hist[0].tip.copy(tip);const a=t.geo.attributes.position.array;let k=0;for(const h of t.hist){a[k++]=h.base.x;a[k++]=h.base.y;a[k++]=h.base.z;a[k++]=h.tip.x;a[k++]=h.tip.y;a[k++]=h.tip.z;}t.geo.attributes.position.needsUpdate=true;
@@ -585,7 +606,7 @@ function forceShockwave(pos,color=0x86ddff,power=1){
   sparkBurst(pos.clone().add(new THREE.Vector3(0,.2,0)),color,Math.round(16*power),.42*power);flashLight(pos.clone().add(new THREE.Vector3(0,.7,0)),color,12*power);game.cameraShake=Math.max(game.cameraShake,.16*power);
 }
 function updateFX(dt){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.life-=dt;if(f.type==='sparkPoints'){const attr=f.mesh.geometry.attributes.position,a=attr.array,v=f.velocities;for(let j=0;j<a.length;j+=3){v[j+1]-=5.6*dt;a[j]+=v[j]*dt;a[j+1]+=v[j+1]*dt;a[j+2]+=v[j+2]*dt;}attr.needsUpdate=true;f.mesh.material.opacity=Math.max(0,f.life/f.max);}else if(f.type==='spark'||f.type==='blood'){f.vel.y-=5.6*dt;f.mesh.position.addScaledVector(f.vel,dt);f.mesh.material.opacity=Math.max(0,f.life/f.max);}else if(f.type==='ring'){const t=1-f.life/f.max;f.mesh.scale.setScalar(.2+t*7);f.mesh.material.opacity=(1-t)*.65;}else if(f.type==='light'){f.mesh.intensity*=.55;}if(f.life<=0){f.mesh.parent?.remove(f.mesh);if(!f.sharedGeometry)f.mesh.geometry?.dispose?.();if(f.mesh.material&&!Array.isArray(f.mesh.material))f.mesh.material.dispose?.();FX.splice(i,1);}}}
-function cloneDetached(group,point){group.updateWorldMatrix(true,false);const c=group.clone(true);c.position.copy(group.getWorldPosition(new THREE.Vector3()));c.quaternion.copy(group.getWorldQuaternion(new THREE.Quaternion()));scene.add(c);DEBRIS.push({mesh:c,vel:new THREE.Vector3((Math.random()-.5)*2.5,1.7+Math.random()*1.6,(Math.random()-.5)*2.5),spin:new THREE.Vector3(Math.random()*4,Math.random()*5,Math.random()*4),radius:.14});bloodBurst(point,20,1.15);}
+function cloneDetached(group,point){group.updateWorldMatrix(true,false);const c=group.clone(true);c.position.copy(group.getWorldPosition(new THREE.Vector3()));c.quaternion.copy(group.getWorldQuaternion(new THREE.Quaternion()));c.scale.copy(group.getWorldScale(new THREE.Vector3()));scene.add(c);DEBRIS.push({mesh:c,vel:new THREE.Vector3((Math.random()-.5)*2.5,1.7+Math.random()*1.6,(Math.random()-.5)*2.5),spin:new THREE.Vector3(Math.random()*4,Math.random()*5,Math.random()*4),radius:.14});bloodBurst(point,20,1.15);}
 function updateDebris(dt){for(const d of DEBRIS){d.vel.y-=5.2*dt;d.mesh.position.addScaledVector(d.vel,dt);d.mesh.rotation.x+=d.spin.x*dt;d.mesh.rotation.y+=d.spin.y*dt;d.mesh.rotation.z+=d.spin.z*dt;if(d.mesh.position.y<d.radius){d.mesh.position.y=d.radius;d.vel.y=Math.abs(d.vel.y)*.20;d.vel.x*=.86;d.vel.z*=.86;d.spin.multiplyScalar(.92);}d.vel.multiplyScalar(Math.pow(.988,dt*60));}}
 
 function ensureRagdollPivot(f){
@@ -958,7 +979,7 @@ function severLimb(f,part,point){
 }
 function applyZoneDamage(f,part,amount,point){if(part==='leftHand'||part==='rightHand'){severHand(f,part,point);return;}if(['leftArm','rightArm','leftLeg','rightLeg'].includes(part)){f.limbHp[part]-=amount;if(part.includes('Leg'))f.state.limp=Math.max(f.state.limp,4);bloodBurst(point,10,.8);if(f.limbHp[part]<=0)severLimb(f,part,point);}else if(part==='head')bloodBurst(point,8,.65);}
 
-function resetDamage(f){f.saberInFlight=false;f.reactionUntil=0;f.specialDefenseUntil=0;f.state={hands:{leftHand:true,rightHand:true},limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},saberHand:'right',forceSaberDropped:false,forceSaberEngaged:false,forceSaberReturning:false,attackDisabled:false,guardDisabled:false,limp:0};f.limbHp={leftArm:28,rightArm:32,leftLeg:34,rightLeg:34};f.head.visible=true;f.root.visible=true;f.leftArm.visible=f.rightArm.visible=f.leftForearm.visible=f.rightForearm.visible=f.leftHand.visible=f.rightHand.visible=f.leftLeg.visible=f.rightLeg.visible=true;if(f.saberPivot.parent!==f.rightForearm){f.saberPivot.parent?.remove(f.saberPivot);f.rightForearm.add(f.saberPivot);}f.saberPivot.position.set(0,-.39,.055);f.saberPivot.rotation.set(.08,0,-.35);f.saberPivot.visible=true;f.forceSaberWakeAt=0;f.forceSaberSpecialUntil=0;f.forceSaberBlend=0;f.forceSaberSpin=0;f.forceSaberQuatScratch=null;syncSaberVisual(f);}
+function resetDamage(f){f._headDetachedEffect=false;if(f.headRig)f.headRig.visible=true;f.saberInFlight=false;f.reactionUntil=0;f.specialDefenseUntil=0;f.state={hands:{leftHand:true,rightHand:true},limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true},saberHand:'right',forceSaberDropped:false,forceSaberEngaged:false,forceSaberReturning:false,attackDisabled:false,guardDisabled:false,limp:0};f.limbHp={leftArm:28,rightArm:32,leftLeg:34,rightLeg:34};f.head.visible=true;f.root.visible=true;f.leftArm.visible=f.rightArm.visible=f.leftForearm.visible=f.rightForearm.visible=f.leftHand.visible=f.rightHand.visible=f.leftLeg.visible=f.rightLeg.visible=true;if(f.saberPivot.parent!==f.rightForearm){f.saberPivot.parent?.remove(f.saberPivot);f.rightForearm.add(f.saberPivot);}f.saberPivot.position.set(0,-.39,.055);f.saberPivot.rotation.set(.08,0,-.35);f.saberPivot.visible=true;f.forceSaberWakeAt=0;f.forceSaberSpecialUntil=0;f.forceSaberBlend=0;f.forceSaberSpin=0;f.forceSaberQuatScratch=null;syncSaberVisual(f);}
 
 function resolveArena(pos,r=.52){const d=Math.hypot(pos.x,pos.z),max=ARENA_RADIUS-r;if(!arenaOptions.lethalLava&&d>max){pos.x*=max/d;pos.z*=max/d;}for(const c of arenaColliders){const dx=pos.x-c.x,dz=pos.z-c.z,dist=Math.hypot(dx,dz),need=r+c.r;if(dist<need&&dist>.0001){const k=(need-dist)/dist;pos.x+=dx*k;pos.z+=dz*k;}}}
 function tabsTorque(f,dir,power=1){
@@ -1354,7 +1375,7 @@ function captureTransform(o){return [o.position.x,o.position.y,o.position.z,o.qu
 function captureFighter(f){
   const n={};for(const k of NET_NODES)n[k]=captureTransform(f[k]);
   const ragActive=!!f.ragdoll.active,ragPivot=(ragActive&&f.ragdoll.pivot)?captureTransform(f.ragdoll.pivot):null;
-  return {n,vel:[f.physics.velocity.x,f.physics.velocity.y,f.physics.velocity.z],vis:{leftArm:f.leftArm.visible,rightArm:f.rightArm.visible,leftHand:f.leftHand.visible,rightHand:f.rightHand.visible,rightLeg:f.rightLeg.visible,leftLeg:f.leftLeg.visible,saber:f.saberPivot.visible,hair:f.hair.visible,vader:f.vader.visible,sith:f.sith.visible},state:{saberHand:f.state.saberHand,forceSaberDropped:!!f.state.forceSaberDropped,forceSaberEngaged:!!f.state.forceSaberEngaged,forceSaberReturning:!!f.state.forceSaberReturning,saberInFlight:!!f.saberInFlight,hands:{...f.state.hands},limbs:{...f.state.limbs}},rag:{active:ragActive,phase:f.ragdoll.phase||'',pivot:ragPivot}};
+  return {n,vel:[f.physics.velocity.x,f.physics.velocity.y,f.physics.velocity.z],vis:{head:f.headRig?.visible??f.head?.visible??true,leftArm:f.leftArm.visible,rightArm:f.rightArm.visible,leftHand:f.leftHand.visible,rightHand:f.rightHand.visible,rightLeg:f.rightLeg.visible,leftLeg:f.leftLeg.visible,saber:f.saberPivot.visible,hair:f.hair.visible,vader:f.vader.visible,sith:f.sith.visible},state:{saberHand:f.state.saberHand,forceSaberDropped:!!f.state.forceSaberDropped,forceSaberEngaged:!!f.state.forceSaberEngaged,forceSaberReturning:!!f.state.forceSaberReturning,saberInFlight:!!f.saberInFlight,hands:{...f.state.hands},limbs:{...f.state.limbs}},rag:{active:ragActive,phase:f.ragdoll.phase||'',pivot:ragPivot}};
 }
 function makeSnapshot(now){
   return {t:now,a:captureFighter(anakin),o:captureFighter(obiwan),cam:{p:[camera.position.x,camera.position.y,camera.position.z],t:[game.cineTarget.x,game.cineTarget.y,game.cineTarget.z],f:camera.fov},g:{lanP1:lanSelection.p1,lanP2:lanSelection.p2,playerHp:game.playerHp,playerMax:game.playerMax,enemyHp:game.enemyHp,enemyMax:game.enemyMax,playerHealthBars:game.playerHealthBars,enemyHealthBars:game.enemyHealthBars,playerHealthGatePending:game.playerHealthGatePending,enemyHealthGatePending:game.enemyHealthGatePending,stamina:game.stamina,enemyStamina:game.enemyStamina,force:game.force,enemyForce:game.enemyForce,dark:game.dark,enemyRage:game.enemyRage,vader:game.vader,enemySith:game.enemySith,guard:game.guard,enemyGuard:game.enemyGuard,over:game.over,execution:game.execution,assaultActive:game.assaultActive,enemyState:ui.enemyState?.textContent||'',q:Math.max(0,game.cooldowns.q-now),e:Math.max(0,game.cooldowns.e-now),x:Math.max(0,game.cooldowns.x-now),f:Math.max(0,game.guardBreakCooldown-now),rq:Math.max(0,net.remoteCooldowns.q-now),re:Math.max(0,net.remoteCooldowns.e-now),rx:Math.max(0,game.enemySpecialCooldown-now),rf:Math.max(0,net.remoteCooldowns.f-now),rd:Math.max(0,net.remoteCooldowns.dodge-now),rp:Math.max(0,net.remoteCooldowns.parry-now),epr:Math.max(0,game.enemyParryReadyUntil-now),pgb:Math.max(0,game.playerGuardBrokenUntil-now),egb:Math.max(0,game.enemyGuardBrokenUntil-now),pst:Math.max(0,game.playerStaggerUntil-now),est:Math.max(0,game.enemyStaggerUntil-now),pex:Math.max(0,game.playerExhaustUntil-now),eex:Math.max(0,game.enemyExhaustUntil-now),ebusy:Math.max(0,game.enemyBusyUntil-now),arenaExpanded:arenaOptions.expanded,lethalLava:arenaOptions.lethalLava,ascensionCinematic:game.ascensionCinematic,playerAscended:game.playerAscended,enemyAscended:game.enemyAscended,playerAscendUsed:game.playerAscendUsed,enemyAscendUsed:game.enemyAscendUsed,paRem:Math.max(0,game.playerAscendUntil-now),eaRem:Math.max(0,game.enemyAscendUntil-now),pAcRem:Math.max(0,game.playerAscendCooldownUntil-now),eAcRem:Math.max(0,game.enemyAscendCooldownUntil-now),eLeapRem:Math.max(0,game.enemyForceLeapUntil-now),pDefRem:Math.max(0,(anakin.specialDefenseUntil||0)-now),eDefRem:Math.max(0,(obiwan.specialDefenseUntil||0)-now),pTransformAge:Math.max(0,now-game.playerTransformAt),eTransformAge:Math.max(0,now-game.enemyTransformAt)}};
@@ -1404,6 +1425,7 @@ function applyFighterSnapshot(f,a,b=null,k=1,opts=null){
   // Saber parent/mode was reconciled before local transforms.
   if(typeof late.state?.saberInFlight==='boolean')f.saberInFlight=late.state.saberInFlight;
   const v=late.vis||{};for(const key of ['leftArm','rightArm','leftHand','rightHand','leftLeg','rightLeg'])if(typeof v[key]==='boolean')f[key].visible=v[key];
+  if(typeof v.head==='boolean'){if(f.headRig)f.headRig.visible=v.head&&!f._headDetachedEffect;else if(f.head)f.head.visible=v.head&&!f._headDetachedEffect;}
   if(typeof v.saber==='boolean')f.saberPivot.visible=v.saber&&!f.saberInFlight;if(typeof v.hair==='boolean')f.hair.visible=v.hair;if(typeof v.vader==='boolean')f.vader.visible=v.vader;if(typeof v.sith==='boolean')f.sith.visible=v.sith;
   f.ragdoll.active=ragActive;f.ragdoll.phase=late.rag?.phase||'';
 }
@@ -2825,9 +2847,13 @@ function assaultHit(index,amount,part='chest'){
   anime({targets:obiwan.torsoRig.rotation,keyframes:[{x:.18+index*.025,y:sign*.22,z:sign*.15,duration:75},{x:-.06,y:-sign*.08,z:-sign*.05,duration:95},{x:0,y:0,z:0,duration:130}],easing:'easeOutQuad'});
   anime({targets:obiwan.body.position,keyframes:[{y:-.06,duration:70},{y:0,duration:160}],easing:'easeOutQuad'});
 }
+// Standard X specials are close-range combos, NOT arena-wide homing attacks.
+const STANDARD_X_MAX_DISTANCE=3.45;
 function djemSoAssault(){
   if(game.playerAscended){usePlayerAscendantAbility('x');return;}
   const now=performance.now();if(!game.active||game.paused||game.over||game.execution||game.assaultActive||anakin.ragdoll.active||obiwan.ragdoll.active||playerActionLockedByLeap()||now<game.cooldowns.x)return;
+  const xDx=anakin.root.position.x-obiwan.root.position.x,xDz=anakin.root.position.z-obiwan.root.position.z;
+  if(Math.hypot(xDx,xDz)>STANDARD_X_MAX_DISTANCE){toast('OUT OF RANGE','#a9dfff');return;}
   if(game.force<38){toast('LOW FORCE','#9edcff');return;}
   stopManualSaber(false);game.force-=38;game.cooldowns.x=now+X_SPECIAL_COOLDOWN_MS;primeForceSaberSpecial(anakin,now,2050);game.assaultActive=true;const assaultToken=++game.assaultToken;game.assaultOwner='player';game.assaultUntil=now+2050;game.assaultTarget=obiwan;game.guard=false;game.enemyGuard=false;game.queuedDir=null;game.playerMove=null;game.enemyMove=null;game.playerActiveStart=game.playerActiveEnd=game.enemyActiveStart=game.enemyActiveEnd=0;game.enemyBusyUntil=now+1980;game.enemyStaggerUntil=now+1980;game.playerInvuln=now+1980;obiwan.reactionUntil=now+1950;
   cancelAnimations(anakin);cancelAnimations(obiwan);faceTarget(anakin,obiwan,1);faceTarget(obiwan,anakin,1);beginCinematicCameraLock(anakin,obiwan);
@@ -2890,7 +2916,7 @@ function playRemoteAscendantSpecialFx(move,isEnemy,lethal=false,projectileInfo=n
       launchSaberReaperFlight(source,target,{remote:true,info:projectileInfo});
     }else{
       // The committed final-health-bar execution retains its fatality animation.
-      const proj=makeAscendantSaberProjectile(color);proj.position.copy(start);beginSaberFlight(source);anime({targets:proj.position,x:head.x,y:head.y,z:head.z,duration:480,easing:'easeInQuad',update:()=>{proj.rotation.x+=.24;proj.rotation.y+=.31;}});later(()=>{sparkBurst(lethal?head:chest,color,lethal?65:38,1.4);flashLight(lethal?head:chest,color,24);if(lethal){cloneDetached(target.head,head);target.head.visible=false;}},460);later(()=>{endSaberFlight(source);removeAscendantObject(proj);},1120);
+      const proj=makeAscendantSaberProjectile(color);proj.position.copy(start);beginSaberFlight(source);anime({targets:proj.position,x:head.x,y:head.y,z:head.z,duration:480,easing:'easeInQuad',update:()=>{proj.rotation.x+=.24;proj.rotation.y+=.31;}});later(()=>{sparkBurst(lethal?head:chest,color,lethal?65:38,1.4);flashLight(lethal?head:chest,color,24);if(lethal)detachCompleteHead(target,head);},460);later(()=>{endSaberFlight(source);removeAscendantObject(proj);},1120);
     }
   }else if(move==='cataclysm'){
     for(let i=0;i<7;i++)later(()=>forceRing(chest.clone(),color),i*100);later(()=>ascendantForceDetonation(chest,color,lethal?2.7:1.7),780);
@@ -3231,8 +3257,26 @@ function beginAscendantFatality(isEnemy,kicker,sub){
   game.guard=game.enemyGuard=false;game.playerMove=game.enemyMove=null;if(isEnemy)game.playerHp=0;else game.enemyHp=0;beginFinisherPacing(1.65);cancelAnimations(source);cancelAnimations(target);faceTarget(source,target,1);faceTarget(target,source,1);beginCinematicCameraLock(source,target);toast(kicker,isEnemy?'#ff5179':'#ff4b55',sub||'ASCENDANT FATALITY');cinematicCue(kicker,'FINAL HEALTH BAR · FINISHER',isEnemy?'#ff6f95':'#ff735f',760);return{source,target};
 }
 function finishAscendantFatality(isEnemy,delay=2100){later(()=>showEnd(!isEnemy),delay);}
+function syncHeadVisual(f){
+  // These head-only costume parts are no longer children of the cape groups.
+  f.vaderHead.visible=f.vader.visible;
+  f.sithHead.visible=f.sith.visible;
+}
+function detachCompleteHead(target,headPt){
+  // Idempotent when a LAN execution event and snapshots arrive in either order.
+  if(target._headDetachedEffect)return false;
+  target._headDetachedEffect=true;
+  syncHeadVisual(target);
+  // A visibility snapshot can precede the cosmetic projectile event on P2.
+  // Temporarily restore only for cloning the detached model, never on screen.
+  target.headRig.visible=true;
+  cloneDetached(target.headRig,headPt);
+  target.headRig.visible=false;
+  target.head.visible=false;
+  return true;
+}
 function ascendantDecapitate(target,dir,color=0xff3045){
-  const headPt=worldPoint(target.markers.head,new THREE.Vector3());sparkBurst(headPt,color,72,1.8);bloodBurst(headPt,26,1.35);flashLight(headPt,color,38);cloneDetached(target.head,headPt);target.head.visible=false;hitStop(135,.36);sfx('clash',1.55);if(dir){target.root.position.addScaledVector(dir,.10);}
+  const headPt=worldPoint(target.markers.head,new THREE.Vector3());sparkBurst(headPt,color,72,1.8);bloodBurst(headPt,26,1.35);flashLight(headPt,color,38);detachCompleteHead(target,headPt);hitStop(135,.36);sfx('clash',1.55);if(dir){target.root.position.addScaledVector(dir,.10);}
 }
 function ascendantForceDetonation(point,color=0xff2648,power=2.2){
   if(power>=1.55)requestCinematicPerformanceBoost(950*Math.max(1,Number(game.finisherPace)||1));
