@@ -1,3 +1,18 @@
+# v1.97 — Optional Saber Focus Combat (enabled by default)
+
+**Settings → Saber Focus (Beta)** toggles between the new Focus rules and original Classic combat, with no new control bindings. On first launch, Saber Focus is **ON**. The host can change it in the Settings menu; the choice is remembered in that browser. Select **CLASSIC COMBAT · ON** to return to v1.96's original hit damage, dodges and defences. Changing modes resets only the new temporary combo/posture/dodge state, not health or arena configuration.
+
+With Saber Focus ON:
+- **Hit-confirm combo:** landing a clean saber hit opens a 420 ms follow-up window that briefly prevents dodging and guarding. A new deliberate close-range forward-facing slash during a 760 ms chain window may receive a small melee-range hit-detection assist; no auto-attack occurs, and a target escaping beyond 1.72 units or moving behind the attacker cannot be struck by the assist. The third strike has no assist and is blockable/parryable again. Both fighters share the rules.
+- **More viable saber chains:** successive freeform strikes have better damage scaling than Classic, while repetition/stamina penalties still discourage spamming; the existing blade contact, damage, knockdown and limb systems are preserved.
+- **Guard posture:** successful defended saber hits and blade clashes build posture to 100. A full meter breaks the guard for a short punish window. Normal blocking reduces health damage more than Classic; perfect parries restore 38 posture. Posture recovers between exchanges, and two unobtrusive bars show each fighter's guard pressure.
+- **Dodge fatigue:** dodging repeatedly within 1.65 seconds costs more stamina and increases the cooldown; dodging occasionally costs the original amount. Unsuccessful low-stamina attempts do not build fatigue.
+- **LAN compatibility:** Player 1 is authoritative and sends the selected rules, posture and combo state to Player 2 and spectators via settings packets and snapshots. Player 2 cannot change the setting during a LAN match. Rematches keep the selected mode.
+
+**Testing:** `npm test` runs the legacy tests and `tests/smoke-v197.cjs` for the default, settings toggle, Classic restoration, hit-confirm range/facing, posture/parry, dodge fatigue and LAN rules. Browser feel, balance and two-machine frame/latency measurements still require hands-on testing.
+
+---
+
 # v1.96 — Massive Arena & Player 2 Performance
 
 - **New size tier** in Settings: Standard (radius 6.15), Expanded (7.35), Massive (10.6). Click Arena Size to cycle all three. These sizes share the same world geometry: no additional rocks, particles, draw calls, or physics calculations in Massive mode. Volcanic floor fissures now scale with the platform.

@@ -983,3 +983,13 @@ body.character-anakin.net-p2 .portrait-hex .portrait-darth-kenobi,
 body.character-obiwan:not(.net-p2) .portrait-hex .portrait-anakin,
 body.character-obiwan:not(.net-p2) .portrait-hex .portrait-vader{display:none!important}
 body.net-p1 .telemetry-panel:after,body.net-p2 .telemetry-panel:after{content:attr(data-fighter-caption)}
+
+/* v1.97: compact, HUD-safe posture meters, shown only in Saber Focus mode. */
+.focus-combat-readout{display:none;position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:16;width:min(340px,40vw);padding:9px 13px 8px;border-radius:11px;border:1px solid rgba(147,191,222,.27);background:rgba(9,14,22,.65);box-shadow:0 4px 20px #0006;color:#e3f3ff;pointer-events:none;backdrop-filter:blur(6px);gap:5px;flex-direction:column;font-family:inherit}
+.saber-focus-active.game-live .focus-combat-readout{display:flex}
+.focus-meter{display:grid;grid-template-columns:103px 1fr;gap:8px;align-items:center;font-size:9px;font-weight:800;letter-spacing:.07em}
+.focus-meter-track{height:5px;border-radius:9px;overflow:hidden;background:rgba(180,211,242,.20)}
+.focus-meter-track i{display:block;width:0%;height:100%;background:linear-gradient(90deg,#73c7f1,#ed9e61);border-radius:9px;transition:width .13s ease-out}
+.focus-meter:nth-child(2) .focus-meter-track i{background:linear-gradient(90deg,#ddc588,#ec7661)}
+#focusStatus{text-align:center;letter-spacing:.05em;font-size:9px;color:#d7eafd}
+@media(max-width:700px){.focus-combat-readout{left:50%;bottom:127px;width:min(260px,64vw);padding:6px 9px}.focus-meter{grid-template-columns:78px 1fr;font-size:8px}#focusStatus{font-size:8px}}
