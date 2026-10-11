@@ -38,15 +38,15 @@ function context(names,extra){const c=vm.createContext({Math,...extra});vm.runIn
   assert(perfGovernor.scale<1);
   console.log('PASS offline/singleplayer adaptive resolution now supported');
 }
-// Preserve Player 2's original behaviour, already measured at 60FPS by user.
+// P2 now reacts sooner to severe frame drops rather than persisting at blurry/slow cinematic frame times.
 {
   const game={active:true,paused:false,quality:'performance'};
   const net={role:'p2',renderFps:22};
   const perfGovernor={scale:1,lowFor:0,highFor:0,lastSample:0};
   const ctx=context(['updateFrameBudget'],{game,net,perfGovernor});
   for(let i=50;i<=6000;i+=50)vm.runInContext(`updateFrameBudget(${i})`,ctx);
-  assert(perfGovernor.scale>.75,`P2 governor unexpectedly aggressive: ${perfGovernor.scale}`);
-  console.log('PASS P2 governor preserves existing v1.76 behaviour');
+  assert(perfGovernor.scale>=.55&&perfGovernor.scale<.75,`P2 should reduce render load under persistent 22FPS, got ${perfGovernor.scale}`);
+  console.log('PASS P2 governor rapidly reduces resolution under sustained low FPS');
 }
 // Shadow atlas still maintains the original map size; slow frames only change refresh cadence.
 {

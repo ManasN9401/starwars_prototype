@@ -1,3 +1,12 @@
+# v1.96 — Massive Arena & Player 2 Performance
+
+- **New size tier** in Settings: Standard (radius 6.15), Expanded (7.35), Massive (10.6). Click Arena Size to cycle all three. These sizes share the same world geometry: no additional rocks, particles, draw calls, or physics calculations in Massive mode. Volcanic floor fissures now scale with the platform.
+- **P2 performance**: cinematic render resolution capped at 1.35x DPR (Performance at 0.95x), expensive SSAO turned off for P2/spectators while retaining bloom, remote-only shadow atlas reduced from 4096² to 2048², remote shadow refresh reduced, and faster adaptive resolution under sustained low FPS. P1 retains its higher graphics settings.
+- **LAN settings**: the host synchronizes all three sizes via event and periodic authoritative snapshots, including reconnections, without altering combat physics/input timing. Older boolean expanded settings remain supported when new size field is missing.
+- **Diagnostics**: append `?role=p2&profile=1` to the Player 2 URL to see FPS, render scale and CPU submission time. Browser GPU performance still requires testing on the actual Player 2 machine.
+
+---
+
 # v1.95 — smoother Mustafar leap and directional Force Push
 
 - Obi-Wan-vs-Anakin Mustafar finisher: a single continuous cubic airborne path with gently accelerating launch, smooth leg tuck/extension and planted landing. The separate four-keyframe stops were removed, keeping at least 1.5 metres of character-centre clearance through the jump. The previous 2.2-second rollover and full-body burn/walk-away remain.

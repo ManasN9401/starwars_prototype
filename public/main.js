@@ -28,6 +28,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.86;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// Host retains full-quality PCF shadows; remote clients receive a smaller atlas.
 // v1.76: keep the full-quality PCF shadows but do not regenerate the 4096px
 // shadow atlas for every single display refresh. Characters are still rendered
 // every frame; only their shadows update at a bounded rate.
@@ -85,9 +86,13 @@ const rockBump=canvasTexture(256,256,(ctx,w,h)=>{const im=ctx.createImageData(w,
 // Environment — volcanic arena, industrial structures, lava shader, atmosphere
 // ---------------------------------------------------------------------------
 const ENV = new THREE.Group(); world.add(ENV);
-const ARENA_STANDARD_RADIUS=6.15,ARENA_EXPANDED_RADIUS=7.35;
+// Radius, not diameter. Massive is ~2.9x the original *playable area*;
+// the arena uses scalable existing geometry rather than extra per-frame props.
+const ARENA_STANDARD_RADIUS=6.15,ARENA_EXPANDED_RADIUS=7.35,ARENA_MASSIVE_RADIUS=10.6;
+const ARENA_SIZES=[ARENA_STANDARD_RADIUS,ARENA_EXPANDED_RADIUS,ARENA_MASSIVE_RADIUS];
+const ARENA_LABELS=['STANDARD ARENA','EXPANDED ARENA','MASSIVE ARENA'];
 let ARENA_RADIUS=ARENA_STANDARD_RADIUS;
-const arenaOptions={expanded:false,lethalLava:false};
+const arenaOptions={expanded:false,size:0,lethalLava:false};
 const arenaColliders=[];
 
 const lavaMat = new THREE.ShaderMaterial({
@@ -105,22 +110,30 @@ const lava = mesh(new THREE.PlaneGeometry(90,90,32,32),lavaMat,[0,-1.42,0],[-Mat
 
 const platform = cyl(6.45,6.75,.72,72,MAT.rock,[0,-.35,0]); ENV.add(platform);
 const platformTop = cyl(5.9,6.25,.12,72,MAT.basalt,[0,.02,0]); ENV.add(platformTop);
-function applyArenaSettings(expanded=arenaOptions.expanded,lethalLava=arenaOptions.lethalLava){
-  arenaOptions.expanded=!!expanded;arenaOptions.lethalLava=!!lethalLava;ARENA_RADIUS=arenaOptions.expanded?ARENA_EXPANDED_RADIUS:ARENA_STANDARD_RADIUS;
-  const scale=ARENA_RADIUS/ARENA_STANDARD_RADIUS;platform.scale.set(scale,1,scale);platformTop.scale.set(scale,1,scale);
+function applyArenaSettings(expanded=arenaOptions.expanded,lethalLava=arenaOptions.lethalLava,size=null){
+  // size is the authoritative v1.96 tier; old boolean packets remain compatible.
+  const tier=Number.isInteger(size)&&size>=0&&size<ARENA_SIZES.length?size:(expanded?1:0);
+  arenaOptions.size=tier;arenaOptions.expanded=tier>0;arenaOptions.lethalLava=!!lethalLava;
+  ARENA_RADIUS=ARENA_SIZES[tier];
+  const scale=ARENA_RADIUS/ARENA_STANDARD_RADIUS;
+  platform.scale.set(scale,1,scale);platformTop.scale.set(scale,1,scale);
+  arenaFissures.scale.set(scale,1,scale);
   const sizeBtn=document.getElementById('arenaSizeBtn'),lavaBtn=document.getElementById('lavaRuleBtn');
-  if(sizeBtn)sizeBtn.textContent=arenaOptions.expanded?'EXPANDED ARENA':'STANDARD ARENA';
+  if(sizeBtn)sizeBtn.textContent=ARENA_LABELS[tier];
   if(lavaBtn)lavaBtn.textContent=arenaOptions.lethalLava?'LETHAL LAVA · ON':'LETHAL LAVA · OFF';
 }
 
 
 // ring seams and glowing fissures
 const crackMat = new THREE.MeshBasicMaterial({color:0xff4915,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,toneMapped:false,depthWrite:false});
+// Floor markings grow with each arena setting. Keep them in one batched group
+// so Massive does not add draw calls, animated instances or raycasts.
+const arenaFissures=new THREE.Group();ENV.add(arenaFissures);
 for(let i=0;i<21;i++){
   const a=(i/21)*Math.PI*2 + (Math.random()-.5)*.13;
   const r0=.7+Math.random()*1.3, r1=4.8+Math.random()*.8;
   const pts=[]; for(let j=0;j<5;j++){const r=lerp(r0,r1,j/4);pts.push(new THREE.Vector3(Math.cos(a+j*.045*Math.sin(i))*r,.087,Math.sin(a+j*.045*Math.sin(i))*r));}
-  const c=tube(pts,.012+Math.random()*.012,crackMat,22); c.castShadow=false;c.receiveShadow=false;ENV.add(c);
+  const c=tube(pts,.012+Math.random()*.012,crackMat,22); c.castShadow=false;c.receiveShadow=false;arenaFissures.add(c);
 }
 
 // Outer rock spires and mesas
@@ -217,7 +230,9 @@ function batchStaticArenaDetails(group){
   }
   return {removed,combined};
 }
-const staticBatchStats=batchStaticArenaDetails(ENV);
+const arenaBatchStats=batchStaticArenaDetails(ENV);
+const fissureBatchStats=batchStaticArenaDetails(arenaFissures);
+const staticBatchStats={removed:arenaBatchStats.removed+fissureBatchStats.removed,combined:arenaBatchStats.combined+fissureBatchStats.combined};
 
 // The Death Star leaves no ground, lava, rock, structures or volcanic sky.
 // This environment is a single persistent starfield (one Points draw call) with
@@ -1484,7 +1499,7 @@ function connectLAN(){
   ws.addEventListener('message',ev=>{
     if(net.ws!==ws)return;
     let msg;try{msg=JSON.parse(ev.data);}catch{return;}
-    if(msg.type==='hello'){net.role=msg.role;net.id=msg.id;if(net.role==='p2')showMenuPanel('multiplayer');if(net.role!==net.requestedRole&&net.requestedRole!=='spectator')toast('LAN ROLE BUSY','#ffb07a',`${net.requestedRole.toUpperCase()} ALREADY CONNECTED · SPECTATING`);setLANStatus();if(PAD.connected)updateControllerUI(getActiveGamepad());}
+    if(msg.type==='hello'){net.role=msg.role;net.id=msg.id;if(net.role==='p2')showMenuPanel('multiplayer');configureRemoteShadowBudget();applyRenderPipeline(false,true);if(net.role!==net.requestedRole&&net.requestedRole!=='spectator')toast('LAN ROLE BUSY','#ffb07a',`${net.requestedRole.toUpperCase()} ALREADY CONNECTED · SPECTATING`);setLANStatus();if(PAD.connected)updateControllerUI(getActiveGamepad());}
     else if(msg.type==='character_request'&&net.role==='p1'&&!game.active){setLanChoices(lanSelection.p1,msg.character,true);}
     else if(msg.type==='character_roster'&&net.role!=='p1'){setLanChoices(msg.p1,msg.p2,false);}
     else if(msg.type==='lobby'){
@@ -1510,7 +1525,7 @@ function connectLAN(){
       const targetRole=String(msg.event?.targetRole||'');if(targetRole&&targetRole!==net.role)return;
       if(msg.event?.kind==='toast')toast(String(msg.event.text||''),String(msg.event.color||'#fff'),String(msg.event.sub||''),false);
       else if(msg.event?.kind==='end_screen')showEndForWinner(String(msg.event.winnerRole||'p1'),String(msg.event.kicker||'DUEL COMPLETE'),String(msg.event.body||'The duel is over.'));
-      else if(msg.event?.kind==='arena_settings')applyArenaSettings(!!msg.event.expanded,!!msg.event.lethalLava);
+      else if(msg.event?.kind==='arena_settings')applyArenaSettings(!!msg.event.expanded,!!msg.event.lethalLava,msg.event.size);
       else if(msg.event?.kind==='ascension_fx')playAscensionScreenFx(String(msg.event.side||'player')==='enemy');
       else if(msg.event?.kind==='ascendant_special_fx')playRemoteAscendantSpecialFx(String(msg.event.move||''),!!msg.event.isEnemy,!!msg.event.lethal,msg.event.projectile||null);
       else if(msg.event?.kind==='lava_finale_cut')remoteLavaFinaleCut(String(msg.event.part||''),msg.event.point,String(msg.event.victimSide||'player'));
@@ -1646,7 +1661,7 @@ function captureFighter(f){
   return {n,vel:[f.physics.velocity.x,f.physics.velocity.y,f.physics.velocity.z],vis:{head:f.headRig?.visible??f.head?.visible??true,leftArm:f.leftArm.visible,rightArm:f.rightArm.visible,leftHand:f.leftHand.visible,rightHand:f.rightHand.visible,rightLeg:f.rightLeg.visible,leftLeg:f.leftLeg.visible,saber:f.saberPivot.visible,hair:f.hair.visible,vader:f.vader.visible,sith:f.sith.visible},state:{saberHand:f.state.saberHand,forceSaberDropped:!!f.state.forceSaberDropped,forceSaberEngaged:!!f.state.forceSaberEngaged,forceSaberReturning:!!f.state.forceSaberReturning,saberInFlight:!!f.saberInFlight,hands:{...f.state.hands},limbs:{...f.state.limbs}},rag:{active:ragActive,phase:f.ragdoll.phase||'',evasive:!!f.ragdoll.evasive,groundHits:f.ragdoll.groundHits||0,pivot:ragPivot}};
 }
 function makeSnapshot(now){
-  return {t:now,a:captureFighter(anakin),o:captureFighter(obiwan),cam:{p:[camera.position.x,camera.position.y,camera.position.z],t:[game.cineTarget.x,game.cineTarget.y,game.cineTarget.z],f:camera.fov},g:{lanP1:lanSelection.p1,lanP2:lanSelection.p2,playerHp:game.playerHp,playerMax:game.playerMax,enemyHp:game.enemyHp,enemyMax:game.enemyMax,playerHealthBars:game.playerHealthBars,enemyHealthBars:game.enemyHealthBars,playerHealthGatePending:game.playerHealthGatePending,enemyHealthGatePending:game.enemyHealthGatePending,lavaFinale:!!game.lavaFinaleActive,lavaFinaleVictimSide:game.lavaFinaleVictimSide||'player',lavaBurnAge:game.lavaBurnAt?Math.max(1,now-game.lavaBurnAt):0,stamina:game.stamina,enemyStamina:game.enemyStamina,force:game.force,enemyForce:game.enemyForce,dark:game.dark,enemyRage:game.enemyRage,vader:game.vader,enemySith:game.enemySith,guard:game.guard,enemyGuard:game.enemyGuard,over:game.over,execution:game.execution,assaultActive:game.assaultActive,enemyState:ui.enemyState?.textContent||'',q:Math.max(0,game.cooldowns.q-now),e:Math.max(0,game.cooldowns.e-now),x:Math.max(0,game.cooldowns.x-now),f:Math.max(0,game.guardBreakCooldown-now),rq:Math.max(0,net.remoteCooldowns.q-now),re:Math.max(0,net.remoteCooldowns.e-now),rx:Math.max(0,game.enemySpecialCooldown-now),rf:Math.max(0,net.remoteCooldowns.f-now),rd:Math.max(0,net.remoteCooldowns.dodge-now),rp:Math.max(0,net.remoteCooldowns.parry-now),epr:Math.max(0,game.enemyParryReadyUntil-now),pgb:Math.max(0,game.playerGuardBrokenUntil-now),egb:Math.max(0,game.enemyGuardBrokenUntil-now),pcKind:comboOpening(anakin,now),ecKind:comboOpening(obiwan,now),pcRem:Math.max(0,game.playerComboUntil-now),ecRem:Math.max(0,game.enemyComboUntil-now),pst:Math.max(0,game.playerStaggerUntil-now),est:Math.max(0,game.enemyStaggerUntil-now),pex:Math.max(0,game.playerExhaustUntil-now),eex:Math.max(0,game.enemyExhaustUntil-now),ebusy:Math.max(0,game.enemyBusyUntil-now),arenaExpanded:arenaOptions.expanded,lethalLava:arenaOptions.lethalLava,ascensionCinematic:game.ascensionCinematic,playerAscended:game.playerAscended,enemyAscended:game.enemyAscended,playerAscendUsed:game.playerAscendUsed,enemyAscendUsed:game.enemyAscendUsed,paRem:Math.max(0,game.playerAscendUntil-now),eaRem:Math.max(0,game.enemyAscendUntil-now),pAcRem:Math.max(0,game.playerAscendCooldownUntil-now),eAcRem:Math.max(0,game.enemyAscendCooldownUntil-now),eLeapRem:Math.max(0,game.enemyForceLeapUntil-now),pDefRem:Math.max(0,(anakin.specialDefenseUntil||0)-now),eDefRem:Math.max(0,(obiwan.specialDefenseUntil||0)-now),pTransformAge:Math.max(0,now-game.playerTransformAt),eTransformAge:Math.max(0,now-game.enemyTransformAt)}};
+  return {t:now,a:captureFighter(anakin),o:captureFighter(obiwan),cam:{p:[camera.position.x,camera.position.y,camera.position.z],t:[game.cineTarget.x,game.cineTarget.y,game.cineTarget.z],f:camera.fov},g:{lanP1:lanSelection.p1,lanP2:lanSelection.p2,playerHp:game.playerHp,playerMax:game.playerMax,enemyHp:game.enemyHp,enemyMax:game.enemyMax,playerHealthBars:game.playerHealthBars,enemyHealthBars:game.enemyHealthBars,playerHealthGatePending:game.playerHealthGatePending,enemyHealthGatePending:game.enemyHealthGatePending,lavaFinale:!!game.lavaFinaleActive,lavaFinaleVictimSide:game.lavaFinaleVictimSide||'player',lavaBurnAge:game.lavaBurnAt?Math.max(1,now-game.lavaBurnAt):0,stamina:game.stamina,enemyStamina:game.enemyStamina,force:game.force,enemyForce:game.enemyForce,dark:game.dark,enemyRage:game.enemyRage,vader:game.vader,enemySith:game.enemySith,guard:game.guard,enemyGuard:game.enemyGuard,over:game.over,execution:game.execution,assaultActive:game.assaultActive,enemyState:ui.enemyState?.textContent||'',q:Math.max(0,game.cooldowns.q-now),e:Math.max(0,game.cooldowns.e-now),x:Math.max(0,game.cooldowns.x-now),f:Math.max(0,game.guardBreakCooldown-now),rq:Math.max(0,net.remoteCooldowns.q-now),re:Math.max(0,net.remoteCooldowns.e-now),rx:Math.max(0,game.enemySpecialCooldown-now),rf:Math.max(0,net.remoteCooldowns.f-now),rd:Math.max(0,net.remoteCooldowns.dodge-now),rp:Math.max(0,net.remoteCooldowns.parry-now),epr:Math.max(0,game.enemyParryReadyUntil-now),pgb:Math.max(0,game.playerGuardBrokenUntil-now),egb:Math.max(0,game.enemyGuardBrokenUntil-now),pcKind:comboOpening(anakin,now),ecKind:comboOpening(obiwan,now),pcRem:Math.max(0,game.playerComboUntil-now),ecRem:Math.max(0,game.enemyComboUntil-now),pst:Math.max(0,game.playerStaggerUntil-now),est:Math.max(0,game.enemyStaggerUntil-now),pex:Math.max(0,game.playerExhaustUntil-now),eex:Math.max(0,game.enemyExhaustUntil-now),ebusy:Math.max(0,game.enemyBusyUntil-now),arenaExpanded:arenaOptions.expanded,arenaSize:arenaOptions.size,lethalLava:arenaOptions.lethalLava,ascensionCinematic:game.ascensionCinematic,playerAscended:game.playerAscended,enemyAscended:game.enemyAscended,playerAscendUsed:game.playerAscendUsed,enemyAscendUsed:game.enemyAscendUsed,paRem:Math.max(0,game.playerAscendUntil-now),eaRem:Math.max(0,game.enemyAscendUntil-now),pAcRem:Math.max(0,game.playerAscendCooldownUntil-now),eAcRem:Math.max(0,game.enemyAscendCooldownUntil-now),eLeapRem:Math.max(0,game.enemyForceLeapUntil-now),pDefRem:Math.max(0,(anakin.specialDefenseUntil||0)-now),eDefRem:Math.max(0,(obiwan.specialDefenseUntil||0)-now),pTransformAge:Math.max(0,now-game.playerTransformAt),eTransformAge:Math.max(0,now-game.enemyTransformAt)}};
 }
 function sendSnapshot(now){if(!multiplayerActive()||now-net.lastSnapshotSend<33)return;if(net.ws?.bufferedAmount>131072)return;net.lastSnapshotSend=now;netSend({type:'snapshot',snapshot:makeSnapshot(now)});}
 function applyTransform(o,a,k=1,b=null){
@@ -1868,7 +1883,10 @@ function applyNetworkSnapshot(dt,now){
   game.enemyForceLeapUntil=remoteLeaping?now+Math.max(0,leapRem-leapAge):0;
   game.remoteDefensePoseUntil=remoteDefending?now+Math.max(0,(Number(net.targetSnapshot?.g?.eDefRem)||0)-defenceAge):0;
   game.vader=!!g.vader;game.enemySith=!!g.enemySith;game.guard=!!g.guard;game.enemyGuard=!!g.enemyGuard;game.over=!!g.over;game.execution=!!g.execution;game.assaultActive=!!g.assaultActive;game.ascensionCinematic=!!g.ascensionCinematic;net.cinematic=cinematic;game.playerAscended=!!g.playerAscended;game.enemyAscended=!!g.enemyAscended;game.playerAscendUsed=!!g.playerAscendUsed;game.enemyAscendUsed=!!g.enemyAscendUsed;game.playerAscendUntil=now+(g.paRem||0);game.enemyAscendUntil=now+(g.eaRem||0);game.playerAscendCooldownUntil=now+(g.pAcRem||0);game.enemyAscendCooldownUntil=now+(g.eAcRem||0);if(Number.isFinite(g.pTransformAge)&&g.pTransformAge>0)game.playerTransformAt=now-g.pTransformAge;if(Number.isFinite(g.eTransformAge)&&g.eTransformAge>0)game.enemyTransformAt=now-g.eTransformAge;
-  if(typeof g.arenaExpanded==='boolean'&&typeof g.lethalLava==='boolean'&&(g.arenaExpanded!==arenaOptions.expanded||g.lethalLava!==arenaOptions.lethalLava))applyArenaSettings(g.arenaExpanded,g.lethalLava);
+  if(typeof g.arenaExpanded==='boolean'&&typeof g.lethalLava==='boolean'){
+    const remoteSize=Number.isInteger(g.arenaSize)&&g.arenaSize>=0&&g.arenaSize<ARENA_SIZES.length?g.arenaSize:(g.arenaExpanded?1:0);
+    if(remoteSize!==arenaOptions.size||g.lethalLava!==arenaOptions.lethalLava)applyArenaSettings(g.arenaExpanded,g.lethalLava,remoteSize);
+  }
   const lockG=net.role==='p2'?(net.targetSnapshot?.g||g):g,lockAge=net.role==='p2'?clamp(now-(net.targetSnapshotRecv||now),0,150):0;game.playerGuardBrokenUntil=now+Math.max(0,(lockG.pgb||0)-lockAge);game.enemyGuardBrokenUntil=now+Math.max(0,(lockG.egb||0)-lockAge);game.playerComboUntil=now+Math.max(0,(lockG.pcRem||0)-lockAge);game.enemyComboUntil=now+Math.max(0,(lockG.ecRem||0)-lockAge);game.playerComboKind=lockG.pcKind||null;game.enemyComboKind=lockG.ecKind||null;game.playerStaggerUntil=now+Math.max(0,(lockG.pst||0)-lockAge);game.enemyStaggerUntil=now+Math.max(0,(lockG.est||0)-lockAge);game.playerExhaustUntil=now+Math.max(0,(lockG.pex||0)-lockAge);game.enemyExhaustUntil=now+Math.max(0,(lockG.eex||0)-lockAge);game.enemyBusyUntil=now+Math.max(0,(lockG.ebusy||0)-lockAge);game.enemyParryReadyUntil=now+Math.max(0,(lockG.epr||0)-lockAge);document.body.classList.toggle('execution',game.execution);
   if(predictLocal)updateP2Prediction(dt,now);else if(net.role==='p2')resetP2Prediction();
   if(net.cinematic&&s0.cam&&s1.cam){
@@ -5147,7 +5165,7 @@ function updateHUD(now=performance.now()){
 function resetFighterVisual(f,player=false){f._lavaDeath=false;forceEndRagdoll(f);resetDamage(f);cancelAnimations(f);if(f.physics){f.physics.velocity.set(0,0,0);f.physics.balance=1;f.physics.mass=f.physics.baseMass;}if(f.tabs){Object.assign(f.tabs,{tiltX:0,tiltZ:0,velX:0,velZ:0,kickX:0,kickZ:0,impact:0,limbKick:0});f.tabs.jointOffsets?.clear?.();}f.root.rotation.set(0,0,0);f.root.position.y=0;f.body.position.set(0,0,0);f.body.rotation.set(0,0,0);f.torsoRig.rotation.set(0,0,0);f.leftArm.rotation.set(0,0,0);f.rightArm.rotation.set(0,0,0);f.leftForearm.rotation.set(0,0,0);f.rightForearm.rotation.set(0,0,0);f.leftLeg.rotation.set(0,0,0);f.rightLeg.rotation.set(0,0,0);f.vader.visible=false;f.sith.visible=false;f.hair.visible=true;f.torso.material=f.robe;f.skirt.material=f.robe2;setBladeColor(f.saber,f.cfg?.hairStyle==='anakin'?0x42bfff:0x68c8ff);}
 function resetDuel(){
   net.reconnectPaused=false;
-  clearLavaFinaleFx();setPlanetDestroyed(false);clearTimers();if(game.mustafarLeapProxy){anime.remove(game.mustafarLeapProxy);game.mustafarLeapProxy=null;}clearSaberReaperFlights();game.reaperCast=null;clearOrbitalBeamFX();for(const blade of [...activeAscendantProjectiles])removeAscendantObject(blade);endFinisherPacing();endCinematicCameraLock();for(const craft of game.cinematicCrafts||[])removeAscendantObject(craft);game.cinematicCrafts=[];game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
+  clearLavaFinaleFx();setPlanetDestroyed(false);clearTimers();if(game.mustafarLeapProxy){anime.remove(game.mustafarLeapProxy);game.mustafarLeapProxy=null;}clearSaberReaperFlights();game.reaperCast=null;clearOrbitalBeamFX();for(const blade of [...activeAscendantProjectiles])removeAscendantObject(blade);endFinisherPacing();endCinematicCameraLock();for(const craft of game.cinematicCrafts||[])removeAscendantObject(craft);game.cinematicCrafts=[];game.cinematicPerfUntil=0;platform.visible=platformTop.visible=true;applyArenaSettings(arenaOptions.expanded,arenaOptions.lethalLava,arenaOptions.size);for(const f of FX){f.mesh.parent?.remove(f.mesh);}FX.length=0;for(const d of DEBRIS){d.mesh.parent?.remove(d.mesh);}DEBRIS.length=0;
   ui.endPanel.classList.remove('visible');ui.endPanel.classList.remove('victory','defeat');if(ui.rematchBtn){ui.rematchBtn.disabled=false;ui.rematchBtn.textContent='REMATCH';}document.body.classList.remove('vader-mode','enemy-sith','player-ascendant','enemy-ascendant','local-ascendant','opponent-ascendant','local-transformed','execution','manual-swing','manual-guard');applyLanFighterAppearances();resetFighterVisual(anakin,true);resetFighterVisual(obiwan,false);Object.assign(game,{over:false,execution:false,ascensionCinematic:false,vader:false,enemySith:false,playerAscended:false,enemyAscended:false,playerAscendUsed:false,enemyAscendUsed:false,playerAscendUntil:0,enemyAscendUntil:0,playerAscendCooldownUntil:0,enemyAscendCooldownUntil:0,playerTransformAt:0,enemyTransformAt:0,playerHp:100,playerMax:100,enemyHp:100,enemyMax:100,playerHealthBars:3,enemyHealthBars:3,playerHealthGatePending:false,enemyHealthGatePending:false,playerHealthGateUntil:0,enemyHealthGateUntil:0,playerHealthSwitches:0,enemyHealthSwitches:0,stamina:100,enemyStamina:100,force:100,enemyForce:100,dark:0,enemyRage:0,attackDir:'right',guardDir:'right',enemyAttackDir:'left',enemyGuardDir:'left',guard:false,enemyGuard:false,queuedDir:null,playerMove:null,enemyMove:null,playerActiveStart:0,playerActiveEnd:0,enemyActiveStart:0,enemyActiveEnd:0,playerRecoveryEnd:0,enemyRecoveryEnd:0,playerHitLock:0,enemyHitLock:0,playerStaggerUntil:0,enemyStaggerUntil:0,playerComboUntil:0,enemyComboUntil:0,playerComboKind:null,enemyComboKind:null,playerInvuln:0,enemyInvuln:0,clashCooldown:0,saberLockCooldown:0,guardBreakCooldown:0,dodgeCooldown:0,enemyBusyUntil:0,enemyNextAction:performance.now()+900,comboHistory:[],comboExpire:0,comboCount:0,score:0,freezeUntil:0,cameraShake:0,assaultActive:false,assaultOwner:null,assaultUntil:0,assaultTarget:null,specialCounter:null,enemySpecialCooldown:0,cineVariant:'',forceLeapActive:false,forceLeapEnds:0,forceLeapBackward:false,enemyForceLeapUntil:0,leapCameraHold:null,parryWindowUntil:0,parryCooldownUntil:0,enemyParryReadyUntil:0,enemyParryCooldownUntil:0,enemySpamRead:0,enemyGuardBrokenUntil:0,playerGuardBrokenUntil:0,enemyChokeUntil:0,enemyChokeRecoveryUntil:0,playerExhaustUntil:0,enemyExhaustUntil:0,playerStaminaRegenDelayUntil:0,enemyStaminaRegenDelayUntil:0,localStaminaWarnUntil:0,padMoveX:0,padMoveY:0});game.cooldowns={q:0,e:0,x:0};Object.assign(game.manualSaber,{active:false,pointerId:null,prevX:game.mouseX,prevY:game.mouseY,controlX:game.mouseX*.68,controlY:game.mouseY*.68,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});Object.assign(game.enemyManualSaber,{active:false,prevX:net.remote.mx||0,prevY:net.remote.my||0,controlX:0,controlY:0,vx:0,vy:0,pointerSpeed:0,swingEnergy:0,strokeDistance:0,prepUntil:0,lastMotion:0,lastSample:0,hitChain:0,hitChainUntil:0,blockedUntil:0,assistGain:1.85,hitReady:true,lastHitAt:0,lastHitVX:0,lastHitVY:0,resetTravel:0,fatigue:0,spinSpam:0,lastControlAngle:0,lastControlRadius:0,repetitionScore:0,motionHistory:[],patternTravel:0,lastPatternSample:0,dirBins:[],alternationStreak:0,repeatStreak:0,lastDirBin:-1,lateralDir:0,lateralTravel:0,lateralReversals:0,lastLateralReverseAt:0,hardRepeatUntil:0,hardRepeatConfidence:0,exhaustPressure:0,lowWarnedUntil:0});
   game.assaultToken=0;if(net.mode==='single'){game.soloAiNextAction=performance.now()+900;game.soloAiNextTransform=0;net.remoteCooldowns={q:0,e:0,f:0,dodge:0,parry:0};net.remote.keys.clear();net.local.keys.clear();net.remote.lmb=false;net.remote.rmb=false;net.local.lmb=false;net.local.rmb=false;}game.cameraRecoverUntil=0;game.cineTarget.set(0,1.25,0);anakin.root.position.set(0,0,2.15);obiwan.root.position.set(0,0,-1.18);anakin.root.rotation.y=Math.PI;obiwan.root.rotation.y=0;anakin.saberPivot.rotation.set(.08,0,-.34);obiwan.saberPivot.rotation.set(-.10,0,.36);saberSegment(anakin,game.playerBasePrev,game.playerTipPrev);saberSegment(obiwan,game.enemyBasePrev,game.enemyTipPrev);ui.playerName.textContent='ANAKIN SKYWALKER';if(ui.playerTag)ui.playerTag.textContent='CHOSEN ONE';ui.enemyName.textContent='OBI-WAN KENOBI';ui.qName.textContent='Force Push';ui.eName.textContent='Force Leap · S+E Backleap';ui.xName.textContent='Djem So Assault · Counterable';ui.vName.textContent='Become Vader';ui.moveName.textContent='ACTIVE RAGDOLL';ui.roundLabel.textContent='PHYSICS TEST';updateHUD();
 }
@@ -5240,37 +5258,46 @@ function updatePerformanceOverlay(){
   performanceOverlay.style.color=webglDiagnostics.software?'#ffc76d':'#e5f2ff';
 }
 const shadowRefresh={last:0};
+function configureRemoteShadowBudget(){
+  // Shadow maps are local render resources and have no gameplay effect.
+  // A 2048px atlas uses 1/4 the texels of the 4096px host atlas.
+  const desired=net.role==='p2'||net.role==='spectator'?2048:4096;
+  if(moon.shadow.mapSize.x===desired)return;
+  moon.shadow.mapSize.set(desired,desired);
+  if(moon.shadow.map){moon.shadow.map.dispose();moon.shadow.map=null;}
+  renderer.shadowMap.needsUpdate=true;shadowRefresh.last=0;
+}
 function renderPixelRatio(boosted=false){
-  // Preserve the previous preset's full resolution when the machine has
-  // headroom. Adaptive resolution now ALSO works in Cinematic mode.
-  const base=game.quality==='cinematic'?2.0:1.25;
-  const cap=boosted?(game.quality==='cinematic'?1.25:1.0):base;
-  const clientBudget=net.role==='p2'&&game.quality==='performance'?.9:cap;
+  // A full DPR=2 client makes four times the pixels of DPR=1, *before* bloom.
+  // P2 needs smooth inputs and snapshot interpolation more than ultra-fine SSAO.
+  const cinematic=game.quality==='cinematic',remote=net.role==='p2'||net.role==='spectator';
+  const cap=boosted?(cinematic?1.25:1.0):(cinematic?2.0:1.25);
+  const clientBudget=remote?(cinematic?1.35:.95):cap;
   return Math.max(.50,Math.min(devicePixelRatio,cap,clientBudget)*perfGovernor.scale);
 }
 function useDirectRemoteRendering(){return net.role==='p2'&&game.quality==='performance';}
 function updateFrameBudget(now){
   const elapsed=Math.max(0,Math.min(.25,(now-perfGovernor.lastSample)/1000));perfGovernor.lastSample=now;
-  // This governor was restricted to P2: the host ran full-resolution Cinematic
-  // forever, even when it was only delivering 20 FPS. Preserve P2's proven
-  // original tuning and use faster emergency recovery for P1/offline play.
+  // Adaptive client scaling is independent of LAN simulation / input cadence.
+  // React sooner on weak P2 GPUs, but use separate slow-down/recovery bands
+  // so marginal FPS does not cause resize-thrashing.
   if(!game.active||game.paused){
     perfGovernor.lowFor=perfGovernor.highFor=0;return;
   }
   const fps=net.renderFps;
   const remote=net.role==='p2'||net.role==='spectator';
-  const lowThreshold=remote?40:50;
+  const lowThreshold=remote?46:50;
   if(fps>0&&fps<lowThreshold){perfGovernor.lowFor+=elapsed;perfGovernor.highFor=0;}
   else if(fps>(remote?55:56)){perfGovernor.highFor+=elapsed;perfGovernor.lowFor=0;}
   else{perfGovernor.lowFor=Math.max(0,perfGovernor.lowFor-elapsed*.5);perfGovernor.highFor=0;}
-  const reductionDelay=remote?2.5:(fps>0&&fps<30?1.0:2.4);
+  const reductionDelay=remote?(fps>0&&fps<30?1.35:1.85):(fps>0&&fps<30?1.0:2.4);
   if(perfGovernor.lowFor>=reductionDelay){
-    const step=remote?.08:(fps>0&&fps<30?.14:(fps<40?.10:.06));
+    const step=remote?(fps>0&&fps<30?.11:.075):(fps>0&&fps<30?.14:(fps<40?.10:.06));
     perfGovernor.scale=Math.max(remote?.55:.50,Math.round((perfGovernor.scale-step)*100)/100);perfGovernor.lowFor=0;
   }
-  const recoveryDelay=remote?9:4.5;
+  const recoveryDelay=remote?3.6:4.5;
   if(perfGovernor.highFor>=recoveryDelay){
-    perfGovernor.scale=Math.min(1,Math.round((perfGovernor.scale+(remote?.04:.12))*100)/100);
+    perfGovernor.scale=Math.min(1,Math.round((perfGovernor.scale+(remote?.11:.12))*100)/100);
     perfGovernor.highFor=0;
   }
 }
@@ -5278,7 +5305,9 @@ function refreshShadowAtlas(now){
   // Full 4096px shadow-map detail remains intact. Reduce the *frequency*
   // only when a persistent bottleneck would otherwise repaint it each frame.
   const stressed=game.active&&!game.paused&&net.renderFps>0&&net.renderFps<40;
-  const interval=stressed?(net.renderFps<28?90:68):(game.quality==='cinematic'?42:55);
+  // Remote clients redraw character shadows less often, and at 2048px.
+  const remote=typeof net!=='undefined'&&(net.role==='p2'||net.role==='spectator');
+  const interval=remote?(stressed?135:85):(stressed?(net.renderFps<28?90:68):(game.quality==='cinematic'?42:55));
   if(now-shadowRefresh.last>=interval){renderer.shadowMap.needsUpdate=true;shadowRefresh.last=now;}
 }
 let postProcessingFailed=false;
@@ -5294,7 +5323,9 @@ function applyRenderPipeline(boosted=false,force=false){
       // Do not reallocate an unused full-resolution composer during P2's
       // adaptive direct-rendering mode. Such allocations can create hitches.
       composer.setPixelRatio?.(ratio);
-      ssao.enabled=game.quality==='cinematic'&&!boosted;
+      // SSAO's scene depth/normal passes are disproportionately expensive on
+      // a large screen; keep cinematic bloom but omit SSAO on the remote view.
+      ssao.enabled=game.quality==='cinematic'&&!boosted&&net.role!=='p2'&&net.role!=='spectator';
       bloom.strength=game.quality==='cinematic'?.92:.62;
       bloom.radius=game.quality==='cinematic'?(boosted?.22:.30):(boosted?.13:.18);
       composer.setSize(innerWidth,innerHeight);
@@ -5311,9 +5342,14 @@ function applyRenderPipeline(boosted=false,force=false){
 function requestCinematicPerformanceBoost(duration=1200){game.cinematicPerfUntil=Math.max(game.cinematicPerfUntil||0,performance.now()+Math.max(120,duration));}
 function updateRenderPerformance(now=performance.now()){applyRenderPipeline(now<(game.cinematicPerfUntil||0),false);}
 function setQuality(){game.quality=game.quality==='cinematic'?'performance':'cinematic';ui.qualityBtn.textContent=game.quality==='cinematic'?'CINEMATIC QUALITY':'PERFORMANCE QUALITY';applyRenderPipeline(performance.now()<(game.cinematicPerfUntil||0),true);}
-function sendArenaSettings(){if(netHost()&&net.connected&&net.peerConnected)netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'arena_settings',expanded:arenaOptions.expanded,lethalLava:arenaOptions.lethalLava}});}
-function toggleArenaSize(){if(net.role==='p2'||net.role==='spectator')return;applyArenaSettings(!arenaOptions.expanded,arenaOptions.lethalLava);sendArenaSettings();toast(arenaOptions.expanded?'EXPANDED ARENA':'STANDARD ARENA','#dce8ef',arenaOptions.expanded?'LARGER DUEL SPACE ENABLED':'ORIGINAL DUEL SPACE');}
-function toggleLethalLava(){if(net.role==='p2'||net.role==='spectator')return;applyArenaSettings(arenaOptions.expanded,!arenaOptions.lethalLava);sendArenaSettings();toast(arenaOptions.lethalLava?'LETHAL LAVA ENABLED':'LETHAL LAVA DISABLED',arenaOptions.lethalLava?'#ff9567':'#dce8ef',arenaOptions.lethalLava?'FALLING OFF = INSTANT DEFEAT':'EDGE PROTECTION RESTORED');}
+function sendArenaSettings(){if(netHost()&&net.connected&&net.peerConnected)netSend({type:'combat_event',seq:++net.eventSeq,event:{kind:'arena_settings',expanded:arenaOptions.expanded,size:arenaOptions.size,lethalLava:arenaOptions.lethalLava}});}
+function toggleArenaSize(){
+  if(net.role==='p2'||net.role==='spectator')return;
+  const next=(arenaOptions.size+1)%ARENA_SIZES.length;
+  applyArenaSettings(next>0,arenaOptions.lethalLava,next);sendArenaSettings();
+  toast(ARENA_LABELS[next],'#dce8ef',next===2?'COLOSSAL DUEL SPACE · NO EXTRA WORLD GEOMETRY':next===1?'LARGER DUEL SPACE ENABLED':'ORIGINAL DUEL SPACE');
+}
+function toggleLethalLava(){if(net.role==='p2'||net.role==='spectator')return;applyArenaSettings(arenaOptions.expanded,!arenaOptions.lethalLava,arenaOptions.size);sendArenaSettings();toast(arenaOptions.lethalLava?'LETHAL LAVA ENABLED':'LETHAL LAVA DISABLED',arenaOptions.lethalLava?'#ff9567':'#dce8ef',arenaOptions.lethalLava?'FALLING OFF = INSTANT DEFEAT':'EDGE PROTECTION RESTORED');}
 
 ui.startBtn.addEventListener('click',startGame);ui.singleStartBtn?.addEventListener('click',startSingleGame);ui.qualityBtn.addEventListener('click',setQuality);ui.arenaSizeBtn?.addEventListener('click',toggleArenaSize);ui.lavaRuleBtn?.addEventListener('click',toggleLethalLava);ui.rematchBtn.addEventListener('click',()=>{if(!netHost())return;resetDuel();if(multiplayerActive())netSend({type:'match',action:'reset'});});ui.pauseBtn.addEventListener('click',()=>{if(netHost())togglePause();});ui.resumeBtn.addEventListener('click',()=>{if(netHost())togglePause(false);});ui.restartBtn.addEventListener('click',()=>{if(!netHost())return;togglePause(false);resetDuel();if(multiplayerActive())netSend({type:'match',action:'reset'});});ui.returnMenuBtn?.addEventListener('click',()=>{if(net.role==='p2'||net.role==='spectator')returnRemoteToMenu();else returnToMainMenu();});
 function tryPlayerAttack(){return false;}
