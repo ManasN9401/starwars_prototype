@@ -18,13 +18,3 @@ according to `server.js` or your `PORT` environment variable).
 ```sh
 npm test
 ```
-
-## History and notes
-
-- `docs/RELEASE_NOTES_ARCHIVE.md`: detailed release notes from the latest original archive.
-- `RELEASE_MANIFEST.csv`: the exact archive SHA-256, date source, commit and tag for every available release.
-- `RECONSTRUCTED_HISTORY.md`: reconstruction limitations and Git instructions.
-- `git tag --list 'releases/*'`: chronological preserved snapshots.
-
-**Note:** Git history was recreated from archived ZIP releases. Commit titles
-summarise those releases; these are not recovered original development commits.
